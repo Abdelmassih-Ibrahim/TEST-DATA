@@ -1,0 +1,131 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { z } from "zod";
+import { createDefaultConfig } from "@/lib/generator/defaults";
+import { generateDataset } from "@/lib/generator/engine";
+import { toApiReadyJson, toCsv } from "@/lib/generator/exporters";
+
+const CORS_HEADERS: Record<string, string> = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization, x-api-key",
+};
+
+const requestSchema = z.object({
+  category: z.enum(["personal", "company", "financial", "ecommerce", "hr", "technical"]).default("personal"),
+  count: z.coerce.number().int().min(1).max(1000).default(25),
+  country: z.enum(["SE", "NO", "DK", "FI", "DE", "GB", "US"]).default("SE"),
+  language: z.enum(["sv", "en"]).default("sv"),
+  format: z.enum(["json", "csv"]).default("json"),
+  seed: z.coerce.number().int().min(1).max(99999999).optional(),
+  relational: z.boolean().optional(),
+});
+
+async function sha256Hex(value: string): Promise<string> {
+  const bytes = new TextEncoder().encode(value);
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+function extractApiKey(request: Request): string | null {
+  const headerKey = request.headers.get("x-api-key")?.trim();
+  if (headerKey) return headerKey;
+  const auth = request.headers.get("authorization") ?? "";
+  if (auth.toLowerCase().startsWith("bearer ")) {
+    return auth.slice(7).trim();
+  }
+  return null;
+}
+
+async function verifyApiKey(rawKey: string): Promise<string | null> {
+  const keyHash = await sha256Hex(rawKey);
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data, error } = await supabaseAdmin
+    .from("api_keys")
+    .select("id")
+    .eq("key_hash", keyHash)
+    .maybeSingle();
+  if (error || !data) return null;
+  await supabaseAdmin
+    .from("api_keys")
+    .update({ last_used_at: new Date().toISOString() })
+    .eq("id", data.id);
+  return data.id;
+}
+
+async function handleGenerate(request: Request, rawInput: unknown): Promise<Response> {
+  const rawKey = extractApiKey(request);
+  if (!rawKey) {
+    return Response.json(
+      { error: "Missing API key. Send x-api-key or Authorization: Bearer <key>." },
+      { status: 401, headers: CORS_HEADERS },
+    );
+  }
+  const keyId = await verifyApiKey(rawKey);
+  if (!keyId) {
+    return Response.json({ error: "Invalid or revoked API key." }, { status: 401, headers: CORS_HEADERS });
+  }
+
+  const parsed = requestSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    return Response.json(
+      { error: "Invalid parameters", details: parsed.error.flatten() },
+      { status: 400, headers: CORS_HEADERS },
+    );
+  }
+
+  const { category, count, country, language, format, seed, relational } = parsed.data;
+  const base = createDefaultConfig(category);
+  const cfg = {
+    ...base,
+    count,
+    country,
+    language,
+    seed: seed ?? base.seed,
+    randomization: seed ? ("deterministic" as const) : ("balanced" as const),
+    relational: { ...base.relational, enabled: relational ?? false },
+  };
+  const dataset = generateDataset(cfg);
+
+  if (format === "csv") {
+    return new Response(toCsv(dataset.tables[0]!), {
+      status: 200,
+      headers: { ...CORS_HEADERS, "Content-Type": "text/csv; charset=utf-8" },
+    });
+  }
+
+  return new Response(toApiReadyJson(dataset, 0), {
+    status: 200,
+    headers: { ...CORS_HEADERS, "Content-Type": "application/json; charset=utf-8" },
+  });
+}
+
+export const Route = createFileRoute("/api/public/generate")({
+  server: {
+    handlers: {
+      OPTIONS: async () => new Response(null, { status: 204, headers: CORS_HEADERS }),
+      GET: async ({ request }) => {
+        const url = new URL(request.url);
+        return handleGenerate(request, {
+          category: url.searchParams.get("category") ?? undefined,
+          count: url.searchParams.get("count") ?? undefined,
+          country: url.searchParams.get("country") ?? undefined,
+          language: url.searchParams.get("language") ?? undefined,
+          format: url.searchParams.get("format") ?? undefined,
+          seed: url.searchParams.get("seed") ?? undefined,
+          relational: url.searchParams.get("relational") === "true",
+        });
+      },
+      POST: async ({ request }) => {
+        let body: unknown = {};
+        try {
+          body = await request.json();
+        } catch {
+          return Response.json({ error: "Expected JSON body" }, { status: 400, headers: CORS_HEADERS });
+        }
+        return handleGenerate(request, body);
+      },
+    },
+  },
+});

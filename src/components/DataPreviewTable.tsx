@@ -1,0 +1,261 @@
+import { useMemo, useState } from "react";
+import { toast } from "sonner";
+import { ArrowUpDown, CheckCircle2, Columns3, Copy, Download, Search, ShieldAlert } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { downloadExport, serializeExport } from "@/lib/generator/exporters";
+import type { ExportFormat, GeneratedDataset } from "@/lib/generator/types";
+import { useAppPrefs } from "@/lib/i18n";
+
+const EXPORT_FORMATS: Array<{ id: ExportFormat; label: string }> = [
+  { id: "csv", label: "CSV" },
+  { id: "json", label: "JSON" },
+  { id: "api-json", label: "API JSON" },
+  { id: "xml", label: "XML" },
+  { id: "sql", label: "SQL" },
+  { id: "xlsx", label: "XLSX" },
+];
+
+interface Props {
+  dataset: GeneratedDataset;
+  onExported?: (format: ExportFormat) => void;
+}
+
+export function DataPreviewTable({ dataset, onExported }: Props) {
+  const { lang, t } = useAppPrefs();
+  const [tableIdx, setTableIdx] = useState(0);
+  const [query, setQuery] = useState("");
+  const [sortCol, setSortCol] = useState<string | null>(null);
+  const [sortAsc, setSortAsc] = useState(true);
+  const [page, setPage] = useState(1);
+  const [hiddenCols, setHiddenCols] = useState<Record<string, boolean>>({});
+
+  const activeTable = dataset.tables[tableIdx] ?? dataset.tables[0]!;
+  const visibleCols = useMemo(
+    () => activeTable.columns.filter((c) => !hiddenCols[c.key]),
+    [activeTable.columns, hiddenCols],
+  );
+  const selectedColKeys = useMemo(() => visibleCols.map((c) => c.key), [visibleCols]);
+
+  const filteredRows = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const base = q
+      ? activeTable.rows.filter((r) => Object.values(r).some((v) => String(v ?? "").toLowerCase().includes(q)))
+      : activeTable.rows;
+    if (!sortCol) return base;
+    return [...base].sort((a, b) => {
+      const av = a[sortCol] ?? "";
+      const bv = b[sortCol] ?? "";
+      if (typeof av === "number" && typeof bv === "number") return sortAsc ? av - bv : bv - av;
+      return sortAsc ? String(av).localeCompare(String(bv)) : String(bv).localeCompare(String(av));
+    });
+  }, [activeTable.rows, query, sortCol, sortAsc]);
+
+  const pageSize = 15;
+  const totalPages = Math.max(1, Math.ceil(filteredRows.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const pageRows = filteredRows.slice((safePage - 1) * pageSize, safePage * pageSize);
+
+  const toggleSort = (key: string) => {
+    if (sortCol === key) setSortAsc(!sortAsc);
+    else {
+      setSortCol(key);
+      setSortAsc(true);
+    }
+  };
+
+  const handleDownload = (format: ExportFormat) => {
+    downloadExport(dataset, format, tableIdx, selectedColKeys);
+    onExported?.(format);
+    toast.success(t(`Exporterade ${format.toUpperCase()}.`, `Exported ${format.toUpperCase()}.`));
+  };
+
+  const handleCopyJson = async () => {
+    const text = serializeExport(dataset, "json", tableIdx, selectedColKeys);
+    await navigator.clipboard.writeText(text);
+    toast.success(t("JSON kopierad till urklipp.", "JSON copied to clipboard."));
+  };
+
+  const { validation } = dataset;
+
+  return (
+    <Card>
+      <CardHeader className="space-y-3 pb-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <CardTitle className="font-display text-base">
+            {t("Förhandsgranskning & export", "Preview & Export")}{" "}
+            <span className="font-mono text-xs font-normal text-muted-foreground">
+              ({activeTable.rows.length} {t("rader", "rows")})
+            </span>
+          </CardTitle>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Badge variant={validation.syntheticVerified ? "secondary" : "destructive"} className="gap-1">
+              {validation.syntheticVerified ? (
+                <CheckCircle2 className="h-3.5 w-3.5 text-success" />
+              ) : (
+                <ShieldAlert className="h-3.5 w-3.5" />
+              )}
+              {validation.syntheticVerified ? t("100 % Syntetisk", "100% Synthetic") : t("Kontrollera data", "Check data")}
+            </Badge>
+            {validation.reservedDomainsOnly && (
+              <Badge variant="outline">{t("Reserverade domäner", "Reserved domains")}</Badge>
+            )}
+            {validation.nullCells > 0 && <Badge variant="outline">NULL: {validation.nullCells}</Badge>}
+            {validation.duplicateRows > 0 && (
+              <Badge variant="outline">
+                {t("Dubbletter", "Duplicates")}: {validation.duplicateRows}
+              </Badge>
+            )}
+          </div>
+        </div>
+
+        {dataset.tables.length > 1 && (
+          <div className="flex flex-wrap gap-1.5">
+            {dataset.tables.map((tbl, idx) => (
+              <Button
+                key={tbl.name}
+                size="sm"
+                variant={idx === tableIdx ? "default" : "outline"}
+                onClick={() => {
+                  setTableIdx(idx);
+                  setPage(1);
+                  setHiddenCols({});
+                }}
+              >
+                {lang === "sv" ? tbl.labelSv : tbl.labelEn} ({tbl.rows.length})
+              </Button>
+            ))}
+          </div>
+        )}
+
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex min-w-0 flex-1 items-center gap-2">
+            <div className="relative w-full max-w-xs">
+              <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Input
+                value={query}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  setPage(1);
+                }}
+                placeholder={t("Sök i rader...", "Search rows...")}
+                className="pl-8"
+              />
+            </div>
+
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button variant="outline" size="sm">
+                  <Columns3 className="mr-1.5 h-3.5 w-3.5" />
+                  {t("Kolumner", "Columns")} ({visibleCols.length}/{activeTable.columns.length})
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-56 p-3" align="start">
+                <div className="space-y-2">
+                  {activeTable.columns.map((col) => (
+                    <label key={col.key} className="flex cursor-pointer items-center gap-2 text-xs">
+                      <Checkbox
+                        checked={!hiddenCols[col.key]}
+                        onCheckedChange={(checked) =>
+                          setHiddenCols((prev) => ({ ...prev, [col.key]: checked !== true }))
+                        }
+                      />
+                      <span className="truncate font-mono">{col.key}</span>
+                    </label>
+                  ))}
+                </div>
+              </PopoverContent>
+            </Popover>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Button variant="outline" size="sm" onClick={() => void handleCopyJson()}>
+              <Copy className="mr-1.5 h-3.5 w-3.5" />
+              {t("Kopiera JSON", "Copy JSON")}
+            </Button>
+            {EXPORT_FORMATS.map((fmt) => (
+              <Button key={fmt.id} variant="secondary" size="sm" onClick={() => handleDownload(fmt.id)}>
+                <Download className="mr-1 h-3 w-3" />
+                {fmt.label}
+              </Button>
+            ))}
+          </div>
+        </div>
+      </CardHeader>
+
+      <CardContent className="space-y-3">
+        <div className="overflow-x-auto rounded-md border border-border">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                {visibleCols.map((col) => (
+                  <TableHead key={col.key} className="whitespace-nowrap">
+                    <button
+                      type="button"
+                      onClick={() => toggleSort(col.key)}
+                      className="inline-flex items-center gap-1 font-mono text-xs hover:text-foreground"
+                    >
+                      {col.key}
+                      <ArrowUpDown className="h-3 w-3 opacity-60" />
+                    </button>
+                  </TableHead>
+                ))}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {pageRows.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={Math.max(1, visibleCols.length)} className="py-8 text-center text-sm text-muted-foreground">
+                    {t("Inga matchande rader.", "No matching rows.")}
+                  </TableCell>
+                </TableRow>
+              ) : (
+                pageRows.map((row, rIdx) => (
+                  <TableRow key={rIdx}>
+                    {visibleCols.map((col) => {
+                      const val = row[col.key];
+                      return (
+                        <TableCell key={col.key} className="max-w-56 truncate font-mono text-xs">
+                          {val === null || val === undefined ? (
+                            <span className="italic text-muted-foreground">NULL</span>
+                          ) : (
+                            String(val)
+                          )}
+                        </TableCell>
+                      );
+                    })}
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </div>
+
+        <div className="flex items-center justify-between text-xs text-muted-foreground">
+          <span>
+            {t("Sida", "Page")} {safePage} / {totalPages} ({filteredRows.length} {t("rader", "rows")})
+          </span>
+          <div className="flex gap-1.5">
+            <Button variant="outline" size="sm" disabled={safePage <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
+              {t("Föregående", "Previous")}
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={safePage >= totalPages}
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+            >
+              {t("Nästa", "Next")}
+            </Button>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
