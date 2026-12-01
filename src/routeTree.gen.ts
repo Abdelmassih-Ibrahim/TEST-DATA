@@ -10,8 +10,12 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as DatasetsRouteImport } from './routes/datasets'
+import { Route as DocsRouteImport } from './routes/docs'
 import { Route as GenerateRouteImport } from './routes/generate'
+import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as TemplatesRouteImport } from './routes/templates'
+import { Route as ApiIndexRouteImport } from './routes/api.index'
 import { Route as ApiPublicGenerateRouteImport } from './routes/api/public/generate'
 
 const IndexRoute = IndexRouteImport.update({
@@ -19,14 +23,34 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DatasetsRoute = DatasetsRouteImport.update({
+  id: '/datasets',
+  path: '/datasets',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DocsRoute = DocsRouteImport.update({
+  id: '/docs',
+  path: '/docs',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const GenerateRoute = GenerateRouteImport.update({
   id: '/generate',
   path: '/generate',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SettingsRoute = SettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TemplatesRoute = TemplatesRouteImport.update({
   id: '/templates',
   path: '/templates',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiIndexRoute = ApiIndexRouteImport.update({
+  id: '/api/',
+  path: '/api/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicGenerateRoute = ApiPublicGenerateRouteImport.update({
@@ -37,35 +61,76 @@ const ApiPublicGenerateRoute = ApiPublicGenerateRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/datasets': typeof DatasetsRoute
+  '/docs': typeof DocsRoute
   '/generate': typeof GenerateRoute
+  '/settings': typeof SettingsRoute
   '/templates': typeof TemplatesRoute
+  '/api/': typeof ApiIndexRoute
   '/api/public/generate': typeof ApiPublicGenerateRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/datasets': typeof DatasetsRoute
+  '/docs': typeof DocsRoute
   '/generate': typeof GenerateRoute
+  '/settings': typeof SettingsRoute
   '/templates': typeof TemplatesRoute
+  '/api': typeof ApiIndexRoute
   '/api/public/generate': typeof ApiPublicGenerateRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/datasets': typeof DatasetsRoute
+  '/docs': typeof DocsRoute
   '/generate': typeof GenerateRoute
+  '/settings': typeof SettingsRoute
   '/templates': typeof TemplatesRoute
+  '/api/': typeof ApiIndexRoute
   '/api/public/generate': typeof ApiPublicGenerateRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/generate' | '/templates' | '/api/public/generate'
+  fullPaths:
+    | '/'
+    | '/datasets'
+    | '/docs'
+    | '/generate'
+    | '/settings'
+    | '/templates'
+    | '/api/'
+    | '/api/public/generate'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/generate' | '/templates' | '/api/public/generate'
-  id: '__root__' | '/' | '/generate' | '/templates' | '/api/public/generate'
+  to:
+    | '/'
+    | '/datasets'
+    | '/docs'
+    | '/generate'
+    | '/settings'
+    | '/templates'
+    | '/api'
+    | '/api/public/generate'
+  id:
+    | '__root__'
+    | '/'
+    | '/datasets'
+    | '/docs'
+    | '/generate'
+    | '/settings'
+    | '/templates'
+    | '/api/'
+    | '/api/public/generate'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  DatasetsRoute: typeof DatasetsRoute
+  DocsRoute: typeof DocsRoute
   GenerateRoute: typeof GenerateRoute
+  SettingsRoute: typeof SettingsRoute
   TemplatesRoute: typeof TemplatesRoute
+  ApiIndexRoute: typeof ApiIndexRoute
   ApiPublicGenerateRoute: typeof ApiPublicGenerateRoute
 }
 
@@ -78,6 +143,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/datasets': {
+      id: '/datasets'
+      path: '/datasets'
+      fullPath: '/datasets'
+      preLoaderRoute: typeof DatasetsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/docs': {
+      id: '/docs'
+      path: '/docs'
+      fullPath: '/docs'
+      preLoaderRoute: typeof DocsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/generate': {
       id: '/generate'
       path: '/generate'
@@ -85,11 +164,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof GenerateRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/settings': {
+      id: '/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof SettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/templates': {
       id: '/templates'
       path: '/templates'
       fullPath: '/templates'
       preLoaderRoute: typeof TemplatesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/': {
+      id: '/api/'
+      path: '/api'
+      fullPath: '/api/'
+      preLoaderRoute: typeof ApiIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/generate': {
@@ -104,8 +197,12 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  DatasetsRoute: DatasetsRoute,
+  DocsRoute: DocsRoute,
   GenerateRoute: GenerateRoute,
+  SettingsRoute: SettingsRoute,
   TemplatesRoute: TemplatesRoute,
+  ApiIndexRoute: ApiIndexRoute,
   ApiPublicGenerateRoute: ApiPublicGenerateRoute,
 }
 export const routeTree = rootRouteImport
