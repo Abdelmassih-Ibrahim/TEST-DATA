@@ -24,6 +24,7 @@ export type Database = {
           prefix: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -47,7 +48,7 @@ export type Database = {
       configurations: {
         Row: {
           category: string
-          config: Json
+          config: NonNullable<Json>
           created_at: string
           favorite: boolean
           id: string
@@ -55,9 +56,10 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           category: string
-          config?: Json
+          config?: NonNullable<Json>
           created_at?: string
           favorite?: boolean
           id?: string
@@ -67,7 +69,7 @@ export type Database = {
         }
         Update: {
           category?: string
-          config?: Json
+          config?: NonNullable<Json>
           created_at?: string
           favorite?: boolean
           id?: string
@@ -80,7 +82,7 @@ export type Database = {
       datasets: {
         Row: {
           category: string
-          config: Json
+          config: NonNullable<Json>
           created_at: string
           format: string | null
           id: string
@@ -88,9 +90,10 @@ export type Database = {
           record_count: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           category: string
-          config?: Json
+          config?: NonNullable<Json>
           created_at?: string
           format?: string | null
           id?: string
@@ -100,7 +103,7 @@ export type Database = {
         }
         Update: {
           category?: string
-          config?: Json
+          config?: NonNullable<Json>
           created_at?: string
           format?: string | null
           id?: string
