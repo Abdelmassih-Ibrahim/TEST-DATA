@@ -105,7 +105,7 @@ export function generateEdgeCases(options: EdgeCaseOptions): TestCase[] {
     add("qa.user@example.test", "Reserved email", "Use a reserved test-domain address.", "accept", "low");
     add("missing-at-sign.example.test", "Malformed email", "Omit the @ separator.", "reject", "high");
     add("qa@@example.test", "Malformed email", "Use repeated @ separators.", "reject", "high");
-    add("qa.user@invalid-domain", "Malformed email", "Use a domain without a test suffix.", "review");
+    add("qa.user@invalid-domain", "Malformed email", "Use a domain without a suffix separator.", "reject");
     add("tést.user@example.test", "Unicode email", "Use a non-ASCII local part.", "review");
   } else if (fieldType === "number" || fieldType === "currency") {
     add(-1, "Negative", "Send a negative number.", min !== undefined && min >= 0 ? "reject" : "review", "high");
