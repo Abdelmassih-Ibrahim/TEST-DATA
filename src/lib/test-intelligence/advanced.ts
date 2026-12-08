@@ -515,7 +515,6 @@ export function runContractTests(
   }
   const rulesByName = new Map(rules.map((rule) => [rule.fieldName, rule]));
   const eligible = cases.filter((testCase) => rulesByName.has(testCase.fieldName));
-  const coveredFieldNames = new Set(eligible.map((testCase) => testCase.fieldName));
   const results: ContractTestResult[] = eligible.map((testCase) => {
     const rule = rulesByName.get(testCase.fieldName)!;
     if (testCase.expectedValidation === "review") {
@@ -540,8 +539,10 @@ export function runContractTests(
   const failed = results.filter((result) => result.status === "failed").length;
   const skipped = results.filter((result) => result.status === "skipped").length;
   const totalFields = rules.length;
+  const coveredFieldNames = new Set(results.filter((result) => result.status !== "skipped").map((result) => result.fieldName));
   const coveredFields = rules.filter((rule) => coveredFieldNames.has(rule.fieldName)).length;
   const fieldCoverage = totalFields === 0 ? 0 : Math.round((coveredFields / totalFields) * 100);
+  const executed = passed + failed;
   return {
     id: `contract-run-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     createdAt: new Date().toISOString(),
@@ -555,7 +556,7 @@ export function runContractTests(
     totalFields,
     minimumCoverage,
     maximumFailures,
-    gatePassed: failed <= maximumFailures && fieldCoverage >= minimumCoverage,
+    gatePassed: executed > 0 && failed <= maximumFailures && fieldCoverage >= minimumCoverage,
     results,
   };
 }
