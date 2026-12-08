@@ -7,7 +7,9 @@ describe("synthetic data generator", () => {
     const config = { ...createDefaultConfig("personal"), count: 100 };
     const dataset = generateDataset(config);
     const emails = dataset.tables.flatMap((table) =>
-      table.rows.map((row) => row.email).filter((email): email is string => typeof email === "string"),
+      table.rows
+        .map((row) => row.email)
+        .filter((email): email is string => typeof email === "string"),
     );
 
     expect(emails).toHaveLength(100);

@@ -30,9 +30,17 @@ export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: "Dashboard — DataForge Synthetic Data Generator" },
-      { name: "description", content: "Overview of synthetic datasets, saved configurations, and quick generator actions." },
+      {
+        name: "description",
+        content:
+          "Overview of synthetic datasets, saved configurations, and quick generator actions.",
+      },
       { property: "og:title", content: "Dashboard — DataForge Synthetic Data Generator" },
-      { property: "og:description", content: "Overview of synthetic datasets, saved configurations, and quick generator actions." },
+      {
+        property: "og:description",
+        content:
+          "Overview of synthetic datasets, saved configurations, and quick generator actions.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -93,7 +101,10 @@ function DashboardPage() {
               {t("Syntetisk data för utvecklingsteam", "Synthetic data for development teams")}
             </Badge>
             <h1 className="font-display text-3xl font-semibold leading-tight tracking-tight sm:text-4xl lg:text-5xl">
-              {t("Testa stort. Dela aldrig riktig persondata.", "Test at scale. Never expose real personal data.")}
+              {t(
+                "Testa stort. Dela aldrig riktig persondata.",
+                "Test at scale. Never expose real personal data.",
+              )}
             </h1>
             <p className="mt-4 max-w-xl text-sm leading-6 text-muted-foreground sm:text-base">
               {t(
@@ -128,8 +139,12 @@ function DashboardPage() {
           <div className="mx-auto w-full max-w-lg rounded-xl border border-border/80 bg-background/85 p-4 shadow-xl shadow-primary/5 backdrop-blur sm:p-5">
             <div className="flex items-start justify-between gap-3 border-b border-border pb-4">
               <div>
-                <div className="font-display text-sm font-semibold">{t("Exempeldata", "Sample data")}</div>
-                <div className="mt-1 font-mono text-[11px] text-muted-foreground">synthetic_customers · JSON</div>
+                <div className="font-display text-sm font-semibold">
+                  {t("Exempeldata", "Sample data")}
+                </div>
+                <div className="mt-1 font-mono text-[11px] text-muted-foreground">
+                  synthetic_customers · JSON
+                </div>
               </div>
               <Badge variant="outline" className="shrink-0 border-success/40 text-success">
                 <ShieldCheck className="mr-1 h-3.5 w-3.5" />
@@ -146,14 +161,19 @@ function DashboardPage() {
                 ["SYN-CUS-00002", "sam.test@example.test"],
                 ["SYN-CUS-00003", "jordan.demo@example.test"],
               ].map(([id, email]) => (
-                <div key={id} className="grid grid-cols-[1fr_1.2fr] gap-3 rounded-md bg-surface-subtle px-2 py-2.5">
+                <div
+                  key={id}
+                  className="grid grid-cols-[1fr_1.2fr] gap-3 rounded-md bg-surface-subtle px-2 py-2.5"
+                >
                   <span className="truncate text-primary">{id}</span>
                   <span className="truncate text-muted-foreground">{email}</span>
                 </div>
               ))}
             </div>
             <div className="mt-4 flex items-center justify-between border-t border-border pt-3 text-xs">
-              <span className="text-muted-foreground">{t("Reserverad testdomän", "Reserved test domain")}</span>
+              <span className="text-muted-foreground">
+                {t("Reserverad testdomän", "Reserved test domain")}
+              </span>
               <span className="font-mono font-medium text-success">example.test</span>
             </div>
           </div>
@@ -163,7 +183,9 @@ function DashboardPage() {
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-xs font-medium text-muted-foreground">{t("Genererade dataset", "Generated datasets")}</CardTitle>
+            <CardTitle className="text-xs font-medium text-muted-foreground">
+              {t("Genererade dataset", "Generated datasets")}
+            </CardTitle>
             <Database className="h-4 w-4 text-primary" />
           </CardHeader>
           <CardContent>
@@ -172,7 +194,9 @@ function DashboardPage() {
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-xs font-medium text-muted-foreground">{t("Syntetiska rader", "Synthetic records")}</CardTitle>
+            <CardTitle className="text-xs font-medium text-muted-foreground">
+              {t("Syntetiska rader", "Synthetic records")}
+            </CardTitle>
             <Layers className="h-4 w-4 text-primary" />
           </CardHeader>
           <CardContent>
@@ -181,7 +205,9 @@ function DashboardPage() {
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-xs font-medium text-muted-foreground">{t("Sparade konfigurationer", "Saved configs")}</CardTitle>
+            <CardTitle className="text-xs font-medium text-muted-foreground">
+              {t("Sparade konfigurationer", "Saved configs")}
+            </CardTitle>
             <Star className="h-4 w-4 text-warning" />
           </CardHeader>
           <CardContent>
@@ -190,7 +216,9 @@ function DashboardPage() {
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-xs font-medium text-muted-foreground">{t("Aktiva API-nycklar", "Active API keys")}</CardTitle>
+            <CardTitle className="text-xs font-medium text-muted-foreground">
+              {t("Aktiva API-nycklar", "Active API keys")}
+            </CardTitle>
             <KeyRound className="h-4 w-4 text-success" />
           </CardHeader>
           <CardContent>
@@ -202,7 +230,9 @@ function DashboardPage() {
       <div className="grid gap-6 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <CardHeader className="pb-2">
-            <CardTitle className="font-display text-base">{t("Dataset per kategori", "Datasets by category")}</CardTitle>
+            <CardTitle className="font-display text-base">
+              {t("Dataset per kategori", "Datasets by category")}
+            </CardTitle>
           </CardHeader>
           <CardContent className="h-64">
             <ResponsiveContainer width="100%" height="100%">
@@ -219,11 +249,18 @@ function DashboardPage() {
 
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="font-display text-base">{t("Snabbstarta kategori", "Quick launch")}</CardTitle>
+            <CardTitle className="font-display text-base">
+              {t("Snabbstarta kategori", "Quick launch")}
+            </CardTitle>
           </CardHeader>
           <CardContent className="grid grid-cols-2 gap-2">
             {QUICK_CATS.map((cat) => (
-              <Button key={cat.id} variant="outline" className="justify-start" onClick={() => launchCategory(cat.id)}>
+              <Button
+                key={cat.id}
+                variant="outline"
+                className="justify-start"
+                onClick={() => launchCategory(cat.id)}
+              >
                 <cat.icon className="mr-2 h-4 w-4 text-primary" />
                 {lang === "sv" ? cat.sv : cat.en}
               </Button>
@@ -235,7 +272,9 @@ function DashboardPage() {
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="font-display text-base">{t("Senaste genereringar", "Recent datasets")}</CardTitle>
+            <CardTitle className="font-display text-base">
+              {t("Senaste genereringar", "Recent datasets")}
+            </CardTitle>
             <Button asChild variant="ghost" size="sm">
               <Link to="/datasets">{t("Visa alla", "View all")}</Link>
             </Button>
@@ -243,11 +282,17 @@ function DashboardPage() {
           <CardContent className="space-y-2">
             {datasets.length === 0 ? (
               <p className="py-4 text-sm text-muted-foreground">
-                {t("Inga genererade dataset än. Skapa ditt första i generatorn.", "No datasets yet. Generate your first in the generator.")}
+                {t(
+                  "Inga genererade dataset än. Skapa ditt första i generatorn.",
+                  "No datasets yet. Generate your first in the generator.",
+                )}
               </p>
             ) : (
               datasets.slice(0, 5).map((ds) => (
-                <div key={ds.id} className="flex items-center justify-between rounded-md border border-border px-3 py-2 text-sm">
+                <div
+                  key={ds.id}
+                  className="flex items-center justify-between rounded-md border border-border px-3 py-2 text-sm"
+                >
                   <div className="min-w-0">
                     <div className="truncate font-medium">{ds.name}</div>
                     <div className="text-xs text-muted-foreground">
@@ -263,7 +308,9 @@ function DashboardPage() {
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="font-display text-base">{t("Favoritkonfigurationer", "Favorite configurations")}</CardTitle>
+            <CardTitle className="font-display text-base">
+              {t("Favoritkonfigurationer", "Favorite configurations")}
+            </CardTitle>
             <Button asChild variant="ghost" size="sm">
               <Link to="/templates">{t("Mallar", "Templates")}</Link>
             </Button>
@@ -271,11 +318,17 @@ function DashboardPage() {
           <CardContent className="space-y-2">
             {favorites.length === 0 ? (
               <p className="py-4 text-sm text-muted-foreground">
-                {t("Stjärnmarkera en konfiguration under Mina dataset för snabb åtkomst.", "Star a configuration in My Datasets for quick access.")}
+                {t(
+                  "Stjärnmarkera en konfiguration under Mina dataset för snabb åtkomst.",
+                  "Star a configuration in My Datasets for quick access.",
+                )}
               </p>
             ) : (
               favorites.map((cfg) => (
-                <div key={cfg.id} className="flex items-center justify-between rounded-md border border-border px-3 py-2 text-sm">
+                <div
+                  key={cfg.id}
+                  className="flex items-center justify-between rounded-md border border-border px-3 py-2 text-sm"
+                >
                   <div className="min-w-0">
                     <div className="truncate font-medium">{cfg.name}</div>
                     <div className="text-xs text-muted-foreground">{cfg.category}</div>
@@ -284,7 +337,10 @@ function DashboardPage() {
                     size="sm"
                     variant="outline"
                     onClick={() => {
-                      loadPartialConfig(cfg.category as GeneratorCategory, cfg.config as Partial<GeneratorConfig>);
+                      loadPartialConfig(
+                        cfg.category as GeneratorCategory,
+                        cfg.config as Partial<GeneratorConfig>,
+                      );
                       void navigate({ to: "/generate" });
                     }}
                   >
