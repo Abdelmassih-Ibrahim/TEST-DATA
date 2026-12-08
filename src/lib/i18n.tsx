@@ -22,7 +22,10 @@ export function AppPrefsProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const savedLang = window.localStorage.getItem(LANG_KEY);
-    if (savedLang === "sv" || savedLang === "en") setLangState(savedLang);
+    if (savedLang === "sv" || savedLang === "en") {
+      setLangState(savedLang);
+      document.documentElement.lang = savedLang;
+    }
     const savedTheme = window.localStorage.getItem(THEME_KEY);
     if (savedTheme === "light" || savedTheme === "dark") {
       setThemeState(savedTheme);

@@ -50,30 +50,31 @@ function GeneratePage() {
 
   const handleGenerate = async () => {
     const generated = runGenerate();
-    const dsName = config.tableName.trim() || `synthetic_${config.category}`;
+    const generatedConfig = generated.config;
+    const dsName = generatedConfig.tableName.trim() || `synthetic_${generatedConfig.category}`;
     if (user) {
       try {
         await recordDataset({
           data: {
             name: dsName,
-            category: config.category,
+            category: generatedConfig.category,
             recordCount: generated.validation.totalRows,
             format: "preview",
-            config: config as unknown as Record<string, unknown>,
+            config: generatedConfig as unknown as Record<string, unknown>,
           },
         });
         void queryClient.invalidateQueries({ queryKey: ["cloud-overview"] });
       } catch {
-        // Non-blocking history logging
+        toast.warning(t("Datasetet skapades, men historiken kunde inte sparas i molnet.", "The dataset was created, but its history could not be saved to the cloud."));
       }
     } else {
       addLocalDataset({
         id: generated.id,
         name: dsName,
-        category: config.category,
+        category: generatedConfig.category,
         record_count: generated.validation.totalRows,
         format: "preview",
-        config,
+        config: generatedConfig,
         created_at: generated.generatedAt,
       });
     }
@@ -84,21 +85,22 @@ function GeneratePage() {
 
   const handleExported = async (format: ExportFormat) => {
     if (!dataset) return;
-    const dsName = config.tableName.trim() || `synthetic_${config.category}`;
+    const exportedConfig = dataset.config;
+    const dsName = exportedConfig.tableName.trim() || `synthetic_${exportedConfig.category}`;
     if (user) {
       try {
         await recordDataset({
           data: {
             name: dsName,
-            category: config.category,
+            category: exportedConfig.category,
             recordCount: dataset.validation.totalRows,
             format,
-            config: config as unknown as Record<string, unknown>,
+            config: exportedConfig as unknown as Record<string, unknown>,
           },
         });
         void queryClient.invalidateQueries({ queryKey: ["cloud-overview"] });
       } catch {
-        // ignore
+        toast.warning(t("Exporten är klar, men historiken kunde inte sparas i molnet.", "The export is ready, but its history could not be saved to the cloud."));
       }
     }
   };
@@ -158,7 +160,13 @@ function GeneratePage() {
           <GeneratorForm config={config} onChange={setConfig} onCategoryChange={applyCategory} />
         </div>
         <div className="min-w-0 xl:col-span-7">
-          {dataset && <DataPreviewTable dataset={dataset} onExported={(fmt) => void handleExported(fmt)} />}
+          {dataset && (
+            <DataPreviewTable
+              dataset={dataset}
+              isStale={config !== dataset.config}
+              onExported={(fmt) => void handleExported(fmt)}
+            />
+          )}
         </div>
       </div>
 

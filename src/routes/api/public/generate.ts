@@ -8,6 +8,8 @@ const CORS_HEADERS: Record<string, string> = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type, Authorization, x-api-key",
+  "Cache-Control": "no-store",
+  "X-Content-Type-Options": "nosniff",
 };
 
 const requestSchema = z.object({
@@ -62,6 +64,9 @@ async function handleGenerate(request: Request, rawInput: unknown): Promise<Resp
       { status: 401, headers: CORS_HEADERS },
     );
   }
+  if (!/^df_live_[a-f0-9]{48}$/.test(rawKey)) {
+    return Response.json({ error: "Invalid or revoked API key." }, { status: 401, headers: CORS_HEADERS });
+  }
   const keyId = await verifyApiKey(rawKey);
   if (!keyId) {
     return Response.json({ error: "Invalid or revoked API key." }, { status: 401, headers: CORS_HEADERS });
@@ -95,7 +100,7 @@ async function handleGenerate(request: Request, rawInput: unknown): Promise<Resp
     });
   }
 
-  return new Response(toApiReadyJson(dataset, 0), {
+  return new Response(toApiReadyJson(dataset, relational ? -1 : 0), {
     status: 200,
     headers: { ...CORS_HEADERS, "Content-Type": "application/json; charset=utf-8" },
   });
@@ -118,6 +123,10 @@ export const Route = createFileRoute("/api/public/generate")({
         });
       },
       POST: async ({ request }) => {
+        const contentLength = Number(request.headers.get("content-length") ?? 0);
+        if (contentLength > 32768) {
+          return Response.json({ error: "Request body is too large" }, { status: 413, headers: CORS_HEADERS });
+        }
         let body: unknown = {};
         try {
           body = await request.json();

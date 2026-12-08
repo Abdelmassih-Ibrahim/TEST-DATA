@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { createDefaultConfig } from "@/lib/generator/defaults";
 import { generateDataset } from "@/lib/generator/engine";
 import type { GeneratedDataset, GeneratorCategory, GeneratorConfig } from "@/lib/generator/types";
@@ -52,9 +52,15 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     try {
       const rawDs = window.localStorage.getItem(LOCAL_DATASETS_KEY);
-      if (rawDs) setLocalDatasets(JSON.parse(rawDs) as LocalDatasetRecord[]);
+      if (rawDs) {
+        const parsed: unknown = JSON.parse(rawDs);
+        if (Array.isArray(parsed)) setLocalDatasets(parsed as LocalDatasetRecord[]);
+      }
       const rawCfg = window.localStorage.getItem(LOCAL_CONFIGS_KEY);
-      if (rawCfg) setLocalConfigs(JSON.parse(rawCfg) as LocalConfigRecord[]);
+      if (rawCfg) {
+        const parsed: unknown = JSON.parse(rawCfg);
+        if (Array.isArray(parsed)) setLocalConfigs(parsed as LocalConfigRecord[]);
+      }
     } catch {
       // ignore corrupted local storage
     }
@@ -85,6 +91,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       language: prev.language,
       count: prev.count,
     }));
+    setDataset(null);
   };
 
   const loadPartialConfig = (category: GeneratorCategory, partial: Partial<GeneratorConfig>) => {
@@ -97,14 +104,15 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       relational: { ...base.relational, ...(partial.relational ?? {}) },
       genderDistribution: { ...base.genderDistribution, ...(partial.genderDistribution ?? {}) },
     });
+    setDataset(null);
   };
 
-  const runGenerate = (override?: GeneratorConfig) => {
+  const runGenerate = useCallback((override?: GeneratorConfig) => {
     const active = override ?? config;
     const result = generateDataset(active);
     setDataset(result);
     return result;
-  };
+  }, [config]);
 
   const addLocalDataset = (record: LocalDatasetRecord) => {
     persistDatasets([record, ...localDatasets]);

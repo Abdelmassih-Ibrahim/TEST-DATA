@@ -104,7 +104,7 @@ export const deleteConfigurationFn = createServerFn({ method: "POST" })
 const recordDatasetSchema = z.object({
   name: z.string().trim().min(1).max(120),
   category: z.enum(["personal", "company", "financial", "ecommerce", "hr", "technical"]),
-  recordCount: z.number().int().min(1).max(100000),
+  recordCount: z.number().int().min(1).max(300000),
   format: z.string().max(24).optional(),
   config: z.record(z.string(), z.unknown()),
 });

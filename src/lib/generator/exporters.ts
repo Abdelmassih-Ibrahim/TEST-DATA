@@ -24,7 +24,7 @@ export function toCsv(table: GeneratedTable, selectedColumns?: string[]): string
   const filtered = filterTable(table, selectedColumns);
   const header = filtered.columns.map((c) => escapeCsv(c.key)).join(",");
   const body = filtered.rows.map((row) => filtered.columns.map((c) => escapeCsv(row[c.key])).join(","));
-  return [header, ...body].join("\n");
+  return [header, ...body].join("\r\n");
 }
 
 export function toJson(table: GeneratedTable, selectedColumns?: string[]): string {
@@ -33,19 +33,34 @@ export function toJson(table: GeneratedTable, selectedColumns?: string[]): strin
 }
 
 export function toApiReadyJson(dataset: GeneratedDataset, tableIndex = 0, selectedColumns?: string[]): string {
+  const meta = {
+    generator: "DataForge Synthetic Data Platform",
+    synthetic: true,
+    disclaimer:
+      "100% synthetic test data. Not derived from real individuals. Synthetic data is not automatically GDPR-compliant in every possible use case.",
+    category: dataset.category,
+    generatedAt: dataset.generatedAt,
+  };
+
+  if (tableIndex === -1) {
+    const tables = dataset.tables.map((table) => filterTable(table, selectedColumns));
+    return JSON.stringify(
+      {
+        meta: {
+          ...meta,
+          recordCount: tables.reduce((sum, table) => sum + table.rows.length, 0),
+        },
+        tables: tables.map((table) => ({ name: table.name, recordCount: table.rows.length, data: table.rows })),
+      },
+      null,
+      2,
+    );
+  }
+
   const target = filterTable(dataset.tables[tableIndex] ?? dataset.tables[0]!, selectedColumns);
   return JSON.stringify(
     {
-      meta: {
-        generator: "DataForge Synthetic Data Platform",
-        synthetic: true,
-        disclaimer:
-          "100% synthetic test data. Not derived from real individuals. Synthetic data is not automatically GDPR-compliant in every possible use case.",
-        category: dataset.category,
-        table: target.name,
-        recordCount: target.rows.length,
-        generatedAt: dataset.generatedAt,
-      },
+      meta: { ...meta, table: target.name, recordCount: target.rows.length },
       data: target.rows,
     },
     null,
@@ -63,12 +78,21 @@ function escapeXml(val: unknown): string {
     .replace(/'/g, "&apos;");
 }
 
+function toXmlName(value: string): string {
+  const normalized = value.trim().replace(/[^a-zA-Z0-9_.-]/g, "_");
+  const safe = normalized || "field";
+  return /^[a-zA-Z_]/.test(safe) ? safe : `field_${safe}`;
+}
+
 export function toXml(table: GeneratedTable, selectedColumns?: string[]): string {
   const filtered = filterTable(table, selectedColumns);
   const items = filtered.rows
     .map((row) => {
       const cols = filtered.columns
-        .map((c) => `    <${c.key}>${escapeXml(row[c.key])}</${c.key}>`)
+        .map((c) => {
+          const key = toXmlName(c.key);
+          return `    <${key}>${escapeXml(row[c.key])}</${key}>`;
+        })
         .join("\n");
       return `  <record>\n${cols}\n  </record>`;
     })
@@ -83,13 +107,17 @@ function sqlLiteral(val: unknown): string {
   return `'${String(val).replace(/'/g, "''")}'`;
 }
 
+function quoteSqlIdentifier(value: string): string {
+  return `"${value.replace(/"/g, '""')}"`;
+}
+
 export function toSql(table: GeneratedTable, selectedColumns?: string[]): string {
   const filtered = filterTable(table, selectedColumns);
-  const safeTable = filtered.name.replace(/[^a-zA-Z0-9_]/g, "_");
-  const colList = filtered.columns.map((c) => `"${c.key}"`).join(", ");
+  const safeTable = filtered.name.replace(/[^a-zA-Z0-9_]/g, "_") || "synthetic_data";
+  const colList = filtered.columns.map((c) => quoteSqlIdentifier(c.key)).join(", ");
   const header = `-- DataForge Synthetic SQL Export (100% fictional test records)\n`;
   const lines = filtered.rows.map(
-    (row) => `INSERT INTO "${safeTable}" (${colList}) VALUES (${filtered.columns.map((c) => sqlLiteral(row[c.key])).join(", ")});`,
+    (row) => `INSERT INTO ${quoteSqlIdentifier(safeTable)} (${colList}) VALUES (${filtered.columns.map((c) => sqlLiteral(row[c.key])).join(", ")});`,
   );
   return header + lines.join("\n");
 }
@@ -122,14 +150,16 @@ export function downloadExport(
   selectedColumns?: string[],
 ): void {
   const table = dataset.tables[tableIndex] ?? dataset.tables[0]!;
-  const baseName = `${table.name}_${dataset.generatedAt.slice(0, 10)}`;
+  const safeBaseTableName = table.name.replace(/[^a-zA-Z0-9_-]/g, "_") || "synthetic_data";
+  const baseName = `${safeBaseTableName}_${dataset.generatedAt.slice(0, 10)}`;
 
   if (format === "xlsx") {
     const wb = XLSX.utils.book_new();
     dataset.tables.forEach((t, idx) => {
       const target = idx === tableIndex ? filterTable(t, selectedColumns) : t;
       const sheet = XLSX.utils.json_to_sheet(target.rows);
-      XLSX.utils.book_append_sheet(wb, sheet, target.name.slice(0, 31));
+      const sheetName = target.name.replace(/[\\/*?:[\]]/g, "_").slice(0, 31) || `Sheet${idx + 1}`;
+      XLSX.utils.book_append_sheet(wb, sheet, sheetName);
     });
     XLSX.writeFile(wb, `${baseName}.xlsx`);
     return;

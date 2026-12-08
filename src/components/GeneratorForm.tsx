@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import type { CountryCode, GeneratorCategory, GeneratorConfig, GenderMode, RandomizationLevel } from "@/lib/generator/types";
+import type { CountryCode, DataComplexity, GeneratorCategory, GeneratorConfig, GenderMode, RandomizationLevel } from "@/lib/generator/types";
 import { useAppPrefs } from "@/lib/i18n";
 
 const CATEGORIES: Array<{ id: GeneratorCategory; sv: string; en: string }> = [
@@ -196,7 +196,37 @@ export function GeneratorForm({ config, onChange, onCategoryChange }: Props) {
           </TabsContent>
 
           <TabsContent value="advanced" className="space-y-3 pt-3">
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div className="space-y-1">
+                <Label>{t("Datakomplexitet", "Data complexity")}</Label>
+                <Select
+                  value={config.complexity}
+                  onValueChange={(value) => {
+                    const complexity = value as DataComplexity;
+                    onChange((p) => ({
+                      ...p,
+                      complexity,
+                      fields: p.fields.map((field) => ({
+                        ...field,
+                        enabled: complexity === "basic" ? field.required : true,
+                      })),
+                      relational:
+                        complexity === "enterprise" && (p.category === "personal" || p.category === "ecommerce")
+                          ? { ...p.relational, enabled: true }
+                          : p.relational,
+                    }));
+                  }}
+                >
+                  <SelectTrigger aria-label={t("Datakomplexitet", "Data complexity")}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="basic">{t("Basic — endast obligatoriska fält", "Basic — required fields only")}</SelectItem>
+                    <SelectItem value="standard">{t("Standard — alla fält", "Standard — all fields")}</SelectItem>
+                    <SelectItem value="enterprise">{t("Enterprise — fält och relationer", "Enterprise — fields and relations")}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
               <div className="space-y-1">
                 <Label>{t("Könsfördelning", "Gender mode")}</Label>
                 <Select value={config.genderMode} onValueChange={(v) => onChange((p) => ({ ...p, genderMode: v as GenderMode }))}>
@@ -341,6 +371,7 @@ export function GeneratorForm({ config, onChange, onCategoryChange }: Props) {
               {config.fields.map((field, idx) => (
                 <div key={field.key} className="flex items-center gap-2 rounded border border-border px-2.5 py-1.5">
                   <Checkbox
+                    aria-label={t(`Visa fältet ${field.key}`, `Include field ${field.key}`)}
                     checked={field.enabled}
                     onCheckedChange={(checked) =>
                       onChange((p) => ({
@@ -359,6 +390,22 @@ export function GeneratorForm({ config, onChange, onCategoryChange }: Props) {
                     }
                     className="h-7 font-mono text-xs"
                   />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="h-7 shrink-0 px-1.5 text-[10px]"
+                    aria-label={t(`Ändra obligatorisk status för ${field.key}`, `Change required status for ${field.key}`)}
+                    title={t("Avgör om fältet kan innehålla NULL", "Controls whether this field can contain NULL")}
+                    onClick={() =>
+                      onChange((p) => ({
+                        ...p,
+                        fields: p.fields.map((f, i) => (i === idx ? { ...f, required: !f.required } : f)),
+                      }))
+                    }
+                  >
+                    {field.required ? t("Krävs", "Required") : t("Valfritt", "Optional")}
+                  </Button>
                   <span className="shrink-0 text-[11px] text-muted-foreground">{field.type}</span>
                 </div>
               ))}
@@ -376,6 +423,7 @@ export function GeneratorForm({ config, onChange, onCategoryChange }: Props) {
                     variant="ghost"
                     size="icon"
                     className="h-6 w-6"
+                    aria-label={t(`Ta bort fältet ${cf.name}`, `Remove field ${cf.name}`)}
                     onClick={() =>
                       onChange((p) => ({ ...p, customFields: p.customFields.filter((x) => x.id !== cf.id) }))
                     }

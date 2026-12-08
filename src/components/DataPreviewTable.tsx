@@ -23,10 +23,11 @@ const EXPORT_FORMATS: Array<{ id: ExportFormat; label: string }> = [
 
 interface Props {
   dataset: GeneratedDataset;
+  isStale?: boolean;
   onExported?: (format: ExportFormat) => void;
 }
 
-export function DataPreviewTable({ dataset, onExported }: Props) {
+export function DataPreviewTable({ dataset, isStale = false, onExported }: Props) {
   const { lang, t } = useAppPrefs();
   const [tableIdx, setTableIdx] = useState(0);
   const [query, setQuery] = useState("");
@@ -70,15 +71,31 @@ export function DataPreviewTable({ dataset, onExported }: Props) {
   };
 
   const handleDownload = (format: ExportFormat) => {
-    downloadExport(dataset, format, tableIdx, selectedColKeys);
-    onExported?.(format);
-    toast.success(t(`Exporterade ${format.toUpperCase()}.`, `Exported ${format.toUpperCase()}.`));
+    try {
+      downloadExport(dataset, format, tableIdx, selectedColKeys);
+      onExported?.(format);
+      toast.success(t(`Exporterade ${format.toUpperCase()}.`, `Exported ${format.toUpperCase()}.`));
+    } catch {
+      toast.error(t("Exporten misslyckades. Försök igen.", "The export failed. Please try again."));
+    }
   };
 
   const handleCopyJson = async () => {
-    const text = serializeExport(dataset, "json", tableIdx, selectedColKeys);
-    await navigator.clipboard.writeText(text);
-    toast.success(t("JSON kopierad till urklipp.", "JSON copied to clipboard."));
+    try {
+      const text = serializeExport(dataset, "json", tableIdx, selectedColKeys);
+      await navigator.clipboard.writeText(text);
+      toast.success(t("JSON kopierad till urklipp.", "JSON copied to clipboard."));
+    } catch {
+      toast.error(t("Kunde inte kopiera. Tillåt urklippsåtkomst och försök igen.", "Could not copy. Allow clipboard access and try again."));
+    }
+  };
+
+  const toggleColumn = (key: string, checked: boolean) => {
+    if (!checked && visibleCols.length === 1 && !hiddenCols[key]) {
+      toast.info(t("Minst en kolumn måste vara synlig.", "At least one column must remain visible."));
+      return;
+    }
+    setHiddenCols((prev) => ({ ...prev, [key]: !checked }));
   };
 
   const { validation } = dataset;
@@ -105,6 +122,11 @@ export function DataPreviewTable({ dataset, onExported }: Props) {
             </Badge>
             {validation.reservedDomainsOnly && (
               <Badge variant="outline">{t("Reserverade domäner", "Reserved domains")}</Badge>
+            )}
+            {isStale && (
+              <Badge variant="outline" className="border-warning text-warning-foreground">
+                {t("Inställningar ändrade — generera igen", "Settings changed — generate again")}
+              </Badge>
             )}
             {validation.nullCells > 0 && <Badge variant="outline">NULL: {validation.nullCells}</Badge>}
             {validation.duplicateRows > 0 && (
@@ -145,6 +167,7 @@ export function DataPreviewTable({ dataset, onExported }: Props) {
                   setPage(1);
                 }}
                 placeholder={t("Sök i rader...", "Search rows...")}
+                aria-label={t("Sök i genererade rader", "Search generated rows")}
                 className="pl-8"
               />
             </div>
@@ -162,9 +185,7 @@ export function DataPreviewTable({ dataset, onExported }: Props) {
                     <label key={col.key} className="flex cursor-pointer items-center gap-2 text-xs">
                       <Checkbox
                         checked={!hiddenCols[col.key]}
-                        onCheckedChange={(checked) =>
-                          setHiddenCols((prev) => ({ ...prev, [col.key]: checked !== true }))
-                        }
+                        onCheckedChange={(checked) => toggleColumn(col.key, checked === true)}
                       />
                       <span className="truncate font-mono">{col.key}</span>
                     </label>
@@ -175,12 +196,12 @@ export function DataPreviewTable({ dataset, onExported }: Props) {
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
-            <Button variant="outline" size="sm" onClick={() => void handleCopyJson()}>
+            <Button variant="outline" size="sm" disabled={visibleCols.length === 0} onClick={() => void handleCopyJson()}>
               <Copy className="mr-1.5 h-3.5 w-3.5" />
               {t("Kopiera JSON", "Copy JSON")}
             </Button>
             {EXPORT_FORMATS.map((fmt) => (
-              <Button key={fmt.id} variant="secondary" size="sm" onClick={() => handleDownload(fmt.id)}>
+              <Button key={fmt.id} variant="secondary" size="sm" disabled={visibleCols.length === 0} onClick={() => handleDownload(fmt.id)}>
                 <Download className="mr-1 h-3 w-3" />
                 {fmt.label}
               </Button>

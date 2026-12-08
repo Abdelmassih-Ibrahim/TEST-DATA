@@ -226,7 +226,7 @@ function buildRow(rng: () => number, cfg: GeneratorConfig, index: number): Row {
 function buildRelationalTables(rng: () => number, cfg: GeneratorConfig): GeneratedTable[] {
   const meta = COUNTRY_META[cfg.country];
   const lang = cfg.language;
-  const customerCount = Math.max(1, Math.min(cfg.count, 500));
+  const customerCount = Math.max(1, Math.min(5000, Math.floor(cfg.count || 1)));
   const customers: Row[] = [];
   const orders: Row[] = [];
   const transactions: Row[] = [];
@@ -261,12 +261,17 @@ function buildRelationalTables(rng: () => number, cfg: GeneratorConfig): Generat
       });
 
       const txnCount = Math.max(1, Math.min(cfg.relational.transactionsPerOrder, 5));
+      const splitAmount = Number((total / txnCount).toFixed(2));
       for (let tx = 0; tx < txnCount; tx++) {
+        const amount =
+          tx === txnCount - 1
+            ? Number((total - splitAmount * (txnCount - 1)).toFixed(2))
+            : splitAmount;
         transactions.push({
           transaction_id: `SYN-TXN-${String(transactions.length + 1).padStart(6, "0")}`,
           order_id: oid,
           customer_id: cid,
-          amount: Number((total / txnCount).toFixed(2)),
+          amount,
           currency: meta.currency,
           payment_method: pick(rng, PAYMENT_METHODS),
           payment_status: pick(rng, PAYMENT_STATUSES),
@@ -330,7 +335,7 @@ export function generateDataset(cfg: GeneratorConfig): GeneratedDataset {
   const enabledFields = cfg.fields.filter((f) => f.enabled);
   const activeFields = enabledFields.length > 0 ? enabledFields : cfg.fields.slice(0, 3);
 
-  const columns = [
+  const rawColumns = [
     ...activeFields.map((f) => ({
       key: (f.customName?.trim() || f.key).replace(/\s+/g, "_"),
       sourceKey: f.key,
@@ -348,6 +353,14 @@ export function generateDataset(cfg: GeneratorConfig): GeneratedDataset {
         required: false,
       })),
   ];
+  const usedColumnKeys = new Map<string, number>();
+  const columns = rawColumns.map((column) => {
+    const baseKey = (column.key.replace(/[^a-zA-Z0-9_]/g, "_").replace(/^_+|_+$/g, "") || "field");
+    const safeBase = /^[a-zA-Z_]/.test(baseKey) ? baseKey : `field_${baseKey}`;
+    const occurrence = (usedColumnKeys.get(safeBase) ?? 0) + 1;
+    usedColumnKeys.set(safeBase, occurrence);
+    return { ...column, key: occurrence === 1 ? safeBase : `${safeBase}_${occurrence}` };
+  });
 
   let nullCells = 0;
   let duplicateRows = 0;
