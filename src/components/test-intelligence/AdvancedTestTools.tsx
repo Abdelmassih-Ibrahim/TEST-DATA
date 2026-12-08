@@ -127,9 +127,9 @@ export default function AdvancedTestTools({ language, testCases, onTestCasesChan
     try {
       setRunHistory(loadContractRunHistory());
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : t("Kunde inte läsa körhistoriken.", "Could not read run history."));
+      toast.error(error instanceof Error ? error.message : language === "sv" ? "Kunde inte läsa körhistoriken." : "Could not read run history.");
     }
-  }, []);
+  }, [language]);
 
   const importContract = (source = contractSource) => {
     setImportBusy(true);

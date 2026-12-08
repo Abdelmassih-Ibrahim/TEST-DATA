@@ -100,20 +100,20 @@ function resolveLocalRefs(value: unknown, document: Record<string, unknown>, sta
     return { ...asRecord(resolved), ...siblings };
   }
 
-  function resolveSingleRef(value: unknown, document: Record<string, unknown>): Record<string, unknown> {
-    const record = asRecord(value);
-    const reference = record["$ref"];
-    if (typeof reference !== "string") return record;
-    if (!reference.startsWith("#/")) throw new Error("Only local #/ references are supported; external references are not fetched.");
-    const target = reference.slice(2).split("/").map((part) => part.replace(/~1/g, "/").replace(/~0/g, "~"))
-      .reduce<unknown>((current, part) => isRecord(current) ? current[part] : undefined, document);
-    if (!isRecord(target)) throw new Error(`Schema reference was not found: ${reference}`);
-    return { ...target, ...Object.fromEntries(Object.entries(record).filter(([key]) => key !== "$ref")) };
-  }
-
   return Object.fromEntries(
     Object.entries(value).map(([key, child]) => [key, resolveLocalRefs(child, document, stack, depth + 1)]),
   );
+}
+
+function resolveSingleRef(value: unknown, document: Record<string, unknown>): Record<string, unknown> {
+  const record = asRecord(value);
+  const reference = record["$ref"];
+  if (typeof reference !== "string") return record;
+  if (!reference.startsWith("#/")) throw new Error("Only local #/ references are supported; external references are not fetched.");
+  const target = reference.slice(2).split("/").map((part) => part.replace(/~1/g, "/").replace(/~0/g, "~"))
+    .reduce<unknown>((current, part) => isRecord(current) ? current[part] : undefined, document);
+  if (!isRecord(target)) throw new Error(`Schema reference was not found: ${reference}`);
+  return { ...target, ...Object.fromEntries(Object.entries(record).filter(([key]) => key !== "$ref")) };
 }
 
 function schemaType(schema: Record<string, unknown>): ContractValueType {
@@ -666,7 +666,7 @@ describe("DataForge generated contract cases", () => {
     it(testCase.name, () => {
       const base = Cypress.env("TEST_BASE_URL") || "http://127.0.0.1:3000";
       cy.request({
-        method: testCase.method.toUpperCase(),
+        method: testCase.http?.method.toUpperCase() ?? "POST",
         url: \`\${base}\${testCase.path ?? ${JSON.stringify(endpoint)}}\`,
         body: testCase.body,
         failOnStatusCode: false,
@@ -707,7 +707,7 @@ function postmanCollection(cases: TestCase[], endpoint: string): string {
     item: cases.map((testCase) => ({
       name: `${testCase.fieldName} — ${testCase.category}`,
       request: {
-        method: testCase.method.toUpperCase(),
+        method: testCase.http?.method.toUpperCase() ?? "POST",
         header: [{ key: "Content-Type", value: "application/json" }],
         url: {
           raw: `{{baseUrl}}${testCase.http?.path ?? endpoint}`,
