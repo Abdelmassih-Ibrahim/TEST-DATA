@@ -205,18 +205,19 @@ export async function createDatasetSnapshot(name: string, dataset: GeneratedData
   for (const table of dataset.tables) {
     const keyField = stableKeyColumn(table);
     const duplicateKeys = new Map<string, number>();
-    const rows = await Promise.all(table.rows.map(async (row, index) => {
+    const rows: DatasetSnapshotRow[] = [];
+    for (const row of table.rows) {
       const fingerprint = await sha256(JSON.stringify(table.columns.map((column) => [column.key, row[column.key] ?? null])));
       const rawIdentity = keyField
         ? `${typeof row[keyField]}:${String(row[keyField])}`
         : `row:${fingerprint}`;
       const occurrence = duplicateKeys.get(rawIdentity) ?? 0;
       duplicateKeys.set(rawIdentity, occurrence + 1);
-      return {
+      rows.push({
         identity: await sha256(`${rawIdentity}:${occurrence}`),
         fingerprint,
-      };
-    }));
+      });
+    }
     snapshotTables.push({ name: table.name, columns: table.columns, rows });
   }
   return {
