@@ -52,7 +52,7 @@ function TemplatesPage() {
     });
   }, [query, category]);
 
-  const useTemplate = (tpl: PresetTemplate) => {
+  const handleUseTemplate = (tpl: PresetTemplate) => {
     loadPartialConfig(tpl.category, tpl.config);
     void navigate({ to: "/generate" });
   };
@@ -104,7 +104,7 @@ function TemplatesPage() {
               </div>
             </CardContent>
             <CardFooter>
-              <Button className="w-full" variant="outline" onClick={() => useTemplate(tpl)}>
+              <Button className="w-full" variant="outline" onClick={() => handleUseTemplate(tpl)}>
                 {t("Använd mall", "Use template")}
                 <ArrowRight className="ml-1.5 h-4 w-4" />
               </Button>
