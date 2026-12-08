@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import WorkflowTools from "@/components/test-intelligence/WorkflowTools";
 import {
   analyzeDatasetQuality,
   generateEdgeCases,
@@ -305,12 +306,13 @@ function TestIntelligencePage() {
       </header>
 
       <Tabs defaultValue="edge-cases">
-        <TabsList className="grid h-auto w-full grid-cols-2 gap-1 sm:grid-cols-3 lg:grid-cols-6">
+        <TabsList className="grid h-auto w-full grid-cols-2 gap-1 sm:grid-cols-3 lg:grid-cols-4">
           <TabsTrigger value="edge-cases">{t("Edge cases", "Edge cases")}</TabsTrigger>
           <TabsTrigger value="boundaries">{t("Gränsvärden", "Boundaries")}</TabsTrigger>
           <TabsTrigger value="negative">{t("Negativa tester", "Negative tests")}</TabsTrigger>
           <TabsTrigger value="quality">{t("Datakvalitet", "Data quality")}</TabsTrigger>
           <TabsTrigger value="relations">{t("Relationer", "Relationships")}</TabsTrigger>
+          <TabsTrigger value="workflows">{t("Arbetsflöden", "Workflows")}</TabsTrigger>
           <TabsTrigger value="seed">{t("Seed", "Seed")}</TabsTrigger>
         </TabsList>
 
@@ -520,6 +522,10 @@ function TestIntelligencePage() {
               </p>
             </CardContent>
           </Card>
+        </TabsContent>
+
+        <TabsContent value="workflows">
+          <WorkflowTools language={lang} config={config} dataset={dataset} runGenerate={runGenerate} />
         </TabsContent>
       </Tabs>
     </div>
