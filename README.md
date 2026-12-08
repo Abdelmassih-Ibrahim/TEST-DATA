@@ -10,6 +10,10 @@ Projektet kombinerar en konfigurerbar datagenerator med exportverktyg,
 förkonfigurerade mallar och en lokal **Test Intelligence**-yta för edge cases,
 kontraktsvalidering och QA-artefakter.
 
+> **Projektstatus:** kärnflödet för generering, export och lokal QA är
+> implementerat. Funktioner som molnsynkronisering, YAML-import och CLI-stöd
+> ligger i roadmapen.
+
 ## Innehåll
 
 - [Vad projektet kan göra](#vad-projektet-kan-göra)
