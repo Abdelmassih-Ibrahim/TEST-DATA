@@ -48,4 +48,43 @@ describe("synthetic data generator", () => {
     ).toBe(true);
     expect(rows).toEqual(second.tables[0]!.rows);
   });
+
+  it("keeps test phone values inside reserved ranges or clearly non-dialable", () => {
+    const usRows = generateDataset({ ...createDefaultConfig("personal"), country: "US", count: 100 }).tables[0]!.rows;
+    const gbRows = generateDataset({ ...createDefaultConfig("personal"), country: "GB", count: 100 }).tables[0]!.rows;
+    const seRows = generateDataset({ ...createDefaultConfig("personal"), country: "SE", count: 100 }).tables[0]!.rows;
+
+    expect(usRows.every((row) => /^\+1 202-555-01\d{2}$/.test(String(row.phone)))).toBe(true);
+    expect(gbRows.every((row) => /^\+44 7700 900\d{3}$/.test(String(row.phone)))).toBe(true);
+    expect(seRows.every((row) => /^TEST-SE-\d{6}$/.test(String(row.phone)))).toBe(true);
+  });
+
+  it("keeps insurance report dates on or after incident dates", () => {
+    const rows = generateDataset({ ...createDefaultConfig("insurance"), count: 100 }).tables[0]!.rows;
+
+    expect(rows.every((row) => String(row.reported_date) >= String(row.incident_date))).toBe(true);
+  });
+
+  it("generates IoT readings outside the sensor range when marked out of range", () => {
+    const rows = generateDataset({
+      ...createDefaultConfig("iot"),
+      count: 1000,
+      randomization: "deterministic",
+    }).tables[0]!.rows;
+    const ranges: Record<string, [number, number]> = {
+      temperature: [-10, 45],
+      humidity: [10, 95],
+      pressure: [80, 120],
+      vibration: [0, 30],
+    };
+    const outOfRangeRows = rows.filter((row) => row.quality === "out_of_range");
+
+    expect(outOfRangeRows.length).toBeGreaterThan(0);
+    expect(
+      outOfRangeRows.every((row) => {
+        const [min, max] = ranges[String(row.sensor_type)]!;
+        return Number(row.reading_value) < min || Number(row.reading_value) > max;
+      }),
+    ).toBe(true);
+  });
 });
