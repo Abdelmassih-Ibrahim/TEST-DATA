@@ -39,6 +39,7 @@ export interface ApiSimulationInput {
   method: ApiMethod;
   endpoint: string;
   requestHeaders: string;
+  responseHeaders: string;
   requestBody: string;
   statusCode: number;
   delayMs: number;
@@ -53,6 +54,7 @@ export interface ApiSimulationResult {
   requestHeaders: Record<string, string>;
   responseHeaders: Record<string, string>;
   requestBody: string;
+  requestJsonValid: boolean;
   responseBody: string;
   responseJsonValid: boolean;
 }
@@ -213,8 +215,21 @@ function parseHeaders(source: string): Record<string, string> {
   return headers;
 }
 
+function isOptionalJsonBody(value: string): boolean {
+  if (!value.trim()) return true;
+  try {
+    JSON.parse(value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export async function simulateApiResponse(input: ApiSimulationInput): Promise<ApiSimulationResult> {
   const endpoint = input.endpoint.trim();
+  if (!["GET", "POST", "PUT", "PATCH", "DELETE"].includes(input.method)) {
+    throw new Error("Choose a supported HTTP method.");
+  }
   if (!endpoint.startsWith("/") || endpoint.startsWith("//")) {
     throw new Error("Use a local path beginning with /; external URLs are not sent.");
   }
@@ -225,16 +240,9 @@ export async function simulateApiResponse(input: ApiSimulationInput): Promise<Ap
     throw new Error("Simulated delay must be an integer between 0 and 5000 ms.");
   }
   const requestHeaders = parseHeaders(input.requestHeaders);
-  const responseHeaders = { "Content-Type": "application/json" };
+  const responseHeaders = parseHeaders(input.responseHeaders);
   if (input.delayMs > 0) {
     await new Promise<void>((resolve) => globalThis.setTimeout(resolve, input.delayMs));
-  }
-  let responseJsonValid = false;
-  try {
-    JSON.parse(input.responseBody);
-    responseJsonValid = true;
-  } catch {
-    responseJsonValid = false;
   }
   return {
     method: input.method,
@@ -244,7 +252,8 @@ export async function simulateApiResponse(input: ApiSimulationInput): Promise<Ap
     requestHeaders,
     responseHeaders,
     requestBody: input.requestBody,
+    requestJsonValid: isOptionalJsonBody(input.requestBody),
     responseBody: input.responseBody,
-    responseJsonValid,
+    responseJsonValid: isOptionalJsonBody(input.responseBody),
   };
 }
