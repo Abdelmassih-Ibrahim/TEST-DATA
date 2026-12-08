@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -43,7 +43,10 @@ function ApiPage() {
   });
   const apiKeys = cloudQuery.data?.apiKeys ?? [];
 
-  const origin = typeof window !== "undefined" ? window.location.origin : "https://your-app.lovable.app";
+  const [origin, setOrigin] = useState("https://your-app.lovable.app");
+  useEffect(() => {
+    setOrigin(window.location.origin);
+  }, []);
   const endpointUrl = `${origin}/api/public/generate`;
   const curlSnippet = `curl -X POST "${endpointUrl}" \\\n  -H "Content-Type: application/json" \\\n  -H "x-api-key: ${newRawKey ?? "df_live_YOUR_API_KEY"}" \\\n  -d '{"category":"personal","count":25,"country":"SE","language":"sv","format":"json"}'`;
 

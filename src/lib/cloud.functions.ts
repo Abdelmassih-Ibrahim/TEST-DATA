@@ -72,7 +72,7 @@ export const saveConfigurationFn = createServerFn({ method: "POST" })
         name: data.name,
         category: data.category,
         favorite: data.favorite ?? false,
-        config: data.config as Json,
+        config: data.config as NonNullable<Json>,
       })
       .select("id, name, category, favorite, config, created_at, updated_at")
       .single();
@@ -121,7 +121,7 @@ export const recordDatasetFn = createServerFn({ method: "POST" })
         category: data.category,
         record_count: data.recordCount,
         format: data.format ?? "preview",
-        config: data.config as Json,
+        config: data.config as NonNullable<Json>,
       })
       .select("id, name, category, record_count, format, config, created_at")
       .single();
