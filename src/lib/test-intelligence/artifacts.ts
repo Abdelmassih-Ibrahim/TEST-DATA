@@ -75,6 +75,8 @@ function isTestCase(value: unknown): value is TestCase {
     typeof value["id"] === "string" &&
     typeof value["fieldName"] === "string" &&
     (value["value"] === null || ["string", "number", "boolean"].includes(typeof value["value"])) &&
+    (value["payload"] === undefined ||
+      (isObject(value["payload"]) && Object.values(value["payload"]).every((item) => item === null || ["string", "number", "boolean"].includes(typeof item)))) &&
     typeof value["category"] === "string" &&
     typeof value["description"] === "string" &&
     ["accept", "reject", "review"].includes(String(value["expectedValidation"])) &&

@@ -8,6 +8,8 @@ export interface TestCase {
   id: string;
   fieldName: string;
   value: TestValue;
+  payload?: Record<string, TestValue>;
+  http?: { method: string; path: string };
   category: string;
   description: string;
   expectedValidation: ExpectedValidation;

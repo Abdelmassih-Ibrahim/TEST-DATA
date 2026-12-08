@@ -403,14 +403,14 @@ function ArtifactTools({
         {coverage ? (
           <>
             <div className="grid gap-3 sm:grid-cols-3">
-              <SummaryCard label={t(language, "Fälttäckning", "Field coverage")} value={`${coverage.coveragePercent}%`} />
+              <SummaryCard label={t(language, "Fälttäckning (inte kodtäckning)", "Field coverage (not code coverage)")} value={`${coverage.coveragePercent}%`} />
               <SummaryCard label={t(language, "Testade fält", "Covered fields")} value={`${coverage.coveredFields}/${coverage.totalFields}`} />
               <SummaryCard label={t(language, "Aktiva testfall", "Active test cases")} value={testCases.length} />
             </div>
             <Card>
               <CardHeader>
                 <CardTitle className="text-base">{t(language, "Coverage Assistant", "Coverage Assistant")}</CardTitle>
-                <CardDescription>{t(language, "Hitta fält utan testfall och skapa automatiskt edge cases och gränsvärden för dem.", "Find fields with no test cases and generate edge cases and boundaries for them.")}</CardDescription>
+                <CardDescription>{t(language, "Mäter endast datasetets fält som har testfall, inte kod- eller funktionsgrenar i applikationen.", "Measures only dataset fields with test cases, not application code or feature-branch coverage.")}</CardDescription>
               </CardHeader>
               <CardContent className="space-y-3">
                 <Button onClick={generateMissingCases} disabled={coverage.fields.every((field) => field.covered)}>

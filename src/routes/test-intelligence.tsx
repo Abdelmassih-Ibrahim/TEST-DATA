@@ -13,6 +13,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import WorkflowTools from "@/components/test-intelligence/WorkflowTools";
 import ArtifactTools from "@/components/test-intelligence/ArtifactTools";
+import AdvancedTestTools from "@/components/test-intelligence/AdvancedTestTools";
 import {
   generateDateBoundaries,
   analyzeDatasetQuality,
@@ -342,6 +343,7 @@ function TestIntelligencePage() {
           <TabsTrigger value="quality">{t("Datakvalitet", "Data quality")}</TabsTrigger>
           <TabsTrigger value="relations">{t("Relationer", "Relationships")}</TabsTrigger>
           <TabsTrigger value="workflows">{t("Arbetsflöden", "Workflows")}</TabsTrigger>
+          <TabsTrigger value="advanced">{t("Testdesign & CI", "Test design & CI")}</TabsTrigger>
           <TabsTrigger value="artifacts">{t("Artefakter", "Artifacts")}</TabsTrigger>
           <TabsTrigger value="seed">{t("Seed", "Seed")}</TabsTrigger>
         </TabsList>
@@ -568,6 +570,10 @@ function TestIntelligencePage() {
 
         <TabsContent value="workflows">
           <WorkflowTools language={lang} config={config} dataset={dataset} runGenerate={runGenerate} />
+        </TabsContent>
+
+        <TabsContent value="advanced">
+          <AdvancedTestTools language={lang} testCases={testCases} onTestCasesChange={persistTestCases} />
         </TabsContent>
 
         <TabsContent value="artifacts">
