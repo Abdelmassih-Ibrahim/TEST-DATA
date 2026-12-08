@@ -11,6 +11,7 @@ export interface ContractFieldRule {
   endpoint?: string;
   type: ContractValueType;
   required: boolean;
+  nullable: boolean;
   minimum?: number;
   maximum?: number;
   minLength?: number;
@@ -181,6 +182,7 @@ function collectRules(
       required,
       ...(method ? { method } : {}),
       ...(endpoint ? { endpoint } : {}),
+      nullable: node["nullable"] === true || (Array.isArray(node["type"]) && node["type"].includes("null")),
       ...(typeof node["minimum"] === "number" ? { minimum: node["minimum"] } : {}),
       ...(typeof node["maximum"] === "number" ? { maximum: node["maximum"] } : {}),
       ...(typeof node["minLength"] === "number" ? { minLength: node["minLength"] } : {}),
@@ -330,6 +332,7 @@ export function generateRuleTestCases(rules: ContractFieldRule[]): TestCase[] {
 
   for (const rule of rules) {
     append(rule, sampleValue(rule), "Schema valid value", "Use a synthetic value that satisfies the imported rule.", "accept", "low");
+    append(rule, null, "Explicit null", "Send an explicit JSON null value.", rule.nullable ? "accept" : "reject", "medium");
     if (rule.required) append(rule, null, "Required field omitted", "Omit a required property from the request.", "reject", "high", true);
     if (rule.minimum !== undefined) {
       append(rule, rule.minimum - 1, "Below minimum", `Use a value below minimum ${rule.minimum}.`, "reject", "high");
@@ -387,7 +390,7 @@ function validateFormat(value: unknown, format: string): boolean | null {
 
 export function validateContractValue(rule: ContractFieldRule, value: TestValue, omitted = false): boolean | null {
   if (omitted) return !rule.required;
-  if (value === null) return !rule.required;
+  if (value === null) return rule.nullable;
   const candidate = decodeStructuredValue(value, rule.type);
 
   if (rule.type === "string" && typeof candidate !== "string") return false;
