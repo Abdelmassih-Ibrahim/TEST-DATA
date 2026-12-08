@@ -195,6 +195,8 @@ function TestIntelligencePage() {
   const [maximum, setMaximum] = useState("100");
   const [maxLength, setMaxLength] = useState("64");
   const [boundaryType, setBoundaryType] = useState<"number" | "length">("number");
+  const [negativeCategory, setNegativeCategory] = useState("all");
+  const [negativeSeverity, setNegativeSeverity] = useState("all");
   const [testCases, setTestCases] = useState<TestCase[]>([]);
 
   const quality = useMemo(
@@ -204,6 +206,20 @@ function TestIntelligencePage() {
   const relationships = useMemo(
     () => (dataset ? validateRelationships(dataset.tables) : null),
     [dataset],
+  );
+  const negativeCategories = useMemo(
+    () => Array.from(new Set(testCases.filter((testCase) => testCase.expectedValidation === "reject").map((testCase) => testCase.category))),
+    [testCases],
+  );
+  const negativeCases = useMemo(
+    () =>
+      testCases.filter(
+        (testCase) =>
+          testCase.expectedValidation === "reject" &&
+          (negativeCategory === "all" || testCase.category === negativeCategory) &&
+          (negativeSeverity === "all" || testCase.severity === negativeSeverity),
+      ),
+    [testCases, negativeCategory, negativeSeverity],
   );
 
   const handleGenerateEdgeCases = () => {
@@ -232,6 +248,9 @@ function TestIntelligencePage() {
 
   const handleGenerateBoundaries = () => {
     try {
+      if (boundaryType === "number" && (!minimum.trim() || !maximum.trim())) {
+        throw new Error(t("Ange både minimum och maximum.", "Enter both a minimum and a maximum."));
+      }
       const generated =
         boundaryType === "number"
           ? generateNumericBoundaries(fieldName.trim() || "test_field", Number(minimum), Number(maximum))
@@ -286,9 +305,10 @@ function TestIntelligencePage() {
       </header>
 
       <Tabs defaultValue="edge-cases">
-        <TabsList className="grid h-auto w-full grid-cols-2 gap-1 sm:grid-cols-5">
+        <TabsList className="grid h-auto w-full grid-cols-2 gap-1 sm:grid-cols-3 lg:grid-cols-6">
           <TabsTrigger value="edge-cases">{t("Edge cases", "Edge cases")}</TabsTrigger>
           <TabsTrigger value="boundaries">{t("Gränsvärden", "Boundaries")}</TabsTrigger>
+          <TabsTrigger value="negative">{t("Negativa tester", "Negative tests")}</TabsTrigger>
           <TabsTrigger value="quality">{t("Datakvalitet", "Data quality")}</TabsTrigger>
           <TabsTrigger value="relations">{t("Relationer", "Relationships")}</TabsTrigger>
           <TabsTrigger value="seed">{t("Seed", "Seed")}</TabsTrigger>
@@ -382,6 +402,43 @@ function TestIntelligencePage() {
           </Card>
           <TestCaseActions cases={testCases} language={lang} onExport={handleExport} />
           <TestCaseTable cases={testCases} language={lang} />
+        </TabsContent>
+
+        <TabsContent value="negative" className="space-y-4 pt-4">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">{t("Negative Testing Engine", "Negative Testing Engine")}</CardTitle>
+              <CardDescription>
+                {t("Filtrera fram testfall som förväntas avvisas. Skapa först edge cases med en datatyp ovan.", "Filter test cases expected to be rejected. Generate edge cases for a field type first.")}
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label>{t("Testkategori", "Test category")}</Label>
+                <Select value={negativeCategory} onValueChange={setNegativeCategory}>
+                  <SelectTrigger aria-label={t("Testkategori", "Test category")}><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">{t("Alla kategorier", "All categories")}</SelectItem>
+                    {negativeCategories.map((category) => <SelectItem key={category} value={category}>{category}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <Label>{t("Allvarlighetsgrad", "Severity")}</Label>
+                <Select value={negativeSeverity} onValueChange={setNegativeSeverity}>
+                  <SelectTrigger aria-label={t("Allvarlighetsgrad", "Severity")}><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">{t("Alla nivåer", "All levels")}</SelectItem>
+                    {(["low", "medium", "high", "critical"] as const).map((severity) => (
+                      <SelectItem key={severity} value={severity}>{severity}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </CardContent>
+          </Card>
+          <TestCaseActions cases={negativeCases} language={lang} onExport={handleExport} />
+          <TestCaseTable cases={negativeCases} language={lang} />
         </TabsContent>
 
         <TabsContent value="quality" className="pt-4">
