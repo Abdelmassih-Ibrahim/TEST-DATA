@@ -50,9 +50,24 @@ describe("synthetic data generator", () => {
   });
 
   it("keeps test phone values inside reserved ranges or clearly non-dialable", () => {
-    const usRows = generateDataset({ ...createDefaultConfig("personal"), country: "US", count: 100 }).tables[0]!.rows;
-    const gbRows = generateDataset({ ...createDefaultConfig("personal"), country: "GB", count: 100 }).tables[0]!.rows;
-    const seRows = generateDataset({ ...createDefaultConfig("personal"), country: "SE", count: 100 }).tables[0]!.rows;
+    const usRows = generateDataset({
+      ...createDefaultConfig("personal"),
+      country: "US",
+      count: 100,
+      nullPercentage: 0,
+    }).tables[0]!.rows;
+    const gbRows = generateDataset({
+      ...createDefaultConfig("personal"),
+      country: "GB",
+      count: 100,
+      nullPercentage: 0,
+    }).tables[0]!.rows;
+    const seRows = generateDataset({
+      ...createDefaultConfig("personal"),
+      country: "SE",
+      count: 100,
+      nullPercentage: 0,
+    }).tables[0]!.rows;
 
     expect(usRows.every((row) => /^\+1 202-555-01\d{2}$/.test(String(row.phone)))).toBe(true);
     expect(gbRows.every((row) => /^\+44 7700 900\d{3}$/.test(String(row.phone)))).toBe(true);
