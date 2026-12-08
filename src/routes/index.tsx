@@ -1,7 +1,22 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { Database, KeyRound, Layers, ShieldCheck, Star, Wand2 } from "lucide-react";
+import {
+  ArrowRight,
+  Briefcase,
+  Building2,
+  Code2,
+  CreditCard,
+  Database,
+  KeyRound,
+  Layers,
+  ShieldCheck,
+  ShoppingBag,
+  Sparkles,
+  Star,
+  Users,
+  Wand2,
+} from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -25,18 +40,23 @@ export const Route = createFileRoute("/")({
   component: DashboardPage,
 });
 
-const QUICK_CATS: Array<{ id: GeneratorCategory; sv: string; en: string }> = [
-  { id: "personal", sv: "Persondata", en: "Personal" },
-  { id: "company", sv: "Företag", en: "Company" },
-  { id: "financial", sv: "Finans", en: "Financial" },
-  { id: "ecommerce", sv: "E-handel", en: "E-commerce" },
-  { id: "hr", sv: "HR", en: "HR" },
-  { id: "technical", sv: "Teknisk", en: "Technical" },
+const QUICK_CATS: Array<{
+  id: GeneratorCategory;
+  sv: string;
+  en: string;
+  icon: typeof Users;
+}> = [
+  { id: "personal", sv: "Persondata", en: "Personal", icon: Users },
+  { id: "company", sv: "Företag", en: "Company", icon: Building2 },
+  { id: "financial", sv: "Finans", en: "Financial", icon: CreditCard },
+  { id: "ecommerce", sv: "E-handel", en: "E-commerce", icon: ShoppingBag },
+  { id: "hr", sv: "HR", en: "HR", icon: Briefcase },
+  { id: "technical", sv: "Teknisk", en: "Technical", icon: Code2 },
 ];
 
 function DashboardPage() {
   const { lang, t } = useAppPrefs();
-  const { user, setAuthModalOpen } = useAuth();
+  const { user } = useAuth();
   const { applyCategory, loadPartialConfig, localDatasets, localConfigs } = useWorkspace();
   const navigate = useNavigate();
 
@@ -64,27 +84,81 @@ function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="font-display text-2xl font-semibold tracking-tight">{t("Översikt", "Dashboard")}</h1>
-          <p className="text-sm text-muted-foreground">
-            {t("Generera, hantera och exportera 100 % syntetisk testdata.", "Generate, manage, and export 100% synthetic test data.")}
-          </p>
+      <section className="relative isolate overflow-hidden rounded-2xl border border-border bg-gradient-to-br from-primary/10 via-card to-card p-5 sm:p-8 lg:p-10">
+        <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-primary/10 blur-3xl" />
+        <div className="relative grid items-center gap-8 lg:grid-cols-[1.1fr_0.9fr]">
+          <div className="max-w-2xl">
+            <Badge variant="secondary" className="mb-5 gap-1.5 px-2.5 py-1">
+              <Sparkles className="h-3.5 w-3.5 text-primary" />
+              {t("Syntetisk data för utvecklingsteam", "Synthetic data for development teams")}
+            </Badge>
+            <h1 className="font-display text-3xl font-semibold leading-tight tracking-tight sm:text-4xl lg:text-5xl">
+              {t("Testa stort. Dela aldrig riktig persondata.", "Test at scale. Never expose real personal data.")}
+            </h1>
+            <p className="mt-4 max-w-xl text-sm leading-6 text-muted-foreground sm:text-base">
+              {t(
+                "Skapa realistiska, helt fiktiva dataset för QA, staging och demos — direkt från dina egna konfigurationer.",
+                "Create realistic, entirely fictional datasets for QA, staging, and demos — using your own configurations.",
+              )}
+            </p>
+            <div className="mt-6 flex flex-wrap gap-2.5">
+              <Button asChild size="lg">
+                <Link to="/generate">
+                  <Wand2 className="mr-2 h-4 w-4" />
+                  {t("Skapa testdata", "Generate test data")}
+                  <ArrowRight className="ml-2 h-4 w-4" />
+                </Link>
+              </Button>
+              <Button asChild size="lg" variant="outline">
+                <Link to="/templates">{t("Utforska mallar", "Explore templates")}</Link>
+              </Button>
+            </div>
+            <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-muted-foreground">
+              <span className="inline-flex items-center gap-1.5">
+                <ShieldCheck className="h-4 w-4 text-success" />
+                {t("Genereras från grunden", "Generated from scratch")}
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <Database className="h-4 w-4 text-primary" />
+                {t("Ingen uppladdning av kunddata", "No customer data uploads")}
+              </span>
+            </div>
+          </div>
+
+          <div className="mx-auto w-full max-w-lg rounded-xl border border-border/80 bg-background/85 p-4 shadow-xl shadow-primary/5 backdrop-blur sm:p-5">
+            <div className="flex items-start justify-between gap-3 border-b border-border pb-4">
+              <div>
+                <div className="font-display text-sm font-semibold">{t("Exempeldata", "Sample data")}</div>
+                <div className="mt-1 font-mono text-[11px] text-muted-foreground">synthetic_customers · JSON</div>
+              </div>
+              <Badge variant="outline" className="shrink-0 border-success/40 text-success">
+                <ShieldCheck className="mr-1 h-3.5 w-3.5" />
+                {t("Syntetisk", "Synthetic")}
+              </Badge>
+            </div>
+            <div className="mt-4 space-y-2 font-mono text-xs">
+              <div className="grid grid-cols-[1fr_1.2fr] gap-3 px-2 text-[10px] uppercase tracking-wider text-muted-foreground">
+                <span>{t("Kund-ID", "Customer ID")}</span>
+                <span>{t("E-post", "Email")}</span>
+              </div>
+              {[
+                ["SYN-CUS-00001", "alex.sample@example.test"],
+                ["SYN-CUS-00002", "sam.test@example.test"],
+                ["SYN-CUS-00003", "jordan.demo@example.test"],
+              ].map(([id, email]) => (
+                <div key={id} className="grid grid-cols-[1fr_1.2fr] gap-3 rounded-md bg-surface-subtle px-2 py-2.5">
+                  <span className="truncate text-primary">{id}</span>
+                  <span className="truncate text-muted-foreground">{email}</span>
+                </div>
+              ))}
+            </div>
+            <div className="mt-4 flex items-center justify-between border-t border-border pt-3 text-xs">
+              <span className="text-muted-foreground">{t("Reserverad testdomän", "Reserved test domain")}</span>
+              <span className="font-mono font-medium text-success">example.test</span>
+            </div>
+          </div>
         </div>
-        <div className="flex flex-wrap gap-2">
-          {!user && (
-            <Button variant="outline" onClick={() => setAuthModalOpen(true)}>
-              {t("Logga in för molnsynk", "Sign in to sync")}
-            </Button>
-          )}
-          <Button asChild>
-            <Link to="/generate">
-              <Wand2 className="mr-1.5 h-4 w-4" />
-              {t("Ny generering", "New generation")}
-            </Link>
-          </Button>
-        </div>
-      </div>
+      </section>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card>
@@ -150,6 +224,7 @@ function DashboardPage() {
           <CardContent className="grid grid-cols-2 gap-2">
             {QUICK_CATS.map((cat) => (
               <Button key={cat.id} variant="outline" className="justify-start" onClick={() => launchCategory(cat.id)}>
+                <cat.icon className="mr-2 h-4 w-4 text-primary" />
                 {lang === "sv" ? cat.sv : cat.en}
               </Button>
             ))}
@@ -222,12 +297,12 @@ function DashboardPage() {
         </Card>
       </div>
 
-      <div className="flex items-center gap-2 rounded-lg border border-border bg-surface-subtle px-4 py-3 text-xs text-muted-foreground">
+      <div className="flex items-start gap-2 rounded-lg border border-border bg-surface-subtle px-4 py-3 text-xs text-muted-foreground">
         <ShieldCheck className="h-4 w-4 shrink-0 text-success" />
         <span>
           {t(
-            "Alla e-postadresser använder reserverade RFC-domäner (.example, .test) och inga riktiga personnummer eller personuppgifter genereras.",
-            "All email addresses use reserved RFC domains (.example, .test) and zero real personal IDs or PII are ever generated.",
+            "Alla e-postadresser använder reserverade RFC-domäner (.example, .test) och inga riktiga personnummer eller personuppgifter genereras. Syntetisk data är inte automatiskt GDPR-kompatibel i alla användningsfall.",
+            "All email addresses use reserved RFC domains (.example, .test), and no real personal IDs or PII are generated. Synthetic data is not automatically GDPR-compliant in every use case.",
           )}
         </span>
       </div>

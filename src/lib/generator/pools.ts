@@ -1,6 +1,6 @@
 import type { CountryCode } from "./types";
 
-export const RESERVED_DOMAINS = ["example.se", "example.com", "example.org", "test.example"] as const;
+export const RESERVED_DOMAINS = ["example.test", "sample.example", "test.example"] as const;
 
 export const COUNTRY_META: Record<
   CountryCode,
