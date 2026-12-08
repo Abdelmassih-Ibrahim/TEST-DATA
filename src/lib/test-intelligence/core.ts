@@ -113,7 +113,7 @@ export function generateEdgeCases(options: EdgeCaseOptions): TestCase[] {
     add(Number.MAX_SAFE_INTEGER, "Large number", "Send the largest safely representable integer.", max !== undefined ? "reject" : "review", "high");
     add(0.12345678901234568, "Precision", "Send a high-precision decimal.", "review");
     add("not-a-number", "Wrong type", "Send text where a number is expected.", "reject", "high");
-    add(Number.NaN, "Non-finite", "Send a non-finite numeric value.", "reject", "critical");
+    add("NaN", "Non-finite", "Send a non-finite numeric value representation.", "reject", "critical");
   } else if (fieldType === "date") {
     add("", "Empty", "Send an empty date.", missingExpectation);
     add("1900-01-01", "Historical date", "Use a date far in the past.", "review");
@@ -150,7 +150,8 @@ export function generateNumericBoundaries(fieldName: string, min: number, max: n
     throw new Error("Boundary minimum must be finite and no greater than the maximum.");
   }
   const step = Number.isInteger(min) && Number.isInteger(max) ? 1 : 0.01;
-  const midpoint = Number(((min + max) / 2).toFixed(8));
+  const rawMidpoint = (min + max) / 2;
+  const midpoint = Number((Number.isInteger(min) && Number.isInteger(max) ? Math.floor(rawMidpoint) : rawMidpoint).toFixed(8));
   const values = Array.from(new Set([min - step, min, min + step, midpoint, max - step, max, max + step]));
 
   return values.map((value, index) =>
@@ -189,7 +190,13 @@ function isValidValue(type: FieldType, value: unknown): boolean {
   if (type === "boolean") return typeof value === "boolean";
   if (type === "date") {
     if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}(?:T.*)?$/.test(value)) return false;
-    return !Number.isNaN(Date.parse(value));
+    const datePart = value.slice(0, 10);
+    const midnight = new Date(`${datePart}T00:00:00.000Z`);
+    return (
+      !Number.isNaN(Date.parse(value)) &&
+      !Number.isNaN(midnight.getTime()) &&
+      midnight.toISOString().slice(0, 10) === datePart
+    );
   }
   if (type === "email") {
     return typeof value === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
@@ -356,4 +363,24 @@ export function analyzeDatasetQuality(tables: GeneratedTable[]): DatasetQualityR
       : Math.round(scoredDimensions.reduce((sum, dimension) => sum + dimension.score!, 0) / scoredDimensions.length);
 
   return { score, dimensions, issues, rowsChecked: totalRows };
+}
+
+export function serializeTestCases(cases: TestCase[], format: "csv" | "json"): string {
+  if (format === "json") return JSON.stringify(cases, null, 2);
+
+  const headers = ["id", "fieldName", "value", "category", "description", "expectedValidation", "severity"];
+  const escapeCell = (value: unknown) => {
+    let text = value === null || value === undefined ? "" : String(value);
+    if (typeof value === "string" && /^[=+\-@]/.test(text)) text = `'${text}`;
+    return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+  };
+  const rows = cases.map((testCase) =>
+    headers
+      .map((header) => {
+        if (header === "value" && testCase.omitted) return escapeCell("[field omitted]");
+        return escapeCell(testCase[header as keyof TestCase]);
+      })
+      .join(","),
+  );
+  return [headers.join(","), ...rows].join("\r\n");
 }
