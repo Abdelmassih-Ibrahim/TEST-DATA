@@ -81,48 +81,51 @@ function isFieldType(value: unknown): value is FieldType {
 }
 
 export function isGeneratorConfig(value: unknown): value is GeneratorConfig {
-  if (!isObject(value) || !GENERATOR_CATEGORY_IDS.includes(value.category as GeneratorConfig["category"])) return false;
-  const fieldTypesValid = Array.isArray(value.fields) && value.fields.every((field) =>
+  if (!isObject(value) || !GENERATOR_CATEGORY_IDS.includes(value["category"] as GeneratorConfig["category"])) return false;
+  const fieldTypesValid = Array.isArray(value["fields"]) && value["fields"].every((field) =>
     isObject(field) &&
-    typeof field.key === "string" &&
-    typeof field.labelSv === "string" &&
-    typeof field.labelEn === "string" &&
-    isFieldType(field.type) &&
-    typeof field.enabled === "boolean" &&
-    typeof field.required === "boolean",
+    typeof field["key"] === "string" &&
+    typeof field["labelSv"] === "string" &&
+    typeof field["labelEn"] === "string" &&
+    isFieldType(field["type"]) &&
+    typeof field["enabled"] === "boolean" &&
+    typeof field["required"] === "boolean",
   );
-  const customFieldsValid = Array.isArray(value.customFields) && value.customFields.every((field) =>
+  const customFieldsValid = Array.isArray(value["customFields"]) && value["customFields"].every((field) =>
     isObject(field) &&
-    typeof field.id === "string" &&
-    typeof field.name === "string" &&
-    Array.isArray(field.values) &&
-    field.values.every((item) => typeof item === "string"),
+    typeof field["id"] === "string" &&
+    typeof field["name"] === "string" &&
+    Array.isArray(field["values"]) &&
+    field["values"].every((item) => typeof item === "string"),
   );
+  const relational = value["relational"];
+  const genderDistribution = value["genderDistribution"];
+  const relationalValid = isObject(relational) &&
+    typeof relational["enabled"] === "boolean" &&
+    typeof relational["ordersPerCustomer"] === "number" &&
+    typeof relational["transactionsPerOrder"] === "number";
   return (
-    typeof value.count === "number" &&
-    typeof value.country === "string" &&
-    typeof value.language === "string" &&
-    typeof value.genderMode === "string" &&
-    isObject(value.genderDistribution) &&
-    typeof value.nameStyle === "string" &&
-    typeof value.ageMin === "number" &&
-    typeof value.ageMax === "number" &&
-    typeof value.dateStart === "string" &&
-    typeof value.dateEnd === "string" &&
-    typeof value.numMin === "number" &&
-    typeof value.numMax === "number" &&
-    typeof value.complexity === "string" &&
-    typeof value.randomization === "string" &&
-    typeof value.seed === "number" &&
-    typeof value.nullPercentage === "number" &&
-    typeof value.duplicatePercentage === "number" &&
+    typeof value["count"] === "number" &&
+    typeof value["country"] === "string" &&
+    typeof value["language"] === "string" &&
+    typeof value["genderMode"] === "string" &&
+    isObject(genderDistribution) &&
+    typeof value["nameStyle"] === "string" &&
+    typeof value["ageMin"] === "number" &&
+    typeof value["ageMax"] === "number" &&
+    typeof value["dateStart"] === "string" &&
+    typeof value["dateEnd"] === "string" &&
+    typeof value["numMin"] === "number" &&
+    typeof value["numMax"] === "number" &&
+    typeof value["complexity"] === "string" &&
+    typeof value["randomization"] === "string" &&
+    typeof value["seed"] === "number" &&
+    typeof value["nullPercentage"] === "number" &&
+    typeof value["duplicatePercentage"] === "number" &&
     fieldTypesValid &&
     customFieldsValid &&
-    isObject(value.relational) &&
-    typeof value.relational.enabled === "boolean" &&
-    typeof value.relational.ordersPerCustomer === "number" &&
-    typeof value.relational.transactionsPerOrder === "number" &&
-    typeof value.tableName === "string"
+    relationalValid &&
+    typeof value["tableName"] === "string"
   );
 }
 
@@ -152,57 +155,57 @@ function writeList<T>(key: string, values: T[]): void {
 function isScenario(value: unknown): value is TestScenario {
   return (
     isObject(value) &&
-    typeof value.id === "string" &&
-    typeof value.title === "string" &&
-    typeof value.description === "string" &&
-    typeof value.preconditions === "string" &&
-    Array.isArray(value.steps) &&
-    value.steps.every((step) => typeof step === "string") &&
-    typeof value.expectedResults === "string" &&
-    typeof value.actualResults === "string" &&
-    ["draft", "passed", "failed", "blocked"].includes(String(value.status)) &&
-    (value.datasetId === null || typeof value.datasetId === "string") &&
-    typeof value.seed === "number" &&
-    typeof value.updatedAt === "string"
+    typeof value["id"] === "string" &&
+    typeof value["title"] === "string" &&
+    typeof value["description"] === "string" &&
+    typeof value["preconditions"] === "string" &&
+    Array.isArray(value["steps"]) &&
+    value["steps"].every((step) => typeof step === "string") &&
+    typeof value["expectedResults"] === "string" &&
+    typeof value["actualResults"] === "string" &&
+    ["draft", "passed", "failed", "blocked"].includes(String(value["status"])) &&
+    (value["datasetId"] === null || typeof value["datasetId"] === "string") &&
+    typeof value["seed"] === "number" &&
+    typeof value["updatedAt"] === "string"
   );
 }
 
 function isBugReport(value: unknown): value is BugReport {
   return (
     isObject(value) &&
-    typeof value.id === "string" &&
-    typeof value.title === "string" &&
-    typeof value.description === "string" &&
-    typeof value.environment === "string" &&
-    typeof value.expectedResult === "string" &&
-    typeof value.actualResult === "string" &&
-    Array.isArray(value.reproductionSteps) &&
-    value.reproductionSteps.every((step) => typeof step === "string") &&
-    ["low", "medium", "high", "critical"].includes(String(value.priority)) &&
-    ["open", "in_progress", "fixed", "retest"].includes(String(value.status)) &&
-    (value.datasetId === null || typeof value.datasetId === "string") &&
-    typeof value.seed === "number" &&
-    isGeneratorConfig(value.config) &&
-    typeof value.updatedAt === "string"
+    typeof value["id"] === "string" &&
+    typeof value["title"] === "string" &&
+    typeof value["description"] === "string" &&
+    typeof value["environment"] === "string" &&
+    typeof value["expectedResult"] === "string" &&
+    typeof value["actualResult"] === "string" &&
+    Array.isArray(value["reproductionSteps"]) &&
+    value["reproductionSteps"].every((step) => typeof step === "string") &&
+    ["low", "medium", "high", "critical"].includes(String(value["priority"])) &&
+    ["open", "in_progress", "fixed", "retest"].includes(String(value["status"])) &&
+    (value["datasetId"] === null || typeof value["datasetId"] === "string") &&
+    typeof value["seed"] === "number" &&
+    isGeneratorConfig(value["config"]) &&
+    typeof value["updatedAt"] === "string"
   );
 }
 
 function isApiFixture(value: unknown): value is ApiFixture {
-  if (!isObject(value) || !isObject(value.input)) return false;
-  const input = value.input;
+  if (!isObject(value) || !isObject(value["input"])) return false;
+  const input = value["input"];
   return (
-    typeof value.id === "string" &&
-    typeof value.name === "string" &&
-    ["GET", "POST", "PUT", "PATCH", "DELETE"].includes(String(input.method)) &&
-    typeof input.endpoint === "string" &&
-    typeof input.requestHeaders === "string" &&
-    typeof input.responseHeaders === "string" &&
-    typeof input.requestBody === "string" &&
-    typeof input.statusCode === "number" &&
-    typeof input.delayMs === "number" &&
-    typeof input.responseBody === "string" &&
-    typeof value.createdAt === "string" &&
-    typeof value.updatedAt === "string"
+    typeof value["id"] === "string" &&
+    typeof value["name"] === "string" &&
+    ["GET", "POST", "PUT", "PATCH", "DELETE"].includes(String(input["method"])) &&
+    typeof input["endpoint"] === "string" &&
+    typeof input["requestHeaders"] === "string" &&
+    typeof input["responseHeaders"] === "string" &&
+    typeof input["requestBody"] === "string" &&
+    typeof input["statusCode"] === "number" &&
+    typeof input["delayMs"] === "number" &&
+    typeof input["responseBody"] === "string" &&
+    typeof value["createdAt"] === "string" &&
+    typeof value["updatedAt"] === "string"
   );
 }
 

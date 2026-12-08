@@ -263,8 +263,8 @@ function TestIntelligencePage() {
         fieldType,
         required: isRequired,
         unique: isUnique,
-        min,
-        max,
+        ...(min !== undefined ? { min } : {}),
+        ...(max !== undefined ? { max } : {}),
         maxLength: Number(maxLength),
       });
       if (!persistTestCases(generated)) return;

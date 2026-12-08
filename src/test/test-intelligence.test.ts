@@ -179,7 +179,7 @@ describe("test intelligence core", () => {
     expect(snapshotDiff.summary.rowsChanged).toBe(1);
 
     const config = { ...createDefaultConfig("personal"), count: 2, randomization: "deterministic" as const, seed: 91 };
-    const dataset = generateDataset(config) as GeneratedDataset;
+    const dataset: GeneratedDataset = generateDataset(config);
     const archive = unzipSync(createEnvironmentPackArchive(dataset, []));
     const manifest = JSON.parse(strFromU8(archive["manifest.json"]!)) as { synthetic: boolean; seed: number };
 

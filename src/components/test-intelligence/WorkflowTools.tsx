@@ -87,6 +87,8 @@ function WorkflowTools({ language, config, dataset, runGenerate }: Props) {
   const [scenarioExpected, setScenarioExpected] = useState("");
   const [scenarioActual, setScenarioActual] = useState("");
   const [editingBugId, setEditingBugId] = useState<string | null>(null);
+  const [bugConfigOverride, setBugConfigOverride] = useState<GeneratorConfig | null>(null);
+  const [bugSeedOverride, setBugSeedOverride] = useState<number | null>(null);
   const [editingApiFixtureId, setEditingApiFixtureId] = useState<string | null>(null);
   const [apiFixtureName, setApiFixtureName] = useState("");
   const [bugTitle, setBugTitle] = useState("");
@@ -268,8 +270,8 @@ function WorkflowTools({ language, config, dataset, runGenerate }: Props) {
       priority: bugPriority,
       status: previous?.status ?? "open",
       datasetId: previous?.datasetId ?? dataset?.id ?? null,
-      seed: previous?.seed ?? dataset?.config.seed ?? config.seed,
-      config: previous?.config ?? dataset?.config ?? config,
+      seed: previous?.seed ?? bugSeedOverride ?? dataset?.config.seed ?? config.seed,
+      config: previous?.config ?? bugConfigOverride ?? dataset?.config ?? config,
       updatedAt: new Date().toISOString(),
     };
     const next = previous
@@ -283,6 +285,8 @@ function WorkflowTools({ language, config, dataset, runGenerate }: Props) {
       setBugExpected("");
       setBugActual("");
       setBugSteps("");
+      setBugConfigOverride(null);
+      setBugSeedOverride(null);
       toast.success(previous ? t("Buggrapport uppdaterad.", "Bug report updated.") : t("Buggrapport sparad med seed och konfiguration.", "Bug report saved with its seed and generator configuration."));
     }
   };
@@ -296,6 +300,8 @@ function WorkflowTools({ language, config, dataset, runGenerate }: Props) {
     setBugActual(bug.actualResult);
     setBugSteps(bug.reproductionSteps.join("\n"));
     setBugPriority(bug.priority);
+    setBugConfigOverride(bug.config);
+    setBugSeedOverride(bug.seed);
   };
 
   const duplicateBug = (bug: BugReport) => {
@@ -307,6 +313,8 @@ function WorkflowTools({ language, config, dataset, runGenerate }: Props) {
     setBugActual(bug.actualResult);
     setBugSteps(bug.reproductionSteps.join("\n"));
     setBugPriority(bug.priority);
+    setBugConfigOverride(bug.config);
+    setBugSeedOverride(bug.seed);
   };
 
   const updateBugStatus = (bug: BugReport, status: BugStatus) => {
@@ -455,7 +463,7 @@ function WorkflowTools({ language, config, dataset, runGenerate }: Props) {
               <Button onClick={addBug} disabled={!storageReady}>
                 <Plus className="mr-1.5 h-4 w-4" /> {editingBugId ? t("Uppdatera buggrapport", "Update bug report") : t("Spara reproduktionsrapport", "Save reproduction report")}
               </Button>
-              {editingBugId && <Button variant="outline" onClick={() => { setEditingBugId(null); setBugTitle(""); setBugDescription(""); setBugEnvironment(""); setBugExpected(""); setBugActual(""); setBugSteps(""); setBugPriority("medium"); }}>{t("Avbryt", "Cancel")}</Button>}
+              {editingBugId && <Button variant="outline" onClick={() => { setEditingBugId(null); setBugTitle(""); setBugDescription(""); setBugEnvironment(""); setBugExpected(""); setBugActual(""); setBugSteps(""); setBugPriority("medium"); setBugConfigOverride(null); setBugSeedOverride(null); }}>{t("Avbryt", "Cancel")}</Button>}
             </div>
           </CardContent>
         </Card>
@@ -470,6 +478,8 @@ function WorkflowTools({ language, config, dataset, runGenerate }: Props) {
                   <Badge variant="secondary">{bug.status}</Badge>
                 </div>
                 <p className="text-sm text-muted-foreground">{bug.description}</p>
+                {bug.expectedResult && <p className="text-sm">{t("Förväntat", "Expected")}: {bug.expectedResult}</p>}
+                {bug.actualResult && <p className="text-sm">{t("Faktiskt", "Actual")}: {bug.actualResult}</p>}
                 <p className="text-xs text-muted-foreground">{bug.environment || t("Miljö ej angiven", "Environment not specified")} · seed {bug.seed} · {bug.reproductionSteps.length} {t("steg", "steps")}</p>
                 <div className="flex flex-wrap gap-2">
                   <Button size="sm" variant="outline" onClick={() => editBug(bug)}>{t("Redigera", "Edit")}</Button>

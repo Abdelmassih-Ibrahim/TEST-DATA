@@ -1,5 +1,5 @@
 import { strToU8, zipSync } from "fflate";
-import type { GeneratedDataset, GeneratedTable, GeneratorConfig } from "@/lib/generator/types";
+import { GENERATOR_CATEGORY_IDS, type FieldType, type GeneratedDataset, type GeneratedTable, type GeneratorConfig } from "@/lib/generator/types";
 import type { TestCase, TestSeverity, ExpectedValidation } from "@/lib/test-intelligence/core";
 import { isGeneratorConfig } from "@/lib/test-intelligence/workflows";
 import { analyzeDatasetQuality, serializeTestCases, validateRelationships } from "@/lib/test-intelligence/core";
@@ -72,44 +72,48 @@ function isObject(value: unknown): value is Record<string, unknown> {
 function isTestCase(value: unknown): value is TestCase {
   return (
     isObject(value) &&
-    typeof value.id === "string" &&
-    typeof value.fieldName === "string" &&
-    (value.value === null || ["string", "number", "boolean"].includes(typeof value.value)) &&
-    typeof value.category === "string" &&
-    typeof value.description === "string" &&
-    ["accept", "reject", "review"].includes(String(value.expectedValidation)) &&
-    ["low", "medium", "high", "critical"].includes(String(value.severity)) &&
-    (value.omitted === undefined || typeof value.omitted === "boolean")
+    typeof value["id"] === "string" &&
+    typeof value["fieldName"] === "string" &&
+    (value["value"] === null || ["string", "number", "boolean"].includes(typeof value["value"])) &&
+    typeof value["category"] === "string" &&
+    typeof value["description"] === "string" &&
+    ["accept", "reject", "review"].includes(String(value["expectedValidation"])) &&
+    ["low", "medium", "high", "critical"].includes(String(value["severity"])) &&
+    (value["omitted"] === undefined || typeof value["omitted"] === "boolean")
   );
+}
+
+function isFieldType(value: unknown): value is FieldType {
+  return ["string", "number", "date", "boolean", "email", "phone", "currency", "id", "json"].includes(String(value));
 }
 
 function isColumn(value: unknown): value is GeneratedTable["columns"][number] {
   return (
     isObject(value) &&
-    typeof value.key === "string" &&
-    typeof value.label === "string" &&
-    typeof value.type === "string" &&
-    typeof value.required === "boolean"
+    typeof value["key"] === "string" &&
+    typeof value["label"] === "string" &&
+    isFieldType(value["type"]) &&
+    typeof value["required"] === "boolean"
   );
 }
 
 function isSnapshot(value: unknown): value is DatasetSnapshot {
   return (
     isObject(value) &&
-    typeof value.id === "string" &&
-    typeof value.name === "string" &&
-    typeof value.createdAt === "string" &&
-    typeof value.category === "string" &&
-    typeof value.seed === "number" &&
-    Array.isArray(value.tables) &&
-    value.tables.every((table) =>
+    typeof value["id"] === "string" &&
+    typeof value["name"] === "string" &&
+    typeof value["createdAt"] === "string" &&
+    GENERATOR_CATEGORY_IDS.includes(value["category"] as GeneratedDataset["category"]) &&
+    typeof value["seed"] === "number" &&
+    Array.isArray(value["tables"]) &&
+    value["tables"].every((table) =>
       isObject(table) &&
-      typeof table.name === "string" &&
-      Array.isArray(table.columns) &&
-      table.columns.every(isColumn) &&
-      Array.isArray(table.rows) &&
-      table.rows.every((row) =>
-        isObject(row) && typeof row.identity === "string" && typeof row.fingerprint === "string",
+      typeof table["name"] === "string" &&
+      Array.isArray(table["columns"]) &&
+      table["columns"].every(isColumn) &&
+      Array.isArray(table["rows"]) &&
+      table["rows"].every((row) =>
+        isObject(row) && typeof row["identity"] === "string" && typeof row["fingerprint"] === "string",
       ),
     )
   );
@@ -147,14 +151,14 @@ export function saveTestCases(cases: TestCase[]): void {
 function isRecipe(value: unknown): value is TestRecipe {
   return (
     isObject(value) &&
-    typeof value.id === "string" &&
-    typeof value.name === "string" &&
-    typeof value.description === "string" &&
-    isGeneratorConfig(value.config) &&
-    Array.isArray(value.cases) &&
-    value.cases.every(isTestCase) &&
-    typeof value.createdAt === "string" &&
-    typeof value.updatedAt === "string"
+    typeof value["id"] === "string" &&
+    typeof value["name"] === "string" &&
+    typeof value["description"] === "string" &&
+    isGeneratorConfig(value["config"]) &&
+    Array.isArray(value["cases"]) &&
+    value["cases"].every(isTestCase) &&
+    typeof value["createdAt"] === "string" &&
+    typeof value["updatedAt"] === "string"
   );
 }
 
@@ -173,6 +177,10 @@ export function loadDatasetSnapshots(): DatasetSnapshot[] {
 export function saveDatasetSnapshots(snapshots: DatasetSnapshot[]): void {
   if (snapshots.length > MAX_SNAPSHOTS) {
     throw new Error(`Keep at most ${MAX_SNAPSHOTS} comparison snapshots in this browser.`);
+  }
+  const encoded = JSON.stringify(snapshots);
+  if (new TextEncoder().encode(encoded).byteLength > 3_000_000) {
+    throw new Error("Comparison snapshots exceed the 3 MB local-storage limit. Delete older baselines.");
   }
   writeList(SNAPSHOTS_KEY, snapshots);
 }
