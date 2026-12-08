@@ -7,18 +7,17 @@ import {
   DELIVERY_STATUSES,
   DEPARTMENTS,
   EMPLOYMENT_STATUS,
-  FEMALE_NAMES,
   INDUSTRIES,
-  LAST_NAMES,
-  MALE_NAMES,
   MARITAL_STATUS,
-  NONBINARY_NAMES,
   OCCUPATIONS,
   PAYMENT_METHODS,
   PAYMENT_STATUSES,
   PRODUCTS,
   RESERVED_DOMAINS,
 } from "./pools";
+import { makePersonName } from "./names";
+import { dateBetween, intBetween, pick } from "./random";
+import { buildScenarioRow } from "./scenario-generators";
 import type {
   GeneratedDataset,
   GeneratedTable,
@@ -37,25 +36,6 @@ function mulberry32(seed: number) {
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
-}
-
-function pick<T>(rng: () => number, list: readonly T[]): T {
-  return list[Math.floor(rng() * list.length)]!;
-}
-
-function intBetween(rng: () => number, min: number, max: number): number {
-  const lo = Math.min(min, max);
-  const hi = Math.max(min, max);
-  return Math.floor(rng() * (hi - lo + 1)) + lo;
-}
-
-function dateBetween(rng: () => number, startIso: string, endIso: string): string {
-  const start = Date.parse(startIso) || Date.parse("2024-01-01");
-  const end = Date.parse(endIso) || Date.parse("2026-11-25");
-  const lo = Math.min(start, end);
-  const hi = Math.max(start, end);
-  const d = new Date(lo + rng() * (hi - lo));
-  return d.toISOString().slice(0, 10);
 }
 
 function slugify(val: string): string {
@@ -87,18 +67,11 @@ function genderLabel(g: "female" | "male" | "nonbinary", lang: "sv" | "en"): str
   return g === "female" ? "Female" : g === "male" ? "Male" : "Non-binary";
 }
 
-function makePersonName(rng: () => number, g: "female" | "male" | "nonbinary") {
-  const first =
-    g === "female" ? pick(rng, FEMALE_NAMES) : g === "male" ? pick(rng, MALE_NAMES) : pick(rng, NONBINARY_NAMES);
-  const last = pick(rng, LAST_NAMES);
-  return { first, last };
-}
-
 function buildRow(rng: () => number, cfg: GeneratorConfig, index: number): Row {
   const meta = COUNTRY_META[cfg.country];
   const lang = cfg.language;
   const g = pickGender(rng, cfg);
-  const { first, last } = makePersonName(rng, g);
+  const { first, last } = makePersonName(rng, g, cfg.language, cfg.nameStyle);
   const domain = pick(rng, RESERVED_DOMAINS);
   const city = pick(rng, meta.cities);
   const street = `${pick(rng, meta.streets)} ${intBetween(rng, 1, 148)}`;
@@ -192,7 +165,7 @@ function buildRow(rng: () => number, cfg: GeneratorConfig, index: number): Row {
   }
 
   if (cfg.category === "hr") {
-    const mgr = makePersonName(rng, pick(rng, ["female", "male", "nonbinary"] as const));
+    const mgr = makePersonName(rng, pick(rng, ["female", "male", "nonbinary"] as const), cfg.language, cfg.nameStyle);
     return {
       employee_id: `SYN-EMP-${String(index + 1).padStart(4, "0")}`,
       full_name: `${first} ${last}`,
@@ -206,7 +179,12 @@ function buildRow(rng: () => number, cfg: GeneratorConfig, index: number): Row {
     };
   }
 
-  // technical
+  const scenarioRow = buildScenarioRow(rng, cfg, index);
+  if (scenarioRow) return scenarioRow;
+  if (cfg.category !== "technical") {
+    throw new Error(`No row generator is registered for category "${cfg.category}".`);
+  }
+
   const method = pick(rng, ["GET", "POST", "PUT", "PATCH", "DELETE"] as const);
   const status = pick(rng, [200, 200, 201, 204, 400, 404, 422, 500] as const);
   const endpoint = pick(rng, ["/api/v1/customers", "/api/v1/orders", "/api/v1/invoices", "/api/v1/inventory", "/api/v1/events"]);
@@ -233,7 +211,7 @@ function buildRelationalTables(rng: () => number, cfg: GeneratorConfig): Generat
 
   for (let i = 0; i < customerCount; i++) {
     const g = pickGender(rng, cfg);
-    const { first, last } = makePersonName(rng, g);
+    const { first, last } = makePersonName(rng, g, cfg.language, cfg.nameStyle);
     const city = pick(rng, meta.cities);
     const cid = `SYN-CUS-${String(i + 1).padStart(5, "0")}`;
     customers.push({

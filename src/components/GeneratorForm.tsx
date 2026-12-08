@@ -8,17 +8,9 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { GENERATOR_CATEGORIES } from "@/lib/generator/types";
 import type { CountryCode, DataComplexity, GeneratorCategory, GeneratorConfig, GenderMode, RandomizationLevel } from "@/lib/generator/types";
 import { useAppPrefs } from "@/lib/i18n";
-
-const CATEGORIES: Array<{ id: GeneratorCategory; sv: string; en: string }> = [
-  { id: "personal", sv: "Persondata", en: "Personal" },
-  { id: "company", sv: "Företag", en: "Company" },
-  { id: "financial", sv: "Finans", en: "Financial" },
-  { id: "ecommerce", sv: "E-handel", en: "E-commerce" },
-  { id: "hr", sv: "HR", en: "HR" },
-  { id: "technical", sv: "Teknisk", en: "Technical" },
-];
 
 const COUNTRIES: Array<{ code: CountryCode; label: string }> = [
   { code: "SE", label: "Sverige (SE)" },
@@ -61,6 +53,7 @@ export function GeneratorForm({ config, onChange, onCategoryChange }: Props) {
     setNewFieldName("");
     setNewFieldVals("");
   };
+  const supportsPersonNames = ["personal", "company", "ecommerce", "hr", "support"].includes(config.category);
 
   return (
     <Card>
@@ -69,7 +62,7 @@ export function GeneratorForm({ config, onChange, onCategoryChange }: Props) {
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
-          {CATEGORIES.map((c) => (
+          {GENERATOR_CATEGORIES.map((c) => (
             <Button
               key={c.id}
               type="button"
@@ -144,6 +137,35 @@ export function GeneratorForm({ config, onChange, onCategoryChange }: Props) {
                 </Select>
               </div>
             </div>
+
+            {supportsPersonNames && (
+              <div className="space-y-2 rounded-md border border-border bg-surface-subtle p-3">
+                <Label>{t("Namnstil", "Name style")}</Label>
+                <Select
+                  value={config.nameStyle}
+                  onValueChange={(value) =>
+                    onChange((p) => ({
+                      ...p,
+                      nameStyle: value === "fruit-flower" ? "fruit-flower" : "standard",
+                    }))
+                  }
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="standard">{t("Fiktiva förnamn och efternamn", "Fictional first and last names")}</SelectItem>
+                    <SelectItem value="fruit-flower">{t("Frukt som förnamn · blomma som efternamn", "Fruit first name · flower last name")}</SelectItem>
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-muted-foreground">
+                  {t(
+                    "Frukt- och blomläget använder inga personnamnslistor, till exempel Äpple Tulpan.",
+                    "Fruit and flower mode avoids personal-name pools, for example Apple Tulip.",
+                  )}
+                </p>
+              </div>
+            )}
 
             {(config.category === "ecommerce" || config.category === "personal") && (
               <div className="space-y-2 rounded-md border border-border bg-surface-subtle p-3">

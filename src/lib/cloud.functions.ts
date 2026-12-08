@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Json } from "@/integrations/supabase/types";
+import { GENERATOR_CATEGORY_IDS } from "@/lib/generator/types";
 
 async function sha256Hex(value: string): Promise<string> {
   const bytes = new TextEncoder().encode(value);
@@ -56,7 +57,7 @@ export const getCloudOverview = createServerFn({ method: "GET" })
 
 const saveConfigSchema = z.object({
   name: z.string().trim().min(1).max(120),
-  category: z.enum(["personal", "company", "financial", "ecommerce", "hr", "technical"]),
+  category: z.enum(GENERATOR_CATEGORY_IDS),
   favorite: z.boolean().optional(),
   config: z.record(z.string(), z.unknown()),
 });
@@ -103,7 +104,7 @@ export const deleteConfigurationFn = createServerFn({ method: "POST" })
 
 const recordDatasetSchema = z.object({
   name: z.string().trim().min(1).max(120),
-  category: z.enum(["personal", "company", "financial", "ecommerce", "hr", "technical"]),
+  category: z.enum(GENERATOR_CATEGORY_IDS),
   recordCount: z.number().int().min(1).max(300000),
   format: z.string().max(24).optional(),
   config: z.record(z.string(), z.unknown()),

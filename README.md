@@ -106,6 +106,11 @@ Exempel:
 - Försäkringsärenden.
 - SaaS-prenumerationer.
 - Lager och logistik.
+- Supportköer och SLA.
+- API-händelser och fel.
+- Säkerhets- och auditloggar.
+- IoT-telemetri.
+- Namnmaskerade testidentiteter.
 
 ### Sparade konfigurationer
 
@@ -132,6 +137,14 @@ DataForge är uppbyggt kring flera olika datakategorier.
 | E-handelsdata | Kunder, produkter, beställningar och leveranser |
 | HR-data | Anställda, avdelningar, löner och organisationsstrukturer |
 | Teknisk data | JSON, XML, CSV, SQL och API-payloads |
+| SaaS & fakturering | Prenumerationer, planer, fakturering och betalstatus |
+| Lager & logistik | Sändningar, transportörer, spårning och leveransstatus |
+| Kundsupport | Ärenden, prioritet, svarstider, team och SLA |
+| API & händelser | Trace-ID, statuskoder, payloads och svarstider |
+| Säkerhet & audit | Inloggningshändelser, MFA, behörigheter och auditloggar |
+| IoT & telemetri | Sensorvärden, enheter, kvalitetsstatus och tidsserier |
+| Vårdadministration | Boknings- och mottagningsdata utan patientuppgifter |
+| Försäkringsärenden | Syntetiska skadeärenden, belopp och riskstatus |
 
 ### Persondata
 
@@ -210,6 +223,16 @@ Ger möjlighet att skapa strukturerad testdata för tekniska system:
 - Databasposter.
 - Mockdata.
 
+### QA-scenarier
+
+Utöver de generella datatyperna finns specialiserade generatorer för SaaS-fakturering,
+supportflöden, logistik, API-observabilitet, säkerhetsaudit, IoT, vårdadministration
+och försäkringsärenden. Identifierare märks med `SYN-`, och säkerhetsloggar använder
+dokumentationsreserverade IP-intervall.
+
+För testidentiteter kan användaren välja frukt som förnamn och blomma som efternamn
+i stället för personnamnslistorna. Exempel: `Äpple Tulpan`.
+
 ---
 
 ## Avancerade inställningar
@@ -219,7 +242,7 @@ För att ge användaren större kontroll över resultatet finns möjlighet att a
 Exempel på konfigurerbara parametrar:
 
 - Antal poster.
-- Land och region.
+- Land.
 - Språk.
 - Åldersintervall.
 - Könsfördelning.
@@ -228,6 +251,7 @@ Exempel på konfigurerbara parametrar:
 - Andel tomma värden.
 - Andel dubbletter.
 - Egna fältnamn.
+- Namnstil för syntetiska testidentiteter.
 - Anpassade värden.
 - Datumintervall.
 - Numeriska intervall.

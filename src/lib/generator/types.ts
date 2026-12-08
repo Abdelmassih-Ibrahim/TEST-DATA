@@ -4,15 +4,62 @@ export type GeneratorCategory =
   | "financial"
   | "ecommerce"
   | "hr"
-  | "technical";
+  | "technical"
+  | "saas"
+  | "logistics"
+  | "support"
+  | "api_events"
+  | "security"
+  | "iot"
+  | "healthcare"
+  | "insurance";
+
+export const GENERATOR_CATEGORY_IDS = [
+  "personal",
+  "company",
+  "financial",
+  "ecommerce",
+  "hr",
+  "technical",
+  "saas",
+  "logistics",
+  "support",
+  "api_events",
+  "security",
+  "iot",
+  "healthcare",
+  "insurance",
+] as const satisfies readonly GeneratorCategory[];
+
+export const GENERATOR_CATEGORIES: Array<{ id: GeneratorCategory; sv: string; en: string }> = [
+  { id: "personal", sv: "Persondata", en: "Personal data" },
+  { id: "company", sv: "Företag", en: "Company" },
+  { id: "financial", sv: "Finans", en: "Financial" },
+  { id: "ecommerce", sv: "E-handel", en: "E-commerce" },
+  { id: "hr", sv: "HR", en: "HR" },
+  { id: "technical", sv: "Teknisk data", en: "Technical data" },
+  { id: "saas", sv: "SaaS & fakturering", en: "SaaS & billing" },
+  { id: "logistics", sv: "Lager & logistik", en: "Inventory & logistics" },
+  { id: "support", sv: "Kundsupport", en: "Customer support" },
+  { id: "api_events", sv: "API & händelser", en: "API & event logs" },
+  { id: "security", sv: "Säkerhet & audit", en: "Security & audit" },
+  { id: "iot", sv: "IoT & telemetri", en: "IoT & telemetry" },
+  { id: "healthcare", sv: "Vårdadministration", en: "Healthcare admin" },
+  { id: "insurance", sv: "Försäkringsärenden", en: "Insurance claims" },
+];
 
 export type CountryCode = "SE" | "NO" | "DK" | "FI" | "DE" | "GB" | "US";
 export type DataLanguage = "sv" | "en";
 export type GenderMode = "random" | "female" | "male" | "nonbinary" | "custom";
+export type SyntheticNameStyle = "standard" | "fruit-flower";
 export type DataComplexity = "basic" | "standard" | "enterprise";
 export type RandomizationLevel = "deterministic" | "balanced" | "high";
 export type ExportFormat = "csv" | "json" | "api-json" | "xml" | "sql" | "xlsx";
 export type FieldType = "string" | "number" | "date" | "boolean" | "email" | "phone" | "currency" | "id" | "json";
+
+export function getGeneratorCategoryLabel(category: string, language: DataLanguage): string {
+  return GENERATOR_CATEGORIES.find((item) => item.id === category)?.[language] ?? category;
+}
 
 export interface GenderDistribution {
   female: number;
@@ -49,6 +96,7 @@ export interface GeneratorConfig {
   language: DataLanguage;
   genderMode: GenderMode;
   genderDistribution: GenderDistribution;
+  nameStyle: SyntheticNameStyle;
   ageMin: number;
   ageMax: number;
   dateStart: string;

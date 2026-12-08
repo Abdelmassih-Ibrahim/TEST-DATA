@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { PRESET_TEMPLATES } from "@/lib/generator/templates";
+import { GENERATOR_CATEGORIES, getGeneratorCategoryLabel } from "@/lib/generator/types";
 import type { GeneratorCategory, PresetTemplate } from "@/lib/generator/types";
 import { useAppPrefs } from "@/lib/i18n";
 import { useWorkspace } from "@/lib/workspace-store";
@@ -14,9 +15,9 @@ export const Route = createFileRoute("/templates")({
   head: () => ({
     meta: [
       { title: "Templates — DataForge" },
-      { name: "description", content: "10 ready-to-use synthetic test data templates for CRM, banking, HR, e-commerce, and logistics." },
+      { name: "description", content: `${PRESET_TEMPLATES.length} ready-to-use synthetic test data templates for software QA and development.` },
       { property: "og:title", content: "Templates — DataForge" },
-      { property: "og:description", content: "10 ready-to-use synthetic test data templates for CRM, banking, HR, e-commerce, and logistics." },
+      { property: "og:description", content: `${PRESET_TEMPLATES.length} ready-to-use synthetic test data templates for software QA and development.` },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -26,12 +27,7 @@ export const Route = createFileRoute("/templates")({
 
 const CAT_FILTERS: Array<{ id: "all" | GeneratorCategory; sv: string; en: string }> = [
   { id: "all", sv: "Alla", en: "All" },
-  { id: "personal", sv: "Persondata", en: "Personal" },
-  { id: "company", sv: "Företag", en: "Company" },
-  { id: "financial", sv: "Finans", en: "Financial" },
-  { id: "ecommerce", sv: "E-handel", en: "E-commerce" },
-  { id: "hr", sv: "HR", en: "HR" },
-  { id: "technical", sv: "Teknisk", en: "Technical" },
+  ...GENERATOR_CATEGORIES,
 ];
 
 function TemplatesPage() {
@@ -66,7 +62,10 @@ function TemplatesPage() {
       <div>
         <h1 className="font-display text-2xl font-semibold tracking-tight">{t("Förkonfigurerade mallar", "Preset Templates")}</h1>
         <p className="text-sm text-muted-foreground">
-          {t("10 färdiga scenarier för QA, staging och systemtest.", "10 ready-to-use scenarios for QA, staging, and system testing.")}
+          {t(
+            `${PRESET_TEMPLATES.length} färdiga scenarier för QA, staging och systemtest.`,
+            `${PRESET_TEMPLATES.length} ready-to-use scenarios for QA, staging, and system testing.`,
+          )}
         </p>
       </div>
 
@@ -89,7 +88,7 @@ function TemplatesPage() {
           <Card key={tpl.id} className="flex flex-col justify-between">
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between gap-2">
-                <Badge variant="secondary">{tpl.category}</Badge>
+                <Badge variant="secondary">{getGeneratorCategoryLabel(tpl.category, lang)}</Badge>
                 <span className="font-mono text-xs text-muted-foreground">{tpl.config.count ?? 50} {t("rader", "rows")}</span>
               </div>
               <CardTitle className="pt-2 font-display text-base">{lang === "sv" ? tpl.nameSv : tpl.nameEn}</CardTitle>

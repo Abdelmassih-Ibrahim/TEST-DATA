@@ -3,6 +3,7 @@ import { z } from "zod";
 import { createDefaultConfig } from "@/lib/generator/defaults";
 import { generateDataset } from "@/lib/generator/engine";
 import { toApiReadyJson, toCsv } from "@/lib/generator/exporters";
+import { GENERATOR_CATEGORY_IDS } from "@/lib/generator/types";
 
 const CORS_HEADERS: Record<string, string> = {
   "Access-Control-Allow-Origin": "*",
@@ -13,7 +14,7 @@ const CORS_HEADERS: Record<string, string> = {
 };
 
 const requestSchema = z.object({
-  category: z.enum(["personal", "company", "financial", "ecommerce", "hr", "technical"]).default("personal"),
+  category: z.enum(GENERATOR_CATEGORY_IDS).default("personal"),
   count: z.coerce.number().int().min(1).max(1000).default(25),
   country: z.enum(["SE", "NO", "DK", "FI", "DE", "GB", "US"]).default("SE"),
   language: z.enum(["sv", "en"]).default("sv"),

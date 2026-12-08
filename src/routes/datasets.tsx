@@ -15,6 +15,7 @@ import {
   saveConfigurationFn,
   toggleFavoriteConfigFn,
 } from "@/lib/cloud.functions";
+import { getGeneratorCategoryLabel } from "@/lib/generator/types";
 import type { GeneratorCategory, GeneratorConfig } from "@/lib/generator/types";
 import { useAppPrefs } from "@/lib/i18n";
 import { useWorkspace } from "@/lib/workspace-store";
@@ -154,7 +155,7 @@ function DatasetsPage() {
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
                       <span className="truncate font-medium">{cfg.name}</span>
-                      <Badge variant="secondary">{cfg.category}</Badge>
+                      <Badge variant="secondary">{getGeneratorCategoryLabel(cfg.category, lang)}</Badge>
                     </div>
                     <div className="text-xs text-muted-foreground">{new Date(cfg.updated_at).toLocaleString()}</div>
                   </div>
@@ -193,7 +194,7 @@ function DatasetsPage() {
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
                       <span className="truncate font-medium">{ds.name}</span>
-                      <Badge variant="secondary">{ds.category}</Badge>
+                      <Badge variant="secondary">{getGeneratorCategoryLabel(ds.category, lang)}</Badge>
                       <Badge variant="outline">{ds.format ?? "preview"}</Badge>
                     </div>
                     <div className="text-xs text-muted-foreground">

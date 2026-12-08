@@ -22,6 +22,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAuth } from "@/lib/auth";
 import { getCloudOverview } from "@/lib/cloud.functions";
+import { getGeneratorCategoryLabel } from "@/lib/generator/types";
 import type { GeneratorCategory, GeneratorConfig } from "@/lib/generator/types";
 import { useAppPrefs } from "@/lib/i18n";
 import { useWorkspace } from "@/lib/workspace-store";
@@ -60,6 +61,10 @@ const QUICK_CATS: Array<{
   { id: "ecommerce", sv: "E-handel", en: "E-commerce", icon: ShoppingBag },
   { id: "hr", sv: "HR", en: "HR", icon: Briefcase },
   { id: "technical", sv: "Teknisk", en: "Technical", icon: Code2 },
+  { id: "saas", sv: "SaaS", en: "SaaS", icon: Layers },
+  { id: "logistics", sv: "Logistik", en: "Logistics", icon: Database },
+  { id: "support", sv: "Support", en: "Support", icon: Users },
+  { id: "api_events", sv: "API-events", en: "API events", icon: Code2 },
 ];
 
 function DashboardPage() {
@@ -235,7 +240,7 @@ function DashboardPage() {
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={chartData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-                <XAxis dataKey="name" tick={{ fontSize: 12 }} />
+                <XAxis dataKey="name" tick={{ fontSize: 10 }} interval={0} angle={-25} textAnchor="end" height={56} />
                 <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
                 <Tooltip />
                 <Bar dataKey="datasets" fill="var(--chart-1)" radius={[4, 4, 0, 0]} />
@@ -296,7 +301,7 @@ function DashboardPage() {
                       {ds.record_count} {t("rader", "rows")} · {ds.format ?? "preview"}
                     </div>
                   </div>
-                  <Badge variant="secondary">{ds.category}</Badge>
+                  <Badge variant="secondary">{getGeneratorCategoryLabel(ds.category, lang)}</Badge>
                 </div>
               ))
             )}
@@ -328,7 +333,7 @@ function DashboardPage() {
                 >
                   <div className="min-w-0">
                     <div className="truncate font-medium">{cfg.name}</div>
-                    <div className="text-xs text-muted-foreground">{cfg.category}</div>
+                    <div className="text-xs text-muted-foreground">{getGeneratorCategoryLabel(cfg.category, lang)}</div>
                   </div>
                   <Button
                     size="sm"
