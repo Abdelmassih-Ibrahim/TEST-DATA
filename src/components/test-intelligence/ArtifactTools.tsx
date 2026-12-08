@@ -46,14 +46,14 @@ function createFieldCases(tables: GeneratedDataset["tables"], config: GeneratorC
   for (const table of tables) {
     for (const column of table.columns) {
       generated.push(...generateEdgeCases({
-        fieldName: column.key,
+        fieldName: `${table.name}.${column.key}`,
         fieldType: column.type,
         required: column.required,
       }));
       if (column.type === "number" || column.type === "currency") {
-        generated.push(...generateNumericBoundaries(column.key, config.numMin, config.numMax));
+        generated.push(...generateNumericBoundaries(`${table.name}.${column.key}`, config.numMin, config.numMax));
       } else if (column.type === "date") {
-        generated.push(...generateDateBoundaries(column.key, config.dateStart, config.dateEnd));
+        generated.push(...generateDateBoundaries(`${table.name}.${column.key}`, config.dateStart, config.dateEnd));
       }
     }
   }
@@ -248,10 +248,10 @@ function ArtifactTools({
 
   const generateMissingCases = () => {
     if (!dataset || !coverage) return;
-    const missingNames = new Set(coverage.fields.filter((field) => !field.covered).map((field) => field.field));
+    const missingNames = new Set(coverage.fields.filter((field) => !field.covered).map((field) => `${field.table}.${field.field}`));
     const missingTables = dataset.tables.map((table) => ({
       ...table,
-      columns: table.columns.filter((column) => missingNames.has(column.key)),
+      columns: table.columns.filter((column) => missingNames.has(`${table.name}.${column.key}`)),
     })).filter((table) => table.columns.length > 0);
     try {
       const generated = createFieldCases(missingTables, config);
@@ -284,14 +284,36 @@ function ArtifactTools({
   };
 
   const quickPacks = useMemo(() => {
-    const ecommerce = createDefaultConfig("ecommerce");
-    const crm = createDefaultConfig("personal");
-    const api = createDefaultConfig("api_events");
-    return [
-      { id: "ecommerce", label: t(language, "E-handel QA", "E-commerce QA"), config: { ...ecommerce, count: 100, country: "SE" as const, language, randomization: "deterministic" as const, seed: 42001, relational: { ...ecommerce.relational, enabled: true } } },
-      { id: "crm", label: t(language, "Svensk CRM", "Swedish CRM"), config: { ...crm, count: 100, country: "SE" as const, language, randomization: "deterministic" as const, seed: 42002 } },
-      { id: "api", label: t(language, "API-regression", "API regression"), config: { ...api, count: 150, country: "SE" as const, language, randomization: "deterministic" as const, seed: 42003 } },
+    const definitions: Array<{ id: string; labelSv: string; labelEn: string; category: GeneratorConfig["category"] }> = [
+      { id: "ecommerce", labelSv: "E-handel QA", labelEn: "E-commerce QA", category: "ecommerce" },
+      { id: "crm", labelSv: "Svensk CRM", labelEn: "Swedish CRM", category: "personal" },
+      { id: "banking", labelSv: "Banktransaktioner", labelEn: "Bank transactions", category: "financial" },
+      { id: "hr", labelSv: "HR-anställda", labelEn: "HR employees", category: "hr" },
+      { id: "api", labelSv: "API-regression", labelEn: "API regression", category: "api_events" },
+      { id: "healthcare", labelSv: "Vårdadministration", labelEn: "Healthcare admin", category: "healthcare" },
+      { id: "insurance", labelSv: "Försäkringsärenden", labelEn: "Insurance claims", category: "insurance" },
+      { id: "logistics", labelSv: "Logistik och leveranser", labelEn: "Logistics and delivery", category: "logistics" },
+      { id: "security", labelSv: "Säkerhetsrevision", labelEn: "Security audit", category: "security" },
+      { id: "iot", labelSv: "IoT-telemetri", labelEn: "IoT telemetry", category: "iot" },
+      { id: "saas", labelSv: "SaaS-prenumerationer", labelEn: "SaaS subscriptions", category: "saas" },
+      { id: "support", labelSv: "Supportärenden", labelEn: "Support tickets", category: "support" },
     ];
+    return definitions.map((definition, index) => {
+      const base = createDefaultConfig(definition.category);
+      return {
+        id: definition.id,
+        label: t(language, definition.labelSv, definition.labelEn),
+        config: {
+          ...base,
+          count: definition.category === "api_events" || definition.category === "iot" ? 150 : 100,
+          country: "SE" as const,
+          language,
+          randomization: "deterministic" as const,
+          seed: 42001 + index,
+          ...(definition.category === "ecommerce" ? { relational: { ...base.relational, enabled: true } } : {}),
+        },
+      };
+    });
   }, [language]);
 
   return (

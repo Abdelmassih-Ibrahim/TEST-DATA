@@ -214,7 +214,7 @@ function TestIntelligencePage() {
     } finally {
       setCasesReady(true);
     }
-  }, []);
+  }, [lang]);
 
   const persistTestCases = (cases: TestCase[]): boolean => {
     try {

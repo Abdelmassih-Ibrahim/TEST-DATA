@@ -305,7 +305,7 @@ export function createEnvironmentPackArchive(dataset: GeneratedDataset, cases: T
       category: dataset.category,
       seed: dataset.config.seed,
       recordCount: dataset.validation.totalRows,
-      fileList: ["dataset.json", "test-cases.json", "test-cases.csv", "quality-report.json", "relationship-report.json"],
+      fileList: ["dataset.json", "test-cases.json", "test-cases.csv", "quality-report.json", "relationship-report.json", "README.txt"],
     }, null, 2),
     "dataset.json": JSON.stringify({
       category: dataset.category,

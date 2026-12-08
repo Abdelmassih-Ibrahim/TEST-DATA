@@ -280,8 +280,8 @@ export function analyzeTestCoverage(tables: GeneratedTable[], cases: TestCase[])
     table.columns.map((column) => ({
       table: table.name,
       field: column.key,
-      testCount: counts.get(column.key) ?? 0,
-      covered: (counts.get(column.key) ?? 0) > 0,
+      testCount: counts.get(`${table.name}.${column.key}`) ?? counts.get(column.key) ?? 0,
+      covered: (counts.get(`${table.name}.${column.key}`) ?? counts.get(column.key) ?? 0) > 0,
     })),
   );
   const coveredFields = fields.filter((field) => field.covered).length;
