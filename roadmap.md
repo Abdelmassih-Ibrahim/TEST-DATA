@@ -1,5 +1,14 @@
 # DataForge – prioriterad QA-roadmap
 
+## Test Intelligence – levererat i denna version
+
+- [x] Edge cases samt numeriska, text- och datumgränser med förväntad validering.
+- [x] Kvalitets- och relationskontroller, fälttäckning och jämförelse mot sparade datasetbaslinjer.
+- [x] Redigerbara scenarier och buggrapporter med seed-baserad datasetreproduktion.
+- [x] Lokala, redigerbara API-svar-fixtures och simulator utan externa nätverksanrop.
+- [x] Återanvändbara recept och ZIP-miljöpaket med dataset, testfall och kontrollrapporter.
+- [ ] Synkronisering av QA-artefakter mellan användare/enheter kräver en Lovable-hanterad databasschemaändring; nuvarande QA-artefakter sparas lokalt i webbläsaren.
+
 ## P0 – gör data användbar i riktiga testflöden
 
 - [ ] Skapa en OpenAPI 3.1-importör som bygger syntetiska request- och response-payloads från `required`, typer, enum, format och gränsvärden.
