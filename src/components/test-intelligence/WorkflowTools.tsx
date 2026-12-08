@@ -104,7 +104,7 @@ function WorkflowTools({ language, config, dataset, runGenerate }: Props) {
       setScenarios(loadScenarios());
       setBugs(loadBugReports());
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : t("Kunde inte läsa lokalt sparat QA-arbete.", "Could not read locally saved QA work."));
+      toast.error(error instanceof Error ? error.message : language === "sv" ? "Kunde inte läsa lokalt sparat QA-arbete." : "Could not read locally saved QA work.");
     } finally {
       setStorageReady(true);
     }
@@ -201,9 +201,13 @@ function WorkflowTools({ language, config, dataset, runGenerate }: Props) {
   };
 
   const reproduceBug = (bug: BugReport) => {
-    const reproducibleConfig = { ...bug.config, seed: bug.seed, randomization: "deterministic" as const };
-    runGenerate(reproducibleConfig);
-    toast.success(t("Datasetet återskapas deterministiskt med buggrapportens konfiguration och seed.", "Regenerating the dataset deterministically with the bug report's configuration and seed."));
+    try {
+      const reproducibleConfig = { ...bug.config, seed: bug.seed, randomization: "deterministic" as const };
+      runGenerate(reproducibleConfig);
+      toast.success(t("Datasetet återskapas deterministiskt med buggrapportens konfiguration och seed.", "Regenerating the dataset deterministically with the bug report's configuration and seed."));
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : t("Kunde inte återskapa datasetet.", "Could not reproduce the dataset."));
+    }
   };
 
   const runApiSimulation = async () => {
