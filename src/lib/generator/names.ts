@@ -22,6 +22,10 @@ export function makePersonName(
   }
 
   const first =
-    gender === "female" ? pick(rng, FEMALE_NAMES) : gender === "male" ? pick(rng, MALE_NAMES) : pick(rng, NONBINARY_NAMES);
+    gender === "female"
+      ? pick(rng, FEMALE_NAMES)
+      : gender === "male"
+        ? pick(rng, MALE_NAMES)
+        : pick(rng, NONBINARY_NAMES);
   return { first, last: pick(rng, LAST_NAMES) };
 }

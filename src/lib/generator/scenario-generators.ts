@@ -6,7 +6,11 @@ import type { GeneratorConfig } from "./types";
 
 type Row = Record<string, string | number | boolean | null>;
 
-export function buildScenarioRow(rng: () => number, cfg: GeneratorConfig, index: number): Row | null {
+export function buildScenarioRow(
+  rng: () => number,
+  cfg: GeneratorConfig,
+  index: number,
+): Row | null {
   const meta = COUNTRY_META[cfg.country];
   const date = () => dateBetween(rng, cfg.dateStart, cfg.dateEnd);
 
@@ -30,7 +34,13 @@ export function buildScenarioRow(rng: () => number, cfg: GeneratorConfig, index:
     case "logistics": {
       const cities = meta.cities;
       const origin = pick(rng, cities);
-      const destination = cities.length > 1 ? pick(rng, cities.filter((city) => city !== origin)) : origin;
+      const destination =
+        cities.length > 1
+          ? pick(
+              rng,
+              cities.filter((city) => city !== origin),
+            )
+          : origin;
       return {
         shipment_id: `SYN-SHP-${String(index + 1).padStart(6, "0")}`,
         order_id: `SYN-ORD-${String(index + 1).padStart(6, "0")}`,
@@ -48,7 +58,8 @@ export function buildScenarioRow(rng: () => number, cfg: GeneratorConfig, index:
     case "support": {
       const firstResponse = intBetween(rng, 1, 720);
       const priority = pick(rng, SCENARIO_POOLS.support.priorities);
-      const slaLimit = priority === "urgent" ? 15 : priority === "high" ? 60 : priority === "normal" ? 240 : 480;
+      const slaLimit =
+        priority === "urgent" ? 15 : priority === "high" ? 60 : priority === "normal" ? 240 : 480;
       const customer = makePersonName(
         rng,
         pick(rng, ["female", "male", "nonbinary"] as const),

@@ -14,7 +14,13 @@ export const SCENARIO_POOLS = {
     priorities: ["low", "normal", "high", "urgent"],
     statuses: ["new", "open", "waiting", "resolved", "closed"],
     teams: ["Support Alpha", "Support Beta", "QA Escalations"],
-    subjects: ["Cannot sign in", "Invoice question", "Integration timeout", "Unexpected validation error", "Feature guidance"],
+    subjects: [
+      "Cannot sign in",
+      "Invoice question",
+      "Integration timeout",
+      "Unexpected validation error",
+      "Feature guidance",
+    ],
   },
   apiEvents: {
     services: ["identity-api", "catalog-api", "orders-api", "billing-api"],
@@ -23,7 +29,14 @@ export const SCENARIO_POOLS = {
     statuses: [200, 200, 201, 202, 204, 400, 401, 404, 409, 422, 429, 500, 503],
   },
   security: {
-    actions: ["session.login", "session.logout", "mfa.challenge", "role.updated", "token.revoked", "policy.denied"],
+    actions: [
+      "session.login",
+      "session.logout",
+      "mfa.challenge",
+      "role.updated",
+      "token.revoked",
+      "policy.denied",
+    ],
     results: ["success", "failure", "blocked"],
     resourceTypes: ["account", "role", "api_key", "session", "policy"],
   },
@@ -37,12 +50,26 @@ export const SCENARIO_POOLS = {
     qualities: ["valid", "valid", "estimated", "out_of_range"],
   },
   healthcare: {
-    departments: ["Scheduling", "Radiology Admin", "Laboratory Admin", "Outpatient Admin", "Records Admin"],
+    departments: [
+      "Scheduling",
+      "Radiology Admin",
+      "Laboratory Admin",
+      "Outpatient Admin",
+      "Records Admin",
+    ],
     statuses: ["scheduled", "confirmed", "checked_in", "completed", "cancelled", "no_show"],
   },
   insurance: {
     types: ["property", "vehicle", "travel", "equipment", "business_interruption"],
-    statuses: ["submitted", "under_review", "awaiting_documents", "approved", "partially_approved", "rejected", "paid"],
+    statuses: [
+      "submitted",
+      "under_review",
+      "awaiting_documents",
+      "approved",
+      "partially_approved",
+      "rejected",
+      "paid",
+    ],
     risks: ["low", "standard", "elevated", "manual_review"],
   },
 } as const;
