@@ -88,6 +88,7 @@ export function isGeneratorConfig(value: unknown): value is GeneratorConfig {
     typeof field["labelSv"] === "string" &&
     typeof field["labelEn"] === "string" &&
     isFieldType(field["type"]) &&
+    (field["customName"] === undefined || typeof field["customName"] === "string") &&
     typeof field["enabled"] === "boolean" &&
     typeof field["required"] === "boolean",
   );
@@ -102,26 +103,46 @@ export function isGeneratorConfig(value: unknown): value is GeneratorConfig {
   const genderDistribution = value["genderDistribution"];
   const relationalValid = isObject(relational) &&
     typeof relational["enabled"] === "boolean" &&
-    typeof relational["ordersPerCustomer"] === "number" &&
-    typeof relational["transactionsPerOrder"] === "number";
+    Number.isInteger(relational["ordersPerCustomer"]) &&
+    Number.isInteger(relational["transactionsPerOrder"]);
+  const genderDistributionValid = isObject(genderDistribution) &&
+    Number.isFinite(genderDistribution["female"]) &&
+    Number.isFinite(genderDistribution["male"]) &&
+    Number.isFinite(genderDistribution["nonbinary"]);
   return (
     typeof value["count"] === "number" &&
-    typeof value["country"] === "string" &&
-    typeof value["language"] === "string" &&
-    typeof value["genderMode"] === "string" &&
-    isObject(genderDistribution) &&
-    typeof value["nameStyle"] === "string" &&
     typeof value["ageMin"] === "number" &&
     typeof value["ageMax"] === "number" &&
-    typeof value["dateStart"] === "string" &&
-    typeof value["dateEnd"] === "string" &&
     typeof value["numMin"] === "number" &&
     typeof value["numMax"] === "number" &&
-    typeof value["complexity"] === "string" &&
-    typeof value["randomization"] === "string" &&
     typeof value["seed"] === "number" &&
     typeof value["nullPercentage"] === "number" &&
     typeof value["duplicatePercentage"] === "number" &&
+    Number.isInteger(value["count"]) &&
+    value["count"] >= 1 &&
+    value["count"] <= 5000 &&
+    Number.isFinite(value["ageMin"]) &&
+    Number.isFinite(value["ageMax"]) &&
+    value["ageMin"] <= value["ageMax"] &&
+    Number.isFinite(value["numMin"]) &&
+    Number.isFinite(value["numMax"]) &&
+    value["numMin"] <= value["numMax"] &&
+    Number.isInteger(value["seed"]) &&
+    Number.isFinite(value["nullPercentage"]) &&
+    value["nullPercentage"] >= 0 &&
+    value["nullPercentage"] <= 100 &&
+    Number.isFinite(value["duplicatePercentage"]) &&
+    value["duplicatePercentage"] >= 0 &&
+    value["duplicatePercentage"] <= 100 &&
+    ["SE", "NO", "DK", "FI", "DE", "GB", "US"].includes(String(value["country"])) &&
+    ["sv", "en"].includes(String(value["language"])) &&
+    ["random", "female", "male", "nonbinary", "custom"].includes(String(value["genderMode"])) &&
+    genderDistributionValid &&
+    ["standard", "fruit-flower"].includes(String(value["nameStyle"])) &&
+    typeof value["dateStart"] === "string" &&
+    typeof value["dateEnd"] === "string" &&
+    ["basic", "standard", "enterprise"].includes(String(value["complexity"])) &&
+    ["deterministic", "balanced", "high"].includes(String(value["randomization"])) &&
     fieldTypesValid &&
     customFieldsValid &&
     relationalValid &&
@@ -238,7 +259,7 @@ export function createWorkItemId(prefix: "scenario" | "bug"): string {
 }
 
 function parseHeaders(source: string): Record<string, string> {
-  const headers: Record<string, string> = {};
+  const entries: Array<[string, string]> = [];
   for (const [index, rawLine] of source.split(/\r?\n/).entries()) {
     const line = rawLine.trim();
     if (!line) continue;
@@ -249,9 +270,9 @@ function parseHeaders(source: string): Record<string, string> {
     if (!/^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/.test(name)) {
       throw new Error(`Header name on line ${index + 1} is invalid.`);
     }
-    headers[name] = value;
+    entries.push([name, value]);
   }
-  return headers;
+  return Object.fromEntries(entries);
 }
 
 function isOptionalJsonBody(value: string): boolean {
