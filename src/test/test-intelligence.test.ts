@@ -1,14 +1,21 @@
 import { describe, expect, it } from "vitest";
-import type { GeneratedTable } from "@/lib/generator/types";
+import { strFromU8, unzipSync } from "fflate";
+import type { GeneratedDataset, GeneratedTable } from "@/lib/generator/types";
 import {
   analyzeDatasetQuality,
+  analyzeTestCoverage,
+  compareDatasets,
   generateEdgeCases,
+  generateDateBoundaries,
   generateLengthBoundaries,
   generateNumericBoundaries,
   serializeTestCases,
   validateRelationships,
 } from "@/lib/test-intelligence/core";
 import { simulateApiResponse } from "@/lib/test-intelligence/workflows";
+import { compareSnapshots, createEnvironmentPackArchive, type DatasetSnapshot } from "@/lib/test-intelligence/artifacts";
+import { createDefaultConfig } from "@/lib/generator/defaults";
+import { generateDataset } from "@/lib/generator/engine";
 
 describe("test intelligence core", () => {
   it("generates field-aware edge cases with explicit expectations", () => {
@@ -38,6 +45,15 @@ describe("test intelligence core", () => {
 
     expect(cases.map((testCase) => (testCase.value as string).length)).toEqual([0, 1, 4, 5, 6]);
     expect(cases[cases.length - 1]?.expectedValidation).toBe("reject");
+  });
+
+  it("creates inclusive date boundaries and rejects invalid dates", () => {
+    const cases = generateDateBoundaries("created_at", "2024-02-28", "2024-03-01");
+
+    expect(cases.some((testCase) => testCase.value === "2024-02-27" && testCase.expectedValidation === "reject")).toBe(true);
+    expect(cases.some((testCase) => testCase.value === "2024-02-29" && testCase.expectedValidation === "accept")).toBe(true);
+    expect(cases.some((testCase) => testCase.value === "2024-03-02" && testCase.expectedValidation === "reject")).toBe(true);
+    expect(() => generateDateBoundaries("created_at", "2024-02-30", "2024-03-01")).toThrow();
   });
 
   it("reports unresolved foreign-key references from actual table rows", () => {
@@ -97,11 +113,88 @@ describe("test intelligence core", () => {
     expect(serializeTestCases(cases, "csv").startsWith("id,fieldName,value,category")).toBe(true);
   });
 
+  it("compares row and schema changes between generated datasets", () => {
+    const before: GeneratedTable = {
+      name: "synthetic_orders",
+      labelSv: "Ordrar",
+      labelEn: "Orders",
+      columns: [
+        { key: "order_id", label: "order_id", type: "id", required: true },
+        { key: "total", label: "total", type: "number", required: true },
+      ],
+      rows: [{ order_id: "O-1", total: 10 }, { order_id: "O-2", total: 20 }],
+    };
+    const after: GeneratedTable = {
+      ...before,
+      columns: [
+        ...before.columns,
+        { key: "currency", label: "currency", type: "string", required: true },
+      ],
+      rows: [{ order_id: "O-1", total: 12, currency: "SEK" }, { order_id: "O-3", total: 30, currency: "SEK" }],
+    };
+    const report = compareDatasets([before], [after]);
+
+    expect(report.summary.rowsAdded).toBe(1);
+    expect(report.summary.rowsRemoved).toBe(1);
+    expect(report.summary.rowsChanged).toBe(1);
+    expect(report.summary.columnsAdded).toBe(1);
+  });
+
+  it("calculates field-level test coverage from real columns and cases", () => {
+    const table: GeneratedTable = {
+      name: "synthetic_users",
+      labelSv: "Användare",
+      labelEn: "Users",
+      columns: [
+        { key: "email", label: "email", type: "email", required: true },
+        { key: "age", label: "age", type: "number", required: true },
+      ],
+      rows: [],
+    };
+    const coverage = analyzeTestCoverage([table], generateEdgeCases({ fieldName: "email", fieldType: "email", required: true }));
+
+    expect(coverage.coveragePercent).toBe(50);
+    expect(coverage.fields.find((field) => field.field === "age")?.covered).toBe(false);
+  });
+
+  it("compares saved snapshots and exports a valid QA environment ZIP", () => {
+    const before: DatasetSnapshot = {
+      id: "before", name: "Before", createdAt: "2026-01-01", category: "personal", seed: 1,
+      tables: [{
+        name: "synthetic_people",
+        columns: [{ key: "person_id", label: "person_id", type: "id", required: true }],
+        rows: [{ identity: "person-1", fingerprint: "hash-a" }],
+      }],
+    };
+    const after: DatasetSnapshot = {
+      ...before,
+      id: "after",
+      tables: [{
+        ...before.tables[0]!,
+        rows: [{ identity: "person-1", fingerprint: "hash-b" }, { identity: "person-2", fingerprint: "hash-c" }],
+      }],
+    };
+    const snapshotDiff = compareSnapshots(before, after);
+    expect(snapshotDiff.summary.rowsAdded).toBe(1);
+    expect(snapshotDiff.summary.rowsChanged).toBe(1);
+
+    const config = { ...createDefaultConfig("personal"), count: 2, randomization: "deterministic" as const, seed: 91 };
+    const dataset = generateDataset(config) as GeneratedDataset;
+    const archive = unzipSync(createEnvironmentPackArchive(dataset, []));
+    const manifest = JSON.parse(strFromU8(archive["manifest.json"]!)) as { synthetic: boolean; seed: number };
+
+    expect(manifest.synthetic).toBe(true);
+    expect(manifest.seed).toBe(91);
+    expect(archive["test-cases.csv"]).toBeDefined();
+    expect(archive["quality-report.json"]).toBeDefined();
+  });
+
   it("simulates a local API response without making a network request", async () => {
     const result = await simulateApiResponse({
       method: "POST",
       endpoint: "/api/orders",
       requestHeaders: "Content-Type: application/json\nX-Test: true",
+      responseHeaders: "Content-Type: application/json\nX-Mock: true",
       requestBody: '{"orderId":"synthetic-1"}',
       statusCode: 201,
       delayMs: 0,
@@ -110,7 +203,8 @@ describe("test intelligence core", () => {
 
     expect(result.statusCode).toBe(201);
     expect(result.requestHeaders["X-Test"]).toBe("true");
-    expect(result.responseHeaders["Content-Type"]).toBe("application/json");
+    expect(result.responseHeaders["X-Mock"]).toBe("true");
+    expect(result.requestJsonValid).toBe(true);
     expect(result.responseJsonValid).toBe(true);
   });
 
@@ -119,6 +213,7 @@ describe("test intelligence core", () => {
       method: "GET" as const,
       endpoint: "https://example.com/api",
       requestHeaders: "",
+      responseHeaders: "",
       requestBody: "",
       statusCode: 200,
       delayMs: 0,

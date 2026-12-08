@@ -12,12 +12,15 @@ import { Textarea } from "@/components/ui/textarea";
 import type { GeneratedDataset, GeneratorConfig } from "@/lib/generator/types";
 import {
   createWorkItemId,
+  loadApiFixtures,
   loadBugReports,
   loadScenarios,
+  saveApiFixtures,
   saveBugReports,
   saveScenarios,
   simulateApiResponse,
   SIMULATED_STATUS_CODES,
+  type ApiFixture,
   type ApiMethod,
   type ApiSimulationInput,
   type ApiSimulationResult,
@@ -74,12 +77,18 @@ function WorkflowTools({ language, config, dataset, runGenerate }: Props) {
   const t = (sv: string, en: string) => (language === "sv" ? sv : en);
   const [scenarios, setScenarios] = useState<TestScenario[]>([]);
   const [bugs, setBugs] = useState<BugReport[]>([]);
+  const [apiFixtures, setApiFixtures] = useState<ApiFixture[]>([]);
   const [storageReady, setStorageReady] = useState(false);
+  const [editingScenarioId, setEditingScenarioId] = useState<string | null>(null);
   const [scenarioTitle, setScenarioTitle] = useState("");
   const [scenarioDescription, setScenarioDescription] = useState("");
   const [scenarioPreconditions, setScenarioPreconditions] = useState("");
   const [scenarioSteps, setScenarioSteps] = useState("");
   const [scenarioExpected, setScenarioExpected] = useState("");
+  const [scenarioActual, setScenarioActual] = useState("");
+  const [editingBugId, setEditingBugId] = useState<string | null>(null);
+  const [editingApiFixtureId, setEditingApiFixtureId] = useState<string | null>(null);
+  const [apiFixtureName, setApiFixtureName] = useState("");
   const [bugTitle, setBugTitle] = useState("");
   const [bugDescription, setBugDescription] = useState("");
   const [bugEnvironment, setBugEnvironment] = useState("");
@@ -91,6 +100,7 @@ function WorkflowTools({ language, config, dataset, runGenerate }: Props) {
     method: "GET",
     endpoint: "/api/example",
     requestHeaders: "Content-Type: application/json",
+    responseHeaders: "Content-Type: application/json",
     requestBody: "",
     statusCode: 200,
     delayMs: 0,
@@ -103,6 +113,7 @@ function WorkflowTools({ language, config, dataset, runGenerate }: Props) {
     try {
       setScenarios(loadScenarios());
       setBugs(loadBugReports());
+      setApiFixtures(loadApiFixtures());
     } catch (error) {
       toast.error(error instanceof Error ? error.message : language === "sv" ? "Kunde inte läsa lokalt sparat QA-arbete." : "Could not read locally saved QA work.");
     } finally {
@@ -132,33 +143,108 @@ function WorkflowTools({ language, config, dataset, runGenerate }: Props) {
     }
   };
 
+  const persistApiFixtureList = (next: ApiFixture[]) => {
+    try {
+      saveApiFixtures(next);
+      setApiFixtures(next);
+      return true;
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : t("API-fixturen kunde inte sparas.", "The API fixture could not be saved."));
+      return false;
+    }
+  };
+
+  const saveApiFixture = () => {
+    if (!apiFixtureName.trim()) {
+      toast.error(t("Ange ett namn för API-fixturen.", "Enter a name for the API fixture."));
+      return;
+    }
+    const existing = apiFixtures.find((fixture) => fixture.id === editingApiFixtureId);
+    const now = new Date().toISOString();
+    const fixture: ApiFixture = {
+      id: existing?.id ?? `api_fixture_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+      name: apiFixtureName.trim(),
+      input: apiInput,
+      createdAt: existing?.createdAt ?? now,
+      updatedAt: now,
+    };
+    const next = existing
+      ? apiFixtures.map((item) => item.id === fixture.id ? fixture : item)
+      : [fixture, ...apiFixtures];
+    if (persistApiFixtureList(next)) {
+      setApiFixtureName("");
+      setEditingApiFixtureId(null);
+      toast.success(existing ? t("API-fixturen uppdaterades.", "API fixture updated.") : t("API-fixturen sparades lokalt.", "API fixture saved locally."));
+    }
+  };
+
+  const loadApiFixture = (fixture: ApiFixture, edit: boolean) => {
+    setApiFixtureName(edit ? fixture.name : "");
+    setApiInput(fixture.input);
+    setEditingApiFixtureId(edit ? fixture.id : null);
+    setApiResult(null);
+  };
+
+  const duplicateApiFixture = (fixture: ApiFixture) => {
+    setApiFixtureName(`${fixture.name} (${t("kopia", "copy")})`);
+    setApiInput(fixture.input);
+    setEditingApiFixtureId(null);
+    setApiResult(null);
+  };
+
   const addScenario = () => {
     if (!scenarioTitle.trim() || !scenarioSteps.trim() || !scenarioExpected.trim()) {
       toast.error(t("Ange titel, minst ett steg och förväntat resultat.", "Enter a title, at least one step, and an expected result."));
       return;
     }
     const now = new Date().toISOString();
+    const existing = scenarios.find((item) => item.id === editingScenarioId);
     const scenario: TestScenario = {
-      id: createWorkItemId("scenario"),
+      id: existing?.id ?? createWorkItemId("scenario"),
       title: scenarioTitle.trim(),
       description: scenarioDescription.trim(),
       preconditions: scenarioPreconditions.trim(),
       steps: scenarioSteps.split(/\r?\n/).map((step) => step.trim()).filter(Boolean),
       expectedResults: scenarioExpected.trim(),
-      actualResults: "",
-      status: "draft",
-      datasetId: dataset?.id ?? null,
-      seed: dataset?.config.seed ?? config.seed,
+      actualResults: scenarioActual.trim(),
+      status: existing?.status ?? "draft",
+      datasetId: existing?.datasetId ?? dataset?.id ?? null,
+      seed: existing?.seed ?? dataset?.config.seed ?? config.seed,
       updatedAt: now,
     };
-    if (persistScenarios([scenario, ...scenarios])) {
+    const next = existing
+      ? scenarios.map((item) => item.id === scenario.id ? scenario : item)
+      : [scenario, ...scenarios];
+    if (persistScenarios(next)) {
+      setEditingScenarioId(null);
       setScenarioTitle("");
       setScenarioDescription("");
       setScenarioPreconditions("");
       setScenarioSteps("");
       setScenarioExpected("");
-      toast.success(t("Testscenario sparat lokalt.", "Test scenario saved locally."));
+      setScenarioActual("");
+      toast.success(existing ? t("Testscenario uppdaterat.", "Test scenario updated.") : t("Testscenario sparat lokalt.", "Test scenario saved locally."));
     }
+  };
+
+  const editScenario = (scenario: TestScenario) => {
+    setEditingScenarioId(scenario.id);
+    setScenarioTitle(scenario.title);
+    setScenarioDescription(scenario.description);
+    setScenarioPreconditions(scenario.preconditions);
+    setScenarioSteps(scenario.steps.join("\n"));
+    setScenarioExpected(scenario.expectedResults);
+    setScenarioActual(scenario.actualResults);
+  };
+
+  const duplicateScenario = (scenario: TestScenario) => {
+    setEditingScenarioId(null);
+    setScenarioTitle(`${scenario.title} (${t("kopia", "copy")})`);
+    setScenarioDescription(scenario.description);
+    setScenarioPreconditions(scenario.preconditions);
+    setScenarioSteps(scenario.steps.join("\n"));
+    setScenarioExpected(scenario.expectedResults);
+    setScenarioActual("");
   };
 
   const setScenarioStatus = (scenario: TestScenario, status: ScenarioStatus) => {
@@ -170,8 +256,9 @@ function WorkflowTools({ language, config, dataset, runGenerate }: Props) {
       toast.error(t("Ange titel, beskrivning och reproduktionssteg.", "Enter a title, description, and reproduction steps."));
       return;
     }
+    const previous = bugs.find((item) => item.id === editingBugId);
     const report: BugReport = {
-      id: createWorkItemId("bug"),
+      id: previous?.id ?? createWorkItemId("bug"),
       title: bugTitle.trim(),
       description: bugDescription.trim(),
       environment: bugEnvironment.trim(),
@@ -179,21 +266,47 @@ function WorkflowTools({ language, config, dataset, runGenerate }: Props) {
       actualResult: bugActual.trim(),
       reproductionSteps: bugSteps.split(/\r?\n/).map((step) => step.trim()).filter(Boolean),
       priority: bugPriority,
-      status: "open",
-      datasetId: dataset?.id ?? null,
-      seed: dataset?.config.seed ?? config.seed,
-      config: dataset?.config ?? config,
+      status: previous?.status ?? "open",
+      datasetId: previous?.datasetId ?? dataset?.id ?? null,
+      seed: previous?.seed ?? dataset?.config.seed ?? config.seed,
+      config: previous?.config ?? dataset?.config ?? config,
       updatedAt: new Date().toISOString(),
     };
-    if (persistBugs([report, ...bugs])) {
+    const next = previous
+      ? bugs.map((item) => item.id === report.id ? report : item)
+      : [report, ...bugs];
+    if (persistBugs(next)) {
+      setEditingBugId(null);
       setBugTitle("");
       setBugDescription("");
       setBugEnvironment("");
       setBugExpected("");
       setBugActual("");
       setBugSteps("");
-      toast.success(t("Buggrapport sparad med seed och konfiguration.", "Bug report saved with its seed and generator configuration."));
+      toast.success(previous ? t("Buggrapport uppdaterad.", "Bug report updated.") : t("Buggrapport sparad med seed och konfiguration.", "Bug report saved with its seed and generator configuration."));
     }
+  };
+
+  const editBug = (bug: BugReport) => {
+    setEditingBugId(bug.id);
+    setBugTitle(bug.title);
+    setBugDescription(bug.description);
+    setBugEnvironment(bug.environment);
+    setBugExpected(bug.expectedResult);
+    setBugActual(bug.actualResult);
+    setBugSteps(bug.reproductionSteps.join("\n"));
+    setBugPriority(bug.priority);
+  };
+
+  const duplicateBug = (bug: BugReport) => {
+    setEditingBugId(null);
+    setBugTitle(`${bug.title} (${t("kopia", "copy")})`);
+    setBugDescription(bug.description);
+    setBugEnvironment(bug.environment);
+    setBugExpected(bug.expectedResult);
+    setBugActual(bug.actualResult);
+    setBugSteps(bug.reproductionSteps.join("\n"));
+    setBugPriority(bug.priority);
   };
 
   const updateBugStatus = (bug: BugReport, status: BugStatus) => {
@@ -253,9 +366,16 @@ function WorkflowTools({ language, config, dataset, runGenerate }: Props) {
               <Label htmlFor="scenario-expected">{t("Förväntat resultat", "Expected result")}</Label>
               <Textarea id="scenario-expected" value={scenarioExpected} onChange={(event) => setScenarioExpected(event.target.value)} />
             </div>
-            <Button className="sm:col-span-2 sm:w-fit" onClick={addScenario} disabled={!storageReady}>
-              <Plus className="mr-1.5 h-4 w-4" /> {t("Spara scenario", "Save scenario")}
-            </Button>
+            <div className="space-y-1.5 sm:col-span-2">
+              <Label htmlFor="scenario-actual">{t("Faktiskt resultat (valfritt)", "Actual result (optional)")}</Label>
+              <Textarea id="scenario-actual" value={scenarioActual} onChange={(event) => setScenarioActual(event.target.value)} />
+            </div>
+            <div className="flex flex-wrap gap-2 sm:col-span-2">
+              <Button onClick={addScenario} disabled={!storageReady}>
+                <Plus className="mr-1.5 h-4 w-4" /> {editingScenarioId ? t("Uppdatera scenario", "Update scenario") : t("Spara scenario", "Save scenario")}
+              </Button>
+              {editingScenarioId && <Button variant="outline" onClick={() => { setEditingScenarioId(null); setScenarioTitle(""); setScenarioDescription(""); setScenarioPreconditions(""); setScenarioSteps(""); setScenarioExpected(""); setScenarioActual(""); }}>{t("Avbryt", "Cancel")}</Button>}
+            </div>
           </CardContent>
         </Card>
         <p className="text-xs text-muted-foreground">
@@ -271,9 +391,12 @@ function WorkflowTools({ language, config, dataset, runGenerate }: Props) {
                     <Badge variant={scenario.status === "failed" ? "destructive" : "outline"}>{scenario.status}</Badge>
                   </div>
                   <p className="text-sm text-muted-foreground">{scenario.description || scenario.expectedResults}</p>
+                  {scenario.actualResults && <p className="text-sm">{t("Utfall", "Actual")}: {scenario.actualResults}</p>}
                   <p className="text-xs text-muted-foreground">{scenario.steps.length} {t("steg", "steps")} · seed {scenario.seed}</p>
                 </div>
                 <div className="flex flex-wrap gap-2">
+                  <Button size="sm" variant="outline" onClick={() => editScenario(scenario)}>{t("Redigera", "Edit")}</Button>
+                  <Button size="sm" variant="outline" onClick={() => duplicateScenario(scenario)}>{t("Duplicera", "Duplicate")}</Button>
                   <Select value={scenario.status} onValueChange={(value) => setScenarioStatus(scenario, value as ScenarioStatus)}>
                     <SelectTrigger className="w-32" aria-label={t("Scenariostatus", "Scenario status")}><SelectValue /></SelectTrigger>
                     <SelectContent>
@@ -328,9 +451,12 @@ function WorkflowTools({ language, config, dataset, runGenerate }: Props) {
               <Label htmlFor="bug-actual">{t("Faktiskt resultat", "Actual result")}</Label>
               <Textarea id="bug-actual" value={bugActual} onChange={(event) => setBugActual(event.target.value)} />
             </div>
-            <Button className="sm:col-span-2 sm:w-fit" onClick={addBug} disabled={!storageReady}>
-              <Plus className="mr-1.5 h-4 w-4" /> {t("Spara reproduktionsrapport", "Save reproduction report")}
-            </Button>
+            <div className="flex flex-wrap gap-2 sm:col-span-2">
+              <Button onClick={addBug} disabled={!storageReady}>
+                <Plus className="mr-1.5 h-4 w-4" /> {editingBugId ? t("Uppdatera buggrapport", "Update bug report") : t("Spara reproduktionsrapport", "Save reproduction report")}
+              </Button>
+              {editingBugId && <Button variant="outline" onClick={() => { setEditingBugId(null); setBugTitle(""); setBugDescription(""); setBugEnvironment(""); setBugExpected(""); setBugActual(""); setBugSteps(""); setBugPriority("medium"); }}>{t("Avbryt", "Cancel")}</Button>}
+            </div>
           </CardContent>
         </Card>
         <p className="text-xs text-muted-foreground">{t("Rapporter sparas lokalt i webbläsaren. Seed och konfiguration används bara för att återskapa syntetiska data.", "Reports are stored locally in this browser. The seed and configuration are used only to reproduce synthetic data.")}</p>
@@ -346,6 +472,8 @@ function WorkflowTools({ language, config, dataset, runGenerate }: Props) {
                 <p className="text-sm text-muted-foreground">{bug.description}</p>
                 <p className="text-xs text-muted-foreground">{bug.environment || t("Miljö ej angiven", "Environment not specified")} · seed {bug.seed} · {bug.reproductionSteps.length} {t("steg", "steps")}</p>
                 <div className="flex flex-wrap gap-2">
+                  <Button size="sm" variant="outline" onClick={() => editBug(bug)}>{t("Redigera", "Edit")}</Button>
+                  <Button size="sm" variant="outline" onClick={() => duplicateBug(bug)}>{t("Duplicera", "Duplicate")}</Button>
                   <Select value={bug.status} onValueChange={(value) => updateBugStatus(bug, value as BugStatus)}>
                     <SelectTrigger className="w-36" aria-label={t("Bugstatus", "Bug status")}><SelectValue /></SelectTrigger>
                     <SelectContent>
@@ -376,6 +504,13 @@ function WorkflowTools({ language, config, dataset, runGenerate }: Props) {
             <CardDescription>{t("Simulera status, svar, headers och latens utan att skicka trafik till en server.", "Simulate status, response, headers, and latency without sending traffic to a server.")}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
+            <FormField
+              id="api-fixture-name"
+              label={t("Sparat API-svar", "Saved API response")}
+              value={apiFixtureName}
+              onChange={setApiFixtureName}
+              placeholder={t("Exempel: 409 vid dubbelorder", "Example: 409 duplicate order")}
+            />
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <div className="space-y-1.5">
                 <Label>{t("Metod", "Method")}</Label>
@@ -403,6 +538,10 @@ function WorkflowTools({ language, config, dataset, runGenerate }: Props) {
                 <Textarea id="api-headers" value={apiInput.requestHeaders} onChange={(event) => setApiInput((current) => ({ ...current, requestHeaders: event.target.value }))} />
               </div>
               <div className="space-y-1.5">
+                <Label htmlFor="api-response-headers">{t("Response headers (ett per rad)", "Response headers (one per line)")}</Label>
+                <Textarea id="api-response-headers" value={apiInput.responseHeaders} onChange={(event) => setApiInput((current) => ({ ...current, responseHeaders: event.target.value }))} />
+              </div>
+              <div className="space-y-1.5">
                 <Label htmlFor="api-request-body">{t("Request body", "Request body")}</Label>
                 <Textarea id="api-request-body" value={apiInput.requestBody} onChange={(event) => setApiInput((current) => ({ ...current, requestBody: event.target.value }))} />
               </div>
@@ -411,11 +550,35 @@ function WorkflowTools({ language, config, dataset, runGenerate }: Props) {
                 <Textarea id="api-response-body" className="min-h-36 font-mono text-xs" value={apiInput.responseBody} onChange={(event) => setApiInput((current) => ({ ...current, responseBody: event.target.value }))} />
               </div>
             </div>
-            <Button onClick={() => void runApiSimulation()} disabled={apiRunning}>
-              <Play className="mr-1.5 h-4 w-4" /> {apiRunning ? t("Simulerar…", "Simulating…") : t("Simulera svar", "Simulate response")}
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button onClick={() => void runApiSimulation()} disabled={apiRunning}>
+                <Play className="mr-1.5 h-4 w-4" /> {apiRunning ? t("Simulerar…", "Simulating…") : t("Simulera svar", "Simulate response")}
+              </Button>
+              <Button variant="outline" onClick={saveApiFixture}>
+                <Plus className="mr-1.5 h-4 w-4" /> {editingApiFixtureId ? t("Uppdatera fixtur", "Update fixture") : t("Spara fixtur", "Save fixture")}
+              </Button>
+              {editingApiFixtureId && <Button variant="ghost" onClick={() => { setEditingApiFixtureId(null); setApiFixtureName(""); }}>{t("Avbryt", "Cancel")}</Button>}
+            </div>
           </CardContent>
         </Card>
+        <div className="space-y-3">
+          {apiFixtures.map((fixture) => (
+            <Card key={fixture.id}>
+              <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
+                <div>
+                  <h3 className="font-medium">{fixture.name}</h3>
+                  <p className="text-xs text-muted-foreground">{fixture.input.method} {fixture.input.endpoint} · {fixture.input.statusCode}</p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Button size="sm" variant="outline" onClick={() => loadApiFixture(fixture, false)}>{t("Ladda", "Load")}</Button>
+                  <Button size="sm" variant="outline" onClick={() => loadApiFixture(fixture, true)}>{t("Redigera", "Edit")}</Button>
+                  <Button size="sm" variant="outline" onClick={() => duplicateApiFixture(fixture)}>{t("Duplicera", "Duplicate")}</Button>
+                  <Button size="icon" variant="ghost" aria-label={t("Ta bort API-fixtur", "Delete API fixture")} onClick={() => persistApiFixtureList(apiFixtures.filter((item) => item.id !== fixture.id))}><Trash2 className="h-4 w-4" /></Button>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
         {apiResult && (
           <Card>
             <CardHeader>
@@ -423,6 +586,7 @@ function WorkflowTools({ language, config, dataset, runGenerate }: Props) {
                 <span>{apiResult.method} {apiResult.endpoint}</span>
                 <Badge variant={apiResult.statusCode >= 400 ? "destructive" : "outline"}>{apiResult.statusCode}</Badge>
                 <Badge variant={apiResult.responseJsonValid ? "secondary" : "destructive"}>{apiResult.responseJsonValid ? "JSON" : t("Ogiltig JSON", "Invalid JSON")}</Badge>
+                <Badge variant={apiResult.requestJsonValid ? "outline" : "destructive"}>{apiResult.requestJsonValid ? t("Request JSON OK", "Request JSON OK") : t("Ogiltig request JSON", "Invalid request JSON")}</Badge>
               </CardTitle>
               <CardDescription>{t("Simulerat lokalt", "Simulated locally")} · {apiResult.delayMs} ms · {t("Ingen extern begäran", "No external request")}</CardDescription>
             </CardHeader>

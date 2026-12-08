@@ -35,6 +35,14 @@ export interface BugReport {
   updatedAt: string;
 }
 
+export interface ApiFixture {
+  id: string;
+  name: string;
+  input: ApiSimulationInput;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface ApiSimulationInput {
   method: ApiMethod;
   endpoint: string;
@@ -61,6 +69,7 @@ export interface ApiSimulationResult {
 
 const SCENARIOS_KEY = "dataforge:test_intelligence:scenarios:v1";
 const BUGS_KEY = "dataforge:test_intelligence:bugs:v1";
+const API_FIXTURES_KEY = "dataforge:test_intelligence:api_fixtures:v1";
 export const SIMULATED_STATUS_CODES = [200, 201, 204, 400, 401, 403, 404, 409, 422, 429, 500, 503] as const;
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -178,6 +187,25 @@ function isBugReport(value: unknown): value is BugReport {
   );
 }
 
+function isApiFixture(value: unknown): value is ApiFixture {
+  if (!isObject(value) || !isObject(value.input)) return false;
+  const input = value.input;
+  return (
+    typeof value.id === "string" &&
+    typeof value.name === "string" &&
+    ["GET", "POST", "PUT", "PATCH", "DELETE"].includes(String(input.method)) &&
+    typeof input.endpoint === "string" &&
+    typeof input.requestHeaders === "string" &&
+    typeof input.responseHeaders === "string" &&
+    typeof input.requestBody === "string" &&
+    typeof input.statusCode === "number" &&
+    typeof input.delayMs === "number" &&
+    typeof input.responseBody === "string" &&
+    typeof value.createdAt === "string" &&
+    typeof value.updatedAt === "string"
+  );
+}
+
 export function loadScenarios(): TestScenario[] {
   return readList(SCENARIOS_KEY, isScenario);
 }
@@ -192,6 +220,14 @@ export function loadBugReports(): BugReport[] {
 
 export function saveBugReports(reports: BugReport[]): void {
   writeList(BUGS_KEY, reports);
+}
+
+export function loadApiFixtures(): ApiFixture[] {
+  return readList(API_FIXTURES_KEY, isApiFixture);
+}
+
+export function saveApiFixtures(fixtures: ApiFixture[]): void {
+  writeList(API_FIXTURES_KEY, fixtures);
 }
 
 export function createWorkItemId(prefix: "scenario" | "bug"): string {
