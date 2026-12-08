@@ -222,5 +222,7 @@ describe("test intelligence core", () => {
 
     await expect(simulateApiResponse(input)).rejects.toThrow("external URLs are not sent");
     await expect(simulateApiResponse({ ...input, endpoint: "/api", requestHeaders: "Invalid header" })).rejects.toThrow("Header line 1");
+    const invalidRequest = await simulateApiResponse({ ...input, endpoint: "/api", requestBody: "{invalid" });
+    expect(invalidRequest.requestJsonValid).toBe(false);
   });
 });

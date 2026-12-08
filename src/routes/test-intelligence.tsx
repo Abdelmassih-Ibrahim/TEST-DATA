@@ -210,7 +210,7 @@ function TestIntelligencePage() {
     try {
       setTestCases(loadTestCases());
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : t("Kunde inte läsa sparade testfall.", "Could not load saved test cases."));
+      toast.error(error instanceof Error ? error.message : lang === "sv" ? "Kunde inte läsa sparade testfall." : "Could not load saved test cases.");
     } finally {
       setCasesReady(true);
     }
