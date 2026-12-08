@@ -1,4 +1,4 @@
-import type { GeneratorConfig } from "@/lib/generator/types";
+import { GENERATOR_CATEGORY_IDS, type FieldType, type GeneratorConfig } from "@/lib/generator/types";
 
 export type ScenarioStatus = "draft" | "passed" | "failed" | "blocked";
 export type BugPriority = "low" | "medium" | "high" | "critical";
@@ -51,6 +51,7 @@ export interface ApiSimulationResult {
   statusCode: number;
   delayMs: number;
   requestHeaders: Record<string, string>;
+  responseHeaders: Record<string, string>;
   requestBody: string;
   responseBody: string;
   responseJsonValid: boolean;
@@ -62,6 +63,56 @@ export const SIMULATED_STATUS_CODES = [200, 201, 204, 400, 401, 403, 404, 409, 4
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isFieldType(value: unknown): value is FieldType {
+  return ["string", "number", "date", "boolean", "email", "phone", "currency", "id", "json"].includes(String(value));
+}
+
+function isGeneratorConfig(value: unknown): value is GeneratorConfig {
+  if (!isObject(value) || !GENERATOR_CATEGORY_IDS.includes(value.category as GeneratorConfig["category"])) return false;
+  const fieldTypesValid = Array.isArray(value.fields) && value.fields.every((field) =>
+    isObject(field) &&
+    typeof field.key === "string" &&
+    typeof field.labelSv === "string" &&
+    typeof field.labelEn === "string" &&
+    isFieldType(field.type) &&
+    typeof field.enabled === "boolean" &&
+    typeof field.required === "boolean",
+  );
+  const customFieldsValid = Array.isArray(value.customFields) && value.customFields.every((field) =>
+    isObject(field) &&
+    typeof field.id === "string" &&
+    typeof field.name === "string" &&
+    Array.isArray(field.values) &&
+    field.values.every((item) => typeof item === "string"),
+  );
+  return (
+    typeof value.count === "number" &&
+    typeof value.country === "string" &&
+    typeof value.language === "string" &&
+    typeof value.genderMode === "string" &&
+    isObject(value.genderDistribution) &&
+    typeof value.nameStyle === "string" &&
+    typeof value.ageMin === "number" &&
+    typeof value.ageMax === "number" &&
+    typeof value.dateStart === "string" &&
+    typeof value.dateEnd === "string" &&
+    typeof value.numMin === "number" &&
+    typeof value.numMax === "number" &&
+    typeof value.complexity === "string" &&
+    typeof value.randomization === "string" &&
+    typeof value.seed === "number" &&
+    typeof value.nullPercentage === "number" &&
+    typeof value.duplicatePercentage === "number" &&
+    fieldTypesValid &&
+    customFieldsValid &&
+    isObject(value.relational) &&
+    typeof value.relational.enabled === "boolean" &&
+    typeof value.relational.ordersPerCustomer === "number" &&
+    typeof value.relational.transactionsPerOrder === "number" &&
+    typeof value.tableName === "string"
+  );
 }
 
 function readList<T>(key: string, isItem: (value: unknown) => value is T): T[] {
@@ -120,7 +171,7 @@ function isBugReport(value: unknown): value is BugReport {
     ["open", "in_progress", "fixed", "retest"].includes(String(value.status)) &&
     (value.datasetId === null || typeof value.datasetId === "string") &&
     typeof value.seed === "number" &&
-    isObject(value.config) &&
+    isGeneratorConfig(value.config) &&
     typeof value.updatedAt === "string"
   );
 }
@@ -174,8 +225,9 @@ export async function simulateApiResponse(input: ApiSimulationInput): Promise<Ap
     throw new Error("Simulated delay must be an integer between 0 and 5000 ms.");
   }
   const requestHeaders = parseHeaders(input.requestHeaders);
+  const responseHeaders = { "Content-Type": "application/json" };
   if (input.delayMs > 0) {
-    await new Promise<void>((resolve) => window.setTimeout(resolve, input.delayMs));
+    await new Promise<void>((resolve) => globalThis.setTimeout(resolve, input.delayMs));
   }
   let responseJsonValid = false;
   try {
@@ -190,12 +242,9 @@ export async function simulateApiResponse(input: ApiSimulationInput): Promise<Ap
     statusCode: input.statusCode,
     delayMs: input.delayMs,
     requestHeaders,
+    responseHeaders,
     requestBody: input.requestBody,
     responseBody: input.responseBody,
     responseJsonValid,
   };
-}
-
-export function formatWorkItemJson(value: TestScenario | BugReport): string {
-  return JSON.stringify(value, null, 2);
 }

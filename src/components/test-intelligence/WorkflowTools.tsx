@@ -12,7 +12,6 @@ import { Textarea } from "@/components/ui/textarea";
 import type { GeneratedDataset, GeneratorConfig } from "@/lib/generator/types";
 import {
   createWorkItemId,
-  formatWorkItemJson,
   loadBugReports,
   loadScenarios,
   saveBugReports,
@@ -33,7 +32,7 @@ type Props = {
   language: "sv" | "en";
   config: GeneratorConfig;
   dataset: GeneratedDataset | null;
-  runGenerate: (override?: Partial<GeneratorConfig>) => void;
+  runGenerate: (override?: GeneratorConfig) => GeneratedDataset;
 };
 
 const METHODS: ApiMethod[] = ["GET", "POST", "PUT", "PATCH", "DELETE"];
@@ -109,7 +108,7 @@ function WorkflowTools({ language, config, dataset, runGenerate }: Props) {
     } finally {
       setStorageReady(true);
     }
-  }, []);
+  }, [language]);
 
   const persistScenarios = (next: TestScenario[]) => {
     try {
@@ -424,6 +423,9 @@ function WorkflowTools({ language, config, dataset, runGenerate }: Props) {
               <CardDescription>{t("Simulerat lokalt", "Simulated locally")} · {apiResult.delayMs} ms · {t("Ingen extern begäran", "No external request")}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
+              <p className="font-mono text-xs text-muted-foreground">
+                {Object.entries(apiResult.responseHeaders).map(([name, value]) => `${name}: ${value}`).join("\n")}
+              </p>
               <pre className="max-h-96 overflow-auto rounded-md bg-muted p-4 text-xs">{apiResult.responseBody || t("(tomt svar)", "(empty response)")}</pre>
               <Button size="sm" variant="outline" onClick={() => {
                 void navigator.clipboard.writeText(apiResult.responseBody).then(

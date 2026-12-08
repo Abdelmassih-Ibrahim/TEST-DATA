@@ -8,6 +8,7 @@ import {
   serializeTestCases,
   validateRelationships,
 } from "@/lib/test-intelligence/core";
+import { simulateApiResponse } from "@/lib/test-intelligence/workflows";
 
 describe("test intelligence core", () => {
   it("generates field-aware edge cases with explicit expectations", () => {
@@ -94,5 +95,37 @@ describe("test intelligence core", () => {
 
     expect(JSON.parse(serializeTestCases(cases, "json"))).toHaveLength(cases.length);
     expect(serializeTestCases(cases, "csv").startsWith("id,fieldName,value,category")).toBe(true);
+  });
+
+  it("simulates a local API response without making a network request", async () => {
+    const result = await simulateApiResponse({
+      method: "POST",
+      endpoint: "/api/orders",
+      requestHeaders: "Content-Type: application/json\nX-Test: true",
+      requestBody: '{"orderId":"synthetic-1"}',
+      statusCode: 201,
+      delayMs: 0,
+      responseBody: '{"created":true}',
+    });
+
+    expect(result.statusCode).toBe(201);
+    expect(result.requestHeaders["X-Test"]).toBe("true");
+    expect(result.responseHeaders["Content-Type"]).toBe("application/json");
+    expect(result.responseJsonValid).toBe(true);
+  });
+
+  it("rejects external endpoints and malformed headers in the local API simulator", async () => {
+    const input = {
+      method: "GET" as const,
+      endpoint: "https://example.com/api",
+      requestHeaders: "",
+      requestBody: "",
+      statusCode: 200,
+      delayMs: 0,
+      responseBody: "{}",
+    };
+
+    await expect(simulateApiResponse(input)).rejects.toThrow("external URLs are not sent");
+    await expect(simulateApiResponse({ ...input, endpoint: "/api", requestHeaders: "Invalid header" })).rejects.toThrow("Header line 1");
   });
 });
