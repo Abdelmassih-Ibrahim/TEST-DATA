@@ -101,10 +101,7 @@ function DashboardPage() {
               {t("Syntetisk data för utvecklingsteam", "Synthetic data for development teams")}
             </Badge>
             <h1 className="font-display text-3xl font-semibold leading-tight tracking-tight sm:text-4xl lg:text-5xl">
-              {t(
-                "Testa stort. Dela aldrig riktig persondata.",
-                "Test at scale. Never expose real personal data.",
-              )}
+              {t("Fiktiv data. Riktiga resultat.", "Synthetic data. Real results.")}
             </h1>
             <p className="mt-4 max-w-xl text-sm leading-6 text-muted-foreground sm:text-base">
               {t(
@@ -152,7 +149,7 @@ function DashboardPage() {
               </Badge>
             </div>
             <div className="mt-4 space-y-2 font-mono text-xs">
-              <div className="grid grid-cols-[1fr_1.2fr] gap-3 px-2 text-[10px] uppercase tracking-wider text-muted-foreground">
+              <div className="grid grid-cols-[0.8fr_1.2fr] gap-3 px-2 text-[10px] uppercase tracking-wider text-muted-foreground">
                 <span>{t("Kund-ID", "Customer ID")}</span>
                 <span>{t("E-post", "Email")}</span>
               </div>
@@ -163,7 +160,7 @@ function DashboardPage() {
               ].map(([id, email]) => (
                 <div
                   key={id}
-                  className="grid grid-cols-[1fr_1.2fr] gap-3 rounded-md bg-surface-subtle px-2 py-2.5"
+                  className="grid grid-cols-[0.8fr_1.2fr] gap-3 rounded-md bg-surface-subtle px-2 py-2.5"
                 >
                   <span className="truncate text-primary">{id}</span>
                   <span className="truncate text-muted-foreground">{email}</span>
