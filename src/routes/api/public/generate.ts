@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { createDefaultConfig } from "@/lib/generator/defaults";
 import { generateDataset } from "@/lib/generator/engine";
-import { toApiReadyJson, toCsv } from "@/lib/generator/exporters";
+import { toApiReadyJson, toCsv, toSql, toXml } from "@/lib/generator/exporters";
 import { GENERATOR_CATEGORY_IDS } from "@/lib/generator/types";
 
 const CORS_HEADERS: Record<string, string> = {
@@ -18,7 +18,7 @@ const requestSchema = z.object({
   count: z.coerce.number().int().min(1).max(1000).default(25),
   country: z.enum(["SE", "NO", "DK", "FI", "DE", "GB", "US"]).default("SE"),
   language: z.enum(["sv", "en"]).default("sv"),
-  format: z.enum(["json", "csv"]).default("json"),
+  format: z.enum(["json", "csv", "xml", "sql"]).default("json"),
   seed: z.coerce.number().int().min(1).max(99999999).optional(),
   relational: z.boolean().optional(),
 });
@@ -98,6 +98,18 @@ async function handleGenerate(request: Request, rawInput: unknown): Promise<Resp
     return new Response(toCsv(dataset.tables[0]!), {
       status: 200,
       headers: { ...CORS_HEADERS, "Content-Type": "text/csv; charset=utf-8" },
+    });
+  }
+  if (format === "xml") {
+    return new Response(toXml(dataset.tables[0]!), {
+      status: 200,
+      headers: { ...CORS_HEADERS, "Content-Type": "application/xml; charset=utf-8" },
+    });
+  }
+  if (format === "sql") {
+    return new Response(toSql(dataset.tables[0]!), {
+      status: 200,
+      headers: { ...CORS_HEADERS, "Content-Type": "text/sql; charset=utf-8" },
     });
   }
 

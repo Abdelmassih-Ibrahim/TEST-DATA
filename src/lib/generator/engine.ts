@@ -67,6 +67,16 @@ function genderLabel(g: "female" | "male" | "nonbinary", lang: "sv" | "en"): str
   return g === "female" ? "Female" : g === "male" ? "Male" : "Non-binary";
 }
 
+function testPhoneNumber(rng: () => number, country: GeneratorConfig["country"]): string {
+  if (country === "US") {
+    return `+1 202-555-01${String(intBetween(rng, 0, 99)).padStart(2, "0")}`;
+  }
+  if (country === "GB") {
+    return `+44 7700 900${String(intBetween(rng, 0, 999)).padStart(3, "0")}`;
+  }
+  return `TEST-${country}-${String(intBetween(rng, 1, 999999)).padStart(6, "0")}`;
+}
+
 function buildRow(rng: () => number, cfg: GeneratorConfig, index: number): Row {
   const meta = COUNTRY_META[cfg.country];
   const lang = cfg.language;
@@ -76,7 +86,7 @@ function buildRow(rng: () => number, cfg: GeneratorConfig, index: number): Row {
   const city = pick(rng, meta.cities);
   const street = `${pick(rng, meta.streets)} ${intBetween(rng, 1, 148)}`;
   const postal = meta.postalFormat(intBetween(rng, 10, 9999));
-  const phone = `${meta.phonePrefix} ${String(intBetween(rng, 1000, 9999))}`;
+  const phone = testPhoneNumber(rng, cfg.country);
 
   if (cfg.category === "personal") {
     const age = intBetween(rng, Math.max(0, cfg.ageMin), Math.min(110, cfg.ageMax));

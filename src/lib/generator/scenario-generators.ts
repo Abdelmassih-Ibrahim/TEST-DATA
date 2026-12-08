@@ -116,14 +116,21 @@ export function buildScenarioRow(
 
     case "iot": {
       const sensor = pick(rng, SCENARIO_POOLS.iot.sensors);
+      const quality = pick(rng, SCENARIO_POOLS.iot.qualities);
+      const readingValue =
+        quality === "out_of_range"
+          ? rng() < 0.5
+            ? sensor.min - Math.max(1, sensor.max - sensor.min) * rng()
+            : sensor.max + Math.max(1, sensor.max - sensor.min) * rng()
+          : rng() * (sensor.max - sensor.min) + sensor.min;
       return {
         reading_id: `SYN-READ-${String(index + 1).padStart(8, "0")}`,
         device_id: `SYN-DEV-${String(intBetween(rng, 1, Math.max(1, cfg.count))).padStart(5, "0")}`,
         site_id: `SYN-SITE-${String(intBetween(rng, 1, 40)).padStart(3, "0")}`,
         sensor_type: sensor.type,
-        reading_value: Number((rng() * (sensor.max - sensor.min) + sensor.min).toFixed(2)),
+        reading_value: Number(readingValue.toFixed(2)),
         unit: sensor.unit,
-        quality: pick(rng, SCENARIO_POOLS.iot.qualities),
+        quality,
         battery_percent: intBetween(rng, 5, 100),
         timestamp: `${date()}T${String(intBetween(rng, 0, 23)).padStart(2, "0")}:${String(intBetween(rng, 0, 59)).padStart(2, "0")}:00Z`,
       };
@@ -145,6 +152,8 @@ export function buildScenarioRow(
     case "insurance": {
       const requested = intBetween(rng, Math.max(1, cfg.numMin), Math.max(1, cfg.numMax));
       const status = pick(rng, SCENARIO_POOLS.insurance.statuses);
+      const incidentDate = date();
+      const reportEnd = incidentDate > cfg.dateEnd ? incidentDate : cfg.dateEnd;
       const approved = ["approved", "partially_approved", "paid"].includes(status)
         ? status === "partially_approved"
           ? intBetween(rng, 1, requested)
@@ -155,8 +164,8 @@ export function buildScenarioRow(
         policy_id: `SYN-POL-${String(intBetween(rng, 1, Math.max(1, cfg.count))).padStart(6, "0")}`,
         claim_type: pick(rng, SCENARIO_POOLS.insurance.types),
         claim_status: status,
-        incident_date: date(),
-        reported_date: date(),
+        incident_date: incidentDate,
+        reported_date: dateBetween(rng, incidentDate, reportEnd),
         requested_amount: requested,
         approved_amount: approved,
         risk_category: pick(rng, SCENARIO_POOLS.insurance.risks),
