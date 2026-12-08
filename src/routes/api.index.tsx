@@ -163,6 +163,12 @@ function ApiPage() {
         </CardHeader>
         <CardContent>
           <pre className="overflow-x-auto rounded-md bg-surface-subtle p-3 font-mono text-xs">{curlSnippet}</pre>
+          <p className="mt-3 text-xs text-muted-foreground">
+            {t(
+              "format stöder json, csv, xml och sql. JSON ger API-metadata; XML och SQL returnerar huvudtabellen.",
+              "format supports json, csv, xml, and sql. JSON includes API metadata; XML and SQL return the primary table.",
+            )}
+          </p>
         </CardContent>
       </Card>
     </div>

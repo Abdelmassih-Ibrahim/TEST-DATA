@@ -20,9 +20,9 @@ export const Route = createFileRoute("/generate")({
   head: () => ({
     meta: [
       { title: "Generate Data — DataForge" },
-      { name: "description", content: "Configure and generate synthetic test datasets across 6 categories and export to CSV, JSON, XML, SQL, or XLSX." },
+      { name: "description", content: "Configure and generate synthetic test datasets across 14 categories and export to CSV, JSON, XML, SQL, or XLSX." },
       { property: "og:title", content: "Generate Data — DataForge" },
-      { property: "og:description", content: "Configure and generate synthetic test datasets across 6 categories and export to CSV, JSON, XML, SQL, or XLSX." },
+      { property: "og:description", content: "Configure and generate synthetic test datasets across 14 categories and export to CSV, JSON, XML, SQL, or XLSX." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
