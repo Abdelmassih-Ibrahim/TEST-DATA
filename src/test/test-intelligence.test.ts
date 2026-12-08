@@ -16,6 +16,16 @@ import { simulateApiResponse } from "@/lib/test-intelligence/workflows";
 import { compareSnapshots, createEnvironmentPackArchive, type DatasetSnapshot } from "@/lib/test-intelligence/artifacts";
 import { createDefaultConfig } from "@/lib/generator/defaults";
 import { generateDataset } from "@/lib/generator/engine";
+import {
+  generatePairwiseCases,
+  generateRuleTestCases,
+  generateWorkflowCase,
+  parseContractDocument,
+  runContractTests,
+  serializeJUnit,
+  serializeTestExport,
+  validateContractValue,
+} from "@/lib/test-intelligence/advanced";
 
 describe("test intelligence core", () => {
   it("generates field-aware edge cases with explicit expectations", () => {
@@ -224,5 +234,162 @@ describe("test intelligence core", () => {
     await expect(simulateApiResponse({ ...input, endpoint: "/api", requestHeaders: "Invalid header" })).rejects.toThrow("Header line 1");
     const invalidRequest = await simulateApiResponse({ ...input, endpoint: "/api", requestBody: "{invalid" });
     expect(invalidRequest.requestJsonValid).toBe(false);
+  });
+
+  it("imports JSON Schema rules and generates passing and failing contract cases", () => {
+    const schema = JSON.stringify({
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      title: "Checkout",
+      type: "object",
+      required: ["quantity"],
+      properties: {
+        quantity: { type: "integer", minimum: 1, maximum: 5 },
+        email: { type: "string", format: "email", maxLength: 254 },
+      },
+    });
+    const contract = parseContractDocument(schema);
+    const cases = generateRuleTestCases(contract.rules);
+    const run = runContractTests(contract.title, contract.rules, cases, 100, 0);
+
+    expect(contract.kind).toBe("json-schema");
+    expect(contract.rules.map((rule) => rule.fieldName)).toContain("JSON Schema :: quantity");
+    expect(cases.some((testCase) => testCase.category === "Below minimum")).toBe(true);
+    expect(run.gatePassed).toBe(true);
+    expect(run.failed).toBe(0);
+    expect(run.coveredFields).toBe(2);
+  });
+
+  it("imports OpenAPI request schemas and keeps operation paths on generated cases", () => {
+    const openApi = JSON.stringify({
+      openapi: "3.0.3",
+      info: { title: "Checkout API" },
+      paths: {
+        "/orders": {
+          post: {
+            operationId: "createOrder",
+            requestBody: {
+              required: true,
+              content: {
+                "application/json": {
+                  schema: {
+                    type: "object",
+                    required: ["quantity"],
+                    properties: { quantity: { type: "integer", minimum: 1 } },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+    const contract = parseContractDocument(openApi);
+    const cases = generateRuleTestCases(contract.rules);
+    const collection = JSON.parse(serializeTestExport("postman", cases)) as {
+      item: Array<{ request: { method: string; url: { raw: string }; body: { raw: string } } }>;
+    };
+
+    expect(contract.operations[0]).toEqual({ operation: "createOrder", method: "post", path: "/orders" });
+    expect(cases[0]?.http).toEqual({ method: "post", path: "/orders" });
+    expect(collection.item[0]?.request.method).toBe("POST");
+    expect(collection.item[0]?.request.url.raw).toContain("/orders");
+    expect(JSON.parse(collection.item[0]!.request.body.raw)).toEqual({ quantity: 3 });
+  });
+
+  it("resolves local OpenAPI references and refuses external references", () => {
+    const referenced = {
+      openapi: "3.0.3",
+      info: { title: "Ref API" },
+      paths: {
+        "/items": {
+          post: {
+            operationId: "createItem",
+            requestBody: { "$ref": "#/components/requestBodies/Item" },
+          },
+        },
+      },
+      components: {
+        requestBodies: {
+          Item: {
+            content: {
+              "application/json": {
+                schema: { "$ref": "#/components/schemas/Item" },
+              },
+            },
+          },
+        },
+        schemas: {
+          Item: {
+            type: "object",
+            required: ["name"],
+            properties: { name: { type: "string", minLength: 2 } },
+          },
+        },
+      },
+    };
+    expect(parseContractDocument(JSON.stringify(referenced)).rules[0]?.fieldName).toBe("createItem :: name");
+    expect(() => parseContractDocument(JSON.stringify({
+      openapi: "3.0.3",
+      paths: { "/items": { post: { requestBody: { "$ref": "https://example.test/schema.json" } } } },
+    }))).toThrow("external references are not fetched");
+  });
+
+  it("creates pairwise rows that cover every pair and produces workflow cases", () => {
+    const cases = generatePairwiseCases({ browser: ["chromium", "firefox"], role: ["viewer", "editor"], locale: ["sv", "en"] });
+    const rows = cases.map((testCase) => JSON.parse(String(testCase.value)) as Record<string, string>);
+    for (const left of ["browser", "role", "locale"]) {
+      for (const right of ["browser", "role", "locale"]) {
+        if (left >= right) continue;
+        const leftValues = left === "browser" ? ["chromium", "firefox"] : left === "role" ? ["viewer", "editor"] : ["sv", "en"];
+        const rightValues = right === "browser" ? ["chromium", "firefox"] : right === "role" ? ["viewer", "editor"] : ["sv", "en"];
+        for (const leftValue of leftValues) {
+          for (const rightValue of rightValues) {
+            expect(rows.some((row) => row[left] === leftValue && row[right] === rightValue)).toBe(true);
+          }
+        }
+      }
+    }
+
+    const workflow = generateWorkflowCase("Checkout", ["Create customer", "Place order"], "Order is created");
+    expect(workflow.category).toBe("Workflow sequence");
+    expect(serializeTestExport("gherkin", [workflow])).toContain("Scenario: workflow - Workflow sequence");
+  });
+
+  it("exports runnable suites, CI workflow, and JUnit results with quality-gate failures", () => {
+    const cases = generateRuleTestCases(parseContractDocument(JSON.stringify({
+      type: "object",
+      required: ["quantity"],
+      properties: { quantity: { type: "integer", minimum: 1, maximum: 5 } },
+    })).rules);
+    const playwright = serializeTestExport("playwright", cases, "/api/orders");
+    const cypress = serializeTestExport("cypress", cases, "/api/orders");
+    const postman = JSON.parse(serializeTestExport("postman", cases, "/api/orders")) as { item: unknown[] };
+    const action = serializeTestExport("github-actions", cases);
+    const invalid = cases.find((testCase) => testCase.category === "Below minimum")!;
+    const invalidRun = runContractTests(
+      "Quantity API",
+      parseContractDocument(JSON.stringify({ type: "object", properties: { quantity: { type: "integer", minimum: 1 } } })).rules,
+      [{ ...invalid, expectedValidation: "accept" }],
+      100,
+      0,
+    );
+
+    expect(playwright).toContain("request.fetch");
+    expect(playwright).toContain("/api/orders");
+    expect(cypress).toContain("cy.request");
+    expect(postman.item.length).toBeGreaterThan(0);
+    expect(action).toContain("upload-artifact@v4");
+    expect(invalidRun.gatePassed).toBe(false);
+    expect(serializeJUnit(invalidRun)).toContain("<failure");
+    expect(serializeTestExport("junit", cases, "/api/orders", invalidRun)).toContain("testsuite");
+  });
+
+  it("skips imported regex rules rather than executing untrusted patterns", () => {
+    const [rule] = parseContractDocument(JSON.stringify({
+      type: "object",
+      properties: { code: { type: "string", pattern: "^(a+)+$" } },
+    })).rules;
+    expect(validateContractValue(rule!, "aaaa")).toBeNull();
+    expect(runContractTests("pattern", [rule!], generateRuleTestCases([rule!]), 0, 0).skipped).toBeGreaterThan(0);
   });
 });
