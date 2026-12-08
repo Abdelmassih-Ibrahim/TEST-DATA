@@ -765,7 +765,7 @@ export function serializeJUnit(run: ContractTestRun): string {
   });
   const gate = run.gatePassed
     ? `<testcase classname="dataforge.quality-gate" name="coverage and failure thresholds"/>`
-    : `<testcase classname="dataforge.quality-gate" name="coverage and failure thresholds"><failure message="Quality gate failed">Field coverage ${run.fieldCoverage}% (minimum ${run.minimumCoverage}%), failures ${run.failed} (maximum ${run.maximumFailures}).</failure></testcase>`;
+    : `<testcase classname="dataforge.quality-gate" name="coverage and failure thresholds"><failure message="Quality gate failed">${run.passed + run.failed === 0 ? "No executable contract tests were run. " : ""}Field coverage ${run.fieldCoverage}% (minimum ${run.minimumCoverage}%), failures ${run.failed} (maximum ${run.maximumFailures}).</failure></testcase>`;
   const failures = run.failed + (run.gatePassed ? 0 : 1);
   return `<?xml version="1.0" encoding="UTF-8"?>\n<testsuite name="DataForge contract checks" tests="${cases.length + 1}" failures="${failures}" skipped="${run.skipped}">\n${[...cases, gate].map((item) => `  ${item}`).join("\n")}\n</testsuite>\n`;
 }

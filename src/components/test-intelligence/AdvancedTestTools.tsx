@@ -197,7 +197,9 @@ export default function AdvancedTestTools({ language, testCases, onTestCasesChan
       toast[run.gatePassed ? "success" : "error"](
         run.gatePassed
           ? t(`Körningen godkänd: ${run.passed} godkända, ${run.failed} fel.`, `Run passed: ${run.passed} passed, ${run.failed} failed.`)
-          : t(`Kvalitetsgrinden underkänd: ${run.failed} fel, ${run.fieldCoverage}% fälttäckning.`, `Quality gate failed: ${run.failed} failures, ${run.fieldCoverage}% field coverage.`),
+          : run.passed + run.failed === 0
+            ? t("Kvalitetsgrinden underkänd: inga körbara tester; granska markerade fall.", "Quality gate failed: no executable tests; review the skipped cases.")
+            : t(`Kvalitetsgrinden underkänd: ${run.failed} fel, ${run.fieldCoverage}% fälttäckning.`, `Quality gate failed: ${run.failed} failures, ${run.fieldCoverage}% field coverage.`),
       );
     } catch (error) {
       toast.error(error instanceof Error ? error.message : t("Kontraktstesterna kunde inte köras.", "Contract tests could not run."));
