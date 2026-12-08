@@ -306,6 +306,12 @@ function makeAdvancedCase(
 
 export function generateRuleTestCases(rules: ContractFieldRule[]): TestCase[] {
   const cases: TestCase[] = [];
+  const baselinePayloads = new Map<string, Record<string, TestValue>>();
+  for (const rule of rules) {
+    const payload = baselinePayloads.get(rule.operation) ?? {};
+    payload[rule.propertyPath] = sampleValue(rule);
+    baselinePayloads.set(rule.operation, payload);
+  }
   const append = (
     rule: ContractFieldRule,
     value: TestValue,
@@ -315,7 +321,11 @@ export function generateRuleTestCases(rules: ContractFieldRule[]): TestCase[] {
     severity: TestSeverity,
     omitted = false,
   ) => {
-    cases.push(makeAdvancedCase(`TI-RULE-${String(cases.length + 1).padStart(5, "0")}`, rule, value, category, description, expected, severity, omitted));
+    const testCase = makeAdvancedCase(`TI-RULE-${String(cases.length + 1).padStart(5, "0")}`, rule, value, category, description, expected, severity, omitted);
+    const payload = { ...(baselinePayloads.get(rule.operation) ?? {}) };
+    if (omitted) delete payload[rule.propertyPath];
+    else payload[rule.propertyPath] = value;
+    cases.push({ ...testCase, payload });
   };
 
   for (const rule of rules) {
@@ -710,9 +720,9 @@ function postmanCollection(cases: TestCase[], endpoint: string): string {
         method: testCase.http?.method.toUpperCase() ?? "POST",
         header: [{ key: "Content-Type", value: "application/json" }],
         url: {
-          raw: `{{baseUrl}}${testCase.http?.path ?? endpoint}`,
+          raw: `{{baseUrl}}${testCase.http?.path?.replace(/\{[^}]+\}/g, "synthetic-id") ?? endpoint}`,
           host: ["{{baseUrl}}"],
-          path: (testCase.http?.path ?? endpoint).split("/").filter(Boolean),
+          path: (testCase.http?.path?.replace(/\{[^}]+\}/g, "synthetic-id") ?? endpoint).split("/").filter(Boolean),
         },
         body: { mode: "raw", raw: JSON.stringify(payloadForCase(testCase), null, 2), options: { raw: { language: "json" } } },
       },
