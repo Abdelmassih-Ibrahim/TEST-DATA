@@ -1,377 +1,252 @@
-# DataForge – Generator för syntetisk testdata
+# DataForge
 
-**Skapa realistisk testdata. Testa säkert. Skydda verklig information.**
+**Syntetisk testdata för utveckling, QA och API-testning.**
 
-DataForge är en modern plattform för generering av syntetisk testdata. Plattformen gör det möjligt att skapa realistiska, anpassningsbara och helt fiktiva dataset för systemutveckling, kvalitetssäkring, testning, demonstrationer och utbildningsmiljöer.
+DataForge är en webbaserad applikation som genererar realistiska, men fiktiva,
+dataset. Den är byggd för utvecklare och testare som behöver testdata utan att
+lägga verkliga person- eller kunduppgifter i utvecklings- och testmiljöer.
 
-Målet är att förenkla arbetet med testdata och minska behovet av att använda verklig person- eller kundinformation i utvecklings- och testmiljöer.
+Projektet kombinerar en konfigurerbar datagenerator med exportverktyg,
+förkonfigurerade mallar och en lokal **Test Intelligence**-yta för edge cases,
+kontraktsvalidering och QA-artefakter.
 
----
+## Innehåll
 
-## Innehållsförteckning
-
-- [Om projektet](#om-projektet)
-- [Syfte och mål](#syfte-och-mål)
-- [Funktioner](#funktioner)
-- [Datageneratorer](#datageneratorer)
-- [Avancerade inställningar](#avancerade-inställningar)
+- [Vad projektet kan göra](#vad-projektet-kan-göra)
+- [Kom igång](#kom-igång)
+- [Miljövariabler](#miljövariabler)
+- [Användning](#användning)
+- [API](#api)
+- [Test Intelligence](#test-intelligence)
+- [Projektstruktur](#projektstruktur)
 - [Teknikstack](#teknikstack)
-- [Applikationens struktur](#applikationens-struktur)
-- [Integritet och säkerhet](#integritet-och-säkerhet)
-- [Utvecklingsmöjligheter](#utvecklingsmöjligheter)
-- [Installation](#installation)
-- [Licens](#licens)
-
----
-
-## Om projektet
-
-DataForge är en plattform som utvecklats för att möta ett vanligt behov inom modern systemutveckling: tillgången till realistisk testdata utan att behöva exponera verklig information.
-
-Vid utveckling och testning av exempelvis affärssystem, e-handelsplattformar och kundhanteringssystem behövs ofta stora mängder data för att kunna testa funktionalitet, prestanda och olika användarscenarier.
-
-Att använda verkliga personuppgifter i sådana miljöer kan innebära onödiga integritets- och säkerhetsrisker.
-
-DataForge erbjuder ett alternativ genom att generera syntetisk data från grunden. Användaren kan själv välja datatyp, anpassa innehållet och exportera resultatet i format som passar olika tekniska behov.
-
-## Syfte och mål
-
-Projektets huvudsakliga mål är att utveckla en användarvänlig och flexibel plattform för syntetisk testdatagenerering.
-
-Plattformen har följande mål:
-
-- Förenkla skapandet av testdata för utvecklare och testare.
-- Minska behovet av verkliga personuppgifter i testmiljöer.
-- Erbjuda flera typer av datageneratorer.
-- Möjliggöra anpassning av dataset efter specifika behov.
-- Stödja flera vanliga exportformat.
-- Skapa en tydlig och effektiv användarupplevelse.
-- Bygga en skalbar grund för framtida funktionalitet.
-
-## Funktioner
-
-### Dashboard
-
-En central översikt där användaren får tillgång till plattformens viktigaste funktioner och statistik.
-
-Här visas bland annat:
-
-- Antal genererade dataset.
-- Totalt antal genererade poster.
-- Senast skapade dataset.
-- Sparade konfigurationer.
-- Senaste aktivitet.
-- Snabbåtkomst till datageneratorerna.
-
-### Datagenerering
-
-Användaren kan välja mellan olika kategorier och konfigurera vilken typ av syntetisk data som ska skapas.
-
-### Förhandsgranskning
-
-Innan export kan användaren granska det genererade resultatet i en strukturerad datatabell.
-
-Funktionaliteten omfattar bland annat:
-
-- Sökning bland poster.
-- Sortering av kolumner.
-- Sidindelning.
-- Visning av datatyper.
-- Kontroll av genererade värden.
-- Möjlighet att generera om datasetet.
-
-### Export
-
-Genererade dataset kan exporteras i flera format:
-
-- CSV
-- JSON
-- XML
-- SQL
-- XLSX
-
-Det finns även stöd för att kopiera data och välja vilka kolumner som ska ingå i exporten.
-
-### Mallar
-
-Fördefinierade mallar gör det möjligt att snabbt skapa testdata för vanliga användningsområden.
-
-Exempel:
-
-- Svensk kunddatabas.
-- E-handel och orderhantering.
-- Banktransaktioner.
-- Personal- och HR-system.
-- CRM-system.
-- Försäkringsärenden.
-- SaaS-prenumerationer.
-- Lager och logistik.
-- Supportköer och SLA.
-- API-händelser och fel.
-- Säkerhets- och auditloggar.
-- IoT-telemetri.
-- Namnmaskerade testidentiteter.
-
-### Sparade konfigurationer
-
-Användaren kan spara sina inställningar och återanvända dem vid framtida genereringar.
-
-Det ska även vara möjligt att:
-
-- Byta namn på konfigurationer.
-- Duplicera inställningar.
-- Ta bort sparade konfigurationer.
-- Visa tidigare genereringar.
-
----
-
-## Datageneratorer
-
-DataForge är uppbyggt kring flera olika datakategorier.
-
-| Generator | Beskrivning |
-|---|---|
-| Persondata | Fiktiva personer, kontaktuppgifter och demografisk information |
-| Företagsdata | Företagsnamn, branscher och organisationsinformation |
-| Finansiell data | Transaktioner, fakturor och ekonomiska uppgifter |
-| E-handelsdata | Kunder, produkter, beställningar och leveranser |
-| HR-data | Anställda, avdelningar, löner och organisationsstrukturer |
-| Teknisk data | JSON, XML, CSV, SQL och API-payloads |
-| SaaS & fakturering | Prenumerationer, planer, fakturering och betalstatus |
-| Lager & logistik | Sändningar, transportörer, spårning och leveransstatus |
-| Kundsupport | Ärenden, prioritet, svarstider, team och SLA |
-| API & händelser | Trace-ID, statuskoder, payloads och svarstider |
-| Säkerhet & audit | Inloggningshändelser, MFA, behörigheter och auditloggar |
-| IoT & telemetri | Sensorvärden, enheter, kvalitetsstatus och tidsserier |
-| Vårdadministration | Boknings- och mottagningsdata utan patientuppgifter |
-| Försäkringsärenden | Syntetiska skadeärenden, belopp och riskstatus |
-
-### Persondata
-
-Genererar fiktiva personer med anpassningsbara egenskaper såsom:
-
-- Förnamn och efternamn.
-- Ålder och födelsedatum.
-- Land och nationalitet.
-- Stad och postnummer.
-- Fiktiv gatuadress.
-- E-postadress och telefonnummer.
-- Yrke och civilstånd.
-
-### Företagsdata
-
-Genererar artificiell företagsinformation med exempelvis:
-
-- Företagsnamn.
-- Bransch.
-- Företagsstorlek.
-- Antal anställda.
-- Omsättning.
-- Land och stad.
-- Syntetiska organisationsidentifierare.
-- Kontaktperson.
-- Exempelbaserad webbadress.
-
-### Finansiell data
-
-Genererar artificiella ekonomiska uppgifter:
-
-- Transaktioner.
-- Fakturanummer.
-- Belopp och valutor.
-- Betalningsstatus.
-- Kundsaldon.
-- Syntetiska riskkategorier.
-
-### E-handelsdata
-
-Skapar sammanhängande testdata för e-handelsplattformar:
-
-- Kunder.
-- Produkter.
-- Produktkategorier.
-- Beställningar.
-- Orderhistorik.
-- Leveransinformation.
-- Returer.
-- Betalningsmetoder.
-- Varukorgar.
-
-### HR-data
-
-Genererar testdata för personal- och personalsystem:
-
-- Anställda.
-- Avdelningar.
-- Befattningar.
-- Löner.
-- Anställningsdatum.
-- Chefer.
-- Organisationshierarkier.
-- Anställningsstatus.
-
-### Teknisk data
-
-Ger möjlighet att skapa strukturerad testdata för tekniska system:
-
-- JSON-objekt.
-- XML-strukturer.
-- CSV-filer.
-- SQL INSERT-satser.
-- API-förfrågningar.
-- API-svar.
-- Databasposter.
-- Mockdata.
-
-### QA-scenarier
-
-Utöver de generella datatyperna finns specialiserade generatorer för SaaS-fakturering,
-supportflöden, logistik, API-observabilitet, säkerhetsaudit, IoT, vårdadministration
-och försäkringsärenden. Identifierare märks med `SYN-`, och säkerhetsloggar använder
-dokumentationsreserverade IP-intervall.
-
-För testidentiteter kan användaren välja frukt som förnamn och blomma som efternamn
-i stället för personnamnslistorna. Exempel: `Äpple Tulpan`.
-
----
-
-## Avancerade inställningar
-
-För att ge användaren större kontroll över resultatet finns möjlighet att anpassa genereringen genom flera inställningar.
-
-Exempel på konfigurerbara parametrar:
-
-- Antal poster.
-- Land.
-- Språk.
-- Åldersintervall.
-- Könsfördelning.
-- Datakomplexitet.
-- Obligatoriska och valfria fält.
-- Andel tomma värden.
-- Andel dubbletter.
-- Egna fältnamn.
-- Namnstil för syntetiska testidentiteter.
-- Anpassade värden.
-- Datumintervall.
-- Numeriska intervall.
-- Relationer mellan olika dataset.
-
-En viktig funktion är möjligheten att skapa sammanhängande dataset.
-
-Exempelvis kan användaren generera 100 kunder, 250 beställningar och 400 transaktioner där varje beställning är kopplad till en befintlig genererad kund.
-
----
-
-## Teknikstack
-
-DataForge bygger på moderna tekniker för webbutveckling.
-
-| Teknik | Användningsområde |
-|---|---|
-| React | Uppbyggnad av användargränssnittet |
-| TypeScript | Typsäker och strukturerad utveckling |
-| Tailwind CSS | Design och responsiv styling |
-| shadcn/ui | Återanvändbara gränssnittskomponenter |
-| Supabase | Autentisering och datalagring |
-| Git | Versionshantering |
-
-Applikationen är strukturerad med fokus på återanvändbara komponenter och en tydlig separation mellan gränssnitt, datagenerering och datalagring.
-
-## Applikationens struktur
-
-Plattformen är uppdelad i följande huvudsektioner:
-
-| Sektion | Funktion |
-|---|---|
-| Dashboard | Översikt och statistik |
-| Generate Data | Skapa och konfigurera testdata |
-| Templates | Fördefinierade datamallar |
-| My Datasets | Hantera genererade dataset |
-| API & Integrations | API-dokumentation och integrationer |
-| Documentation | Dokumentation och användarinformation |
-| Settings | Användarinställningar |
-
-## Integritet och säkerhet
-
-Integritet är en central del av DataForges grundidé.
-
-Plattformen är utformad för att generera syntetisk information från grunden och ska inte vara beroende av verkliga kundregister eller personuppgifter.
-
-Viktiga principer:
-
-- All genererad persondata ska vara fiktiv.
-- Verkliga kunddatabaser ska inte behöva laddas upp.
-- E-postadresser ska använda reserverade testdomäner.
-- Telefonnummer ska använda lämpliga testvärden.
-- Giltiga personnummer och andra känsliga identifierare ska inte genereras.
-- Finansiell information ska vara helt artificiell.
-- Genererade dataset ska tydligt märkas som syntetiska.
-
-**Observera:** Syntetisk data innebär inte automatiskt att all behandling är GDPR-kompatibel. Det beror även på hur informationen genereras, lagras och används.
-
-## Utvecklingsmöjligheter
-
-DataForge har en grund som kan vidareutvecklas med fler funktioner och integrationsmöjligheter.
-
-Möjliga framtida förbättringar:
-
-- Fler datageneratorer.
-- Mer avancerade relationer mellan dataset.
-- Utökade exportformat.
-- API-nyckelhantering.
-- Automatiserad testdatagenerering.
-- Integration med CI/CD-processer.
-- Förbättrad användar- och behörighetshantering.
-- Utökad dokumentation.
-- Stöd för större dataset och mer avancerade konfigurationer.
-
----
-
-## Installation
-
-För att köra projektet lokalt behöver du ha Node.js och npm installerat.
-
-**1. Klona projektet**
+- [Kommandon](#kommandon)
+- [Integritet och begränsningar](#integritet-och-begränsningar)
+- [Roadmap](#roadmap)
+
+## Vad projektet kan göra
+
+### Generera dataset
+
+I **Generate Data** kan du välja mellan 14 generatorprofiler:
+
+- Persondata
+- Företag
+- Finans
+- E-handel
+- HR
+- Teknisk data
+- SaaS och fakturering
+- Lager och logistik
+- Kundsupport
+- API-händelser
+- Säkerhet och audit
+- IoT och telemetri
+- Vårdadministration
+- Försäkringsärenden
+
+Varje generering kan anpassas med antal poster, land, språk, ålders- och
+datumintervall, numeriska gränser, fält, nullvärden, dubbletter,
+komplexitetsnivå och tabellnamn.
+
+### Reproducerbar och relationsbaserad data
+
+- **Deterministisk seed** gör att samma konfiguration kan återskapas.
+- **Relationsläge** kan skapa sammanhängande data, till exempel kunder, order
+  och transaktioner.
+- **Valideringssammanfattning** visar radantal, nullvärden, dubbletter och
+  syntetiska säkerhetskontroller.
+
+### Förhandsgranska och exportera
+
+Genererade tabeller kan granskas, sökas och sorteras innan export.
+
+| Format | Användning |
+| --- | --- |
+| CSV | Tabellbaserad import och analys |
+| JSON | Rå datasetstruktur |
+| API JSON | Dataset med metadata för API-användning |
+| XML | Strukturerade XML-integrationer |
+| SQL | `INSERT INTO`-satser med valfritt tabellnamn |
+| XLSX | Excel-arbetsbok med stöd för flera tabeller |
+
+### Mallar och dataset
+
+Förkonfigurerade mallar gör det snabbt att starta en generering. Dataset och
+konfigurationer kan sparas lokalt, öppnas igen i generatorn, dupliceras och
+tas bort från **My Datasets**.
+
+### Test Intelligence
+
+Test Intelligence är projektets QA-fokuserade del och innehåller bland annat:
+
+- edge-case-scenarier och gränsvärden för text, tal och datum,
+- kvalitets-, relations- och fälttäckningskontroller,
+- import av OpenAPI 3.x `requestBody`-scheman och JSON Schema,
+- positiva och negativa kontraktsfall,
+- pairwise-kombinationer och flerstegsflöden,
+- lokala API-fixtures och simulatorer utan externa nätverksanrop,
+- buggrapporter, reproducerbara seed-baserade dataset och QA-paket,
+- export för Playwright, Cypress, Postman/Newman, Gherkin, JUnit och GitHub Actions.
+
+## Kom igång
+
+### Förutsättningar
+
+- Node.js 20 eller senare rekommenderas.
+- npm eller Bun.
+- Supabase-anslutning krävs för autentisering, molndata och API-nycklar.
+
+### Installera och starta
 
 ```bash
 git clone <repository-url>
-```
-
-**2. Gå till projektmappen**
-
-```bash
-cd dataforge
-```
-
-**3. Installera beroenden**
-
-```bash
+cd TEST-DATA
 npm install
-```
-
-**4. Starta utvecklingsservern**
-
-```bash
 npm run dev
 ```
 
-Applikationen blir därefter tillgänglig via den lokala adress som visas i terminalen.
+Öppna sedan adressen som Vite visar i terminalen, normalt
+`http://localhost:5173`.
 
-Eventuella miljövariabler för Supabase behöver konfigureras separat.
+Med Bun kan du i stället använda:
 
----
+```bash
+bun install
+bun run dev
+```
+
+### Produktionsbuild
+
+```bash
+npm run build
+npm run preview
+```
+
+## Miljövariabler
+
+Skapa en `.env`-fil lokalt. Lägg aldrig riktiga hemligheter i Git.
+
+```env
+SUPABASE_URL=https://<project>.supabase.co
+SUPABASE_PUBLISHABLE_KEY=<publishable-key>
+VITE_SUPABASE_URL=https://<project>.supabase.co
+VITE_SUPABASE_PUBLISHABLE_KEY=<publishable-key>
+```
+
+`VITE_*` används av klienten. Serverfunktioner använder motsvarande variabler
+utan `VITE_`. I Lovable Cloud hanteras anslutning och hemligheter av
+plattformen; ändra inte migrations- eller genererade filer manuellt.
+
+För lokal kontrakts- och API-testning kan även följande variabel användas:
+
+```env
+TEST_BASE_URL=http://127.0.0.1:3000
+```
+
+## Användning
+
+1. Öppna **Generate Data**.
+2. Välj en generatorprofil eller en mall.
+3. Anpassa fält, mängd, seed och relationsinställningar.
+4. Generera datasetet och kontrollera valideringssammanfattningen.
+5. Förhandsgranska tabellen och exportera i önskat format.
+6. Spara konfigurationen om den ska återanvändas.
+
+För API- och kontraktstester går du vidare till **Test Intelligence**, importerar
+ett JSON-baserat OpenAPI- eller JSON Schema-dokument och väljer vilka testfall
+eller exportformat som ska skapas.
+
+## API
+
+Den publika genereringsendpointen finns på:
+
+```text
+POST /api/public/generate
+```
+
+Endpointen kräver en giltig API-nyckel i `x-api-key` eller som Bearer-token.
+API-nycklar skapas och återkallas från **API & Integrations**.
+
+Exempel:
+
+```bash
+curl -X POST "http://localhost:5173/api/public/generate" \
+  -H "Content-Type: application/json" \
+  -H "x-api-key: df_live_<din-nyckel>" \
+  -d '{
+    "category": "personal",
+    "count": 25,
+    "country": "SE",
+    "language": "sv",
+    "format": "json",
+    "seed": 42
+  }'
+```
+
+Stödda parametrar är `category`, `count`, `country`, `language`,
+`format`, `seed` och `relational`. `count` är begränsat till 1–1 000
+poster per anrop. API-format är `json`, `csv`, `xml` och `sql`.
+
+## Projektstruktur
+
+```text
+src/
+├── components/              Återanvändbara React-komponenter och UI
+├── integrations/supabase/   Klienter, autentisering och serverintegration
+├── lib/generator/            Generatorer, konfigurationer och exportörer
+├── lib/test-intelligence/   QA-flöden, kontrakt och testartefakter
+├── routes/                   TanStack Start-rutter och API-endpoints
+└── test/                     Vitest- och Testing Library-tester
+drizzle/                     Databasschema och migrationsfiler
+public/                      Statiska tillgångar
+```
+
+## Teknikstack
+
+- React 19 och TypeScript
+- TanStack Start, TanStack Router och Vite
+- Tailwind CSS och Radix UI/shadcn-inspirerade komponenter
+- Supabase för autentisering och molndata
+- Drizzle ORM för databaskonfiguration
+- Vitest och Testing Library för tester
+- `xlsx` för Excel-export
+
+## Kommandon
+
+| Kommando | Beskrivning |
+| --- | --- |
+| `npm run dev` | Startar utvecklingsservern |
+| `npm run build` | Bygger applikationen för produktion |
+| `npm run preview` | Förhandsvisar produktionsbuilden |
+| `npm run test` | Kör tester en gång |
+| `npm run test:watch` | Kör tester i watch-läge |
+| `npm run lint` | Kör ESLint |
+| `npm run format` | Formaterar projektet med Prettier |
+
+## Integritet och begränsningar
+
+DataForge är avsiktligt byggt för syntetisk testdata. Generatorn använder
+reserverade testvärden där det är relevant och ska inte användas för att
+reproducera verkliga personer eller kundregister.
+
+Tänk på att:
+
+- syntetisk data inte automatiskt är anonym eller GDPR-kompatibel i alla
+  sammanhang,
+- sparade dataset och konfigurationer i nuläget kan ligga lokalt i webbläsaren,
+- Test Intelligence importerar JSON lokalt; YAML och externa OpenAPI `$ref`
+  hämtas inte,
+- exporterade API-tester kräver en egen endpoint och egna secrets,
+- fälttäckning inte är samma sak som kod- eller funktionstäckning.
+
+## Roadmap
+
+Se [roadmap.md](./roadmap.md) för prioriterade förbättringar. Nästa större
+områden är bland annat YAML- och response-schema-stöd, starkare
+referensintegritet, CLI/pipeline-stöd och förbättrade API-kvoter.
 
 ## Licens
 
-Projektets licens och användningsvillkor fastställs separat.
-
----
-
-<p align="center">
-
-**DataForge**
-
-*Smarter test data. Safer development.*
-
-</p>
+Ingen öppen licens är angiven ännu. Fastställ licens och användningsvillkor
+innan projektet distribueras externt.
