@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
   BookOpen,
+  ClipboardCheck,
   Database,
   Dices,
   FileStack,
@@ -25,6 +26,7 @@ import { cn } from "@/lib/utils";
 const NAV_ITEMS = [
   { to: "/", labelSv: "Översikt", labelEn: "Dashboard", icon: LayoutDashboard },
   { to: "/generate", labelSv: "Generera data", labelEn: "Generate Data", icon: Dices },
+  { to: "/test-intelligence", labelSv: "Test Intelligence", labelEn: "Test Intelligence", icon: ClipboardCheck },
   { to: "/templates", labelSv: "Mallar", labelEn: "Templates", icon: FileStack },
   { to: "/datasets", labelSv: "Mina dataset", labelEn: "My Datasets", icon: Database },
   { to: "/api", labelSv: "API & Integrationer", labelEn: "API & Integrations", icon: KeyRound },

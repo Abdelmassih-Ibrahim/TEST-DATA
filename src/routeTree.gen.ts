@@ -15,6 +15,7 @@ import { Route as DocsRouteImport } from './routes/docs'
 import { Route as GenerateRouteImport } from './routes/generate'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as TemplatesRouteImport } from './routes/templates'
+import { Route as TestIntelligenceRouteImport } from './routes/test-intelligence'
 import { Route as ApiIndexRouteImport } from './routes/api.index'
 import { Route as ApiPublicGenerateRouteImport } from './routes/api/public/generate'
 
@@ -48,6 +49,11 @@ const TemplatesRoute = TemplatesRouteImport.update({
   path: '/templates',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TestIntelligenceRoute = TestIntelligenceRouteImport.update({
+  id: '/test-intelligence',
+  path: '/test-intelligence',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiIndexRoute = ApiIndexRouteImport.update({
   id: '/api/',
   path: '/api/',
@@ -66,6 +72,7 @@ export interface FileRoutesByFullPath {
   '/generate': typeof GenerateRoute
   '/settings': typeof SettingsRoute
   '/templates': typeof TemplatesRoute
+  '/test-intelligence': typeof TestIntelligenceRoute
   '/api/': typeof ApiIndexRoute
   '/api/public/generate': typeof ApiPublicGenerateRoute
 }
@@ -76,6 +83,7 @@ export interface FileRoutesByTo {
   '/generate': typeof GenerateRoute
   '/settings': typeof SettingsRoute
   '/templates': typeof TemplatesRoute
+  '/test-intelligence': typeof TestIntelligenceRoute
   '/api': typeof ApiIndexRoute
   '/api/public/generate': typeof ApiPublicGenerateRoute
 }
@@ -87,6 +95,7 @@ export interface FileRoutesById {
   '/generate': typeof GenerateRoute
   '/settings': typeof SettingsRoute
   '/templates': typeof TemplatesRoute
+  '/test-intelligence': typeof TestIntelligenceRoute
   '/api/': typeof ApiIndexRoute
   '/api/public/generate': typeof ApiPublicGenerateRoute
 }
@@ -99,6 +108,7 @@ export interface FileRouteTypes {
     | '/generate'
     | '/settings'
     | '/templates'
+    | '/test-intelligence'
     | '/api/'
     | '/api/public/generate'
   fileRoutesByTo: FileRoutesByTo
@@ -109,6 +119,7 @@ export interface FileRouteTypes {
     | '/generate'
     | '/settings'
     | '/templates'
+    | '/test-intelligence'
     | '/api'
     | '/api/public/generate'
   id:
@@ -119,6 +130,7 @@ export interface FileRouteTypes {
     | '/generate'
     | '/settings'
     | '/templates'
+    | '/test-intelligence'
     | '/api/'
     | '/api/public/generate'
   fileRoutesById: FileRoutesById
@@ -130,6 +142,7 @@ export interface RootRouteChildren {
   GenerateRoute: typeof GenerateRoute
   SettingsRoute: typeof SettingsRoute
   TemplatesRoute: typeof TemplatesRoute
+  TestIntelligenceRoute: typeof TestIntelligenceRoute
   ApiIndexRoute: typeof ApiIndexRoute
   ApiPublicGenerateRoute: typeof ApiPublicGenerateRoute
 }
@@ -178,6 +191,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TemplatesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/test-intelligence': {
+      id: '/test-intelligence'
+      path: '/test-intelligence'
+      fullPath: '/test-intelligence'
+      preLoaderRoute: typeof TestIntelligenceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/': {
       id: '/api/'
       path: '/api'
@@ -202,6 +222,7 @@ const rootRouteChildren: RootRouteChildren = {
   GenerateRoute: GenerateRoute,
   SettingsRoute: SettingsRoute,
   TemplatesRoute: TemplatesRoute,
+  TestIntelligenceRoute: TestIntelligenceRoute,
   ApiIndexRoute: ApiIndexRoute,
   ApiPublicGenerateRoute: ApiPublicGenerateRoute,
 }
