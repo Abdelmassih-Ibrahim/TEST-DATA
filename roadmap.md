@@ -7,12 +7,18 @@
 - [x] Redigerbara scenarier och buggrapporter med seed-baserad datasetreproduktion.
 - [x] Lokala, redigerbara API-svar-fixtures och simulator utan externa nätverksanrop.
 - [x] Återanvändbara recept och ZIP-miljöpaket med dataset, testfall och kontrollrapporter.
+- [x] Import av OpenAPI 3.x requestBody-scheman och JSON Schema med lokala referenser, fälttyper, required, enum, format och grundläggande gränser.
+- [x] Regelbaserad generering och lokal kontraktsvalidering med null-, saknade-, typ- och gränsfall.
+- [x] Pairwise-kombinationer, flerstegsflöden och Gherkin-export.
+- [x] Export av Playwright-, Cypress-, Postman/Newman-, Gherkin-, JUnit- och GitHub Actions-underlag.
+- [x] Lokala körresultat, körhistorik och kvalitetsgrindar för fälttäckning och fel.
+- [x] Fälttäckning är uttryckligen märkt som fälttäckning, inte kod- eller funktionstäckning.
 - [ ] Synkronisering av QA-artefakter mellan användare/enheter kräver en Lovable-hanterad databasschemaändring; nuvarande QA-artefakter sparas lokalt i webbläsaren.
 
 ## P0 – gör data användbar i riktiga testflöden
 
-- [ ] Skapa en OpenAPI 3.1-importör som bygger syntetiska request- och response-payloads från `required`, typer, enum, format och gränsvärden.
-- [ ] Lägg till testprofiler: giltig standarddata, gränsvärden, saknade/null-fält och ogiltiga värden. Visa varför varje rad förväntas vara giltig eller ogiltig.
+- [ ] Utöka kontraktsimporten med YAML, response-scheman och fler JSON Schema-keywords. Nuvarande import är JSON-only, arbetar med OpenAPI requestBody och hämtar inte externa `$ref`.
+- [ ] Lägg till applikationsspecifika assertions och verifiering av svarskroppar. Nuvarande lokala körning validerar testvärden mot importerade regler; exporterade API-tester använder statuskod som grundassertion.
 - [ ] Förbättra relationsgeneratorn med referensintegritet och sammanhängande livscykler, till exempel kund → order → betalning → retur.
 - [ ] Gör seed-resultat reproducerbara och visa seed, konfigurationsversion och generatorversion så att ett misslyckat test kan återskapas efter framtida generatorändringar.
 - [ ] Testa API-nycklar och endpoint under last; inför per-nyckel begränsningar, tydliga svar vid resursgränser och usage/kvotvisning innan bredare CI/CD-användning.
@@ -20,8 +26,8 @@
 
 ## P1 – koppla generatorn till QA-verktygen
 
-- [ ] Lägg till export av Playwright-fixtures eller HAR-liknande nätverksstubbar, så genererade API-svar kan användas direkt i end-to-end-tester.
-- [ ] Erbjud CI-exempel och en enkel CLI för att generera samma dataset från pipeline med sparad konfiguration och seed.
+- [ ] Lägg till Playwright-fixtures eller HAR-liknande nätverksstubbar för mockning av svar; nuvarande Playwright-export kör request-testfall mot användarens endpoint.
+- [ ] Lägg till en CLI för att generera samma dataset från pipeline med sparad konfiguration och seed. GitHub Actions-exempel och JUnit-export finns redan.
 - [ ] Utöka region-, språk- och formatstöd stegvis; låt varje landspaket ha verifierade testvärden och reserverade kontaktuppgifter.
 - [ ] Förbättra förhandsgranskningen med schemafel, gränsvärdesmarkeringar, referenskontroller och sammanfattning av null/dubbletter.
 

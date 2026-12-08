@@ -258,8 +258,8 @@ export default function AdvancedTestTools({ language, testCases, onTestCasesChan
             <CardTitle className="text-base">{t("OpenAPI- och JSON Schema-import", "OpenAPI and JSON Schema import")}</CardTitle>
             <CardDescription>
               {t(
-                "Importera JSON lokalt. OpenAPI 3.x och JSON Schema stöds; externa $ref hämtas aldrig. Kontraktet skickas inte till någon server.",
-                "Import JSON locally. OpenAPI 3.x and JSON Schema are supported; external $ref references are never fetched. The contract is not sent to a server.",
+                "Importera JSON lokalt. OpenAPI 3.x requestBody-scheman och JSON Schema stöds; YAML och externa $ref hämtas inte. Kontraktet skickas aldrig till en server.",
+                "Import JSON locally. OpenAPI 3.x requestBody schemas and JSON Schema are supported; YAML and external $ref references are not fetched. The contract is never sent to a server.",
               )}
             </CardDescription>
           </CardHeader>

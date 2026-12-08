@@ -225,6 +225,9 @@ export function parseContractDocument(source: string): ParsedContract {
   if (openApi) {
     const paths = asRecord(parsed["paths"]);
     for (const [path, pathItemValue] of Object.entries(paths)) {
+      if (!path.startsWith("/") || path.startsWith("//") || /[\r\n]/.test(path)) {
+        throw new Error("OpenAPI path keys must be local paths beginning with a single /.");
+      }
       const pathItem = asRecord(pathItemValue);
       for (const method of METHODS) {
         const operationDefinition = pathItem[method];

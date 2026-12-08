@@ -286,7 +286,7 @@ describe("test intelligence core", () => {
     const contract = parseContractDocument(openApi);
     const cases = generateRuleTestCases(contract.rules);
     const collection = JSON.parse(serializeTestExport("postman", cases)) as {
-      item: Array<{ request: { method: string; url: { raw: string }; body: { raw: string } } }>;
+      item: Array<{ name: string; request: { method: string; url: { raw: string }; body: { raw: string } } }>;
     };
 
     expect(contract.operations[0]).toEqual({ operation: "createOrder", method: "post", path: "/orders" });
@@ -295,6 +295,10 @@ describe("test intelligence core", () => {
     expect(collection.item[0]?.request.url.raw).toContain("/orders");
     const body = JSON.parse(collection.item[0]!.request.body.raw) as { quantity: number };
     expect(body.quantity).toBeGreaterThanOrEqual(1);
+    const omittedCase = cases.find((testCase) => testCase.category === "Required field omitted")!;
+    const omittedItem = collection.item.find((item) => item.name.includes("Required field omitted"))!;
+    expect(JSON.parse(omittedItem.request.body.raw)).toEqual({});
+    expect(cases.find((testCase) => testCase.id === omittedCase.id)?.payload).toEqual({});
   });
 
   it("resolves local OpenAPI references and refuses external references", () => {
@@ -380,8 +384,12 @@ describe("test intelligence core", () => {
     expect(cypress).toContain("cy.request");
     expect(postman.item.length).toBeGreaterThan(0);
     expect(action).toContain("upload-artifact@v4");
+    expect(() => new Function(playwright.replace(/^import[^\n]*\n/, ""))).not.toThrow();
+    expect(() => new Function(cypress)).not.toThrow();
     expect(invalidRun.gatePassed).toBe(false);
-    expect(serializeJUnit(invalidRun)).toContain("<failure");
+    const junit = serializeJUnit(invalidRun);
+    expect(junit).toContain("<failure");
+    expect(new DOMParser().parseFromString(junit, "application/xml").querySelector("parsererror")).toBeNull();
     expect(serializeTestExport("junit", cases, "/api/orders", invalidRun)).toContain("testsuite");
   });
 
@@ -391,6 +399,30 @@ describe("test intelligence core", () => {
       properties: { code: { type: "string", pattern: "^(a+)+$" } },
     })).rules;
     expect(validateContractValue(rule!, "aaaa")).toBeNull();
-    expect(runContractTests("pattern", [rule!], generateRuleTestCases([rule!]), 0, 0).skipped).toBeGreaterThan(0);
+    const reviewCase = generateRuleTestCases([rule!]).find((testCase) => testCase.expectedValidation === "review")!;
+    const skippedRun = runContractTests("pattern", [rule!], [reviewCase], 0, 0);
+    expect(skippedRun.skipped).toBe(1);
+    expect(skippedRun.fieldCoverage).toBe(0);
+    expect(skippedRun.gatePassed).toBe(false);
+  });
+
+  it("distinguishes optional null values from omitted and required properties", () => {
+    const optionalString = parseContractDocument(JSON.stringify({
+      type: "object",
+      properties: { note: { type: "string" } },
+    })).rules[0]!;
+    const nullableString = parseContractDocument(JSON.stringify({
+      type: "object",
+      properties: { note: { type: ["string", "null"] } },
+    })).rules[0]!;
+    const requiredString = parseContractDocument(JSON.stringify({
+      type: "object",
+      required: ["note"],
+      properties: { note: { type: "string" } },
+    })).rules[0]!;
+
+    expect(validateContractValue(optionalString, null)).toBe(false);
+    expect(validateContractValue(nullableString, null)).toBe(true);
+    expect(validateContractValue(requiredString, null, true)).toBe(false);
   });
 });
