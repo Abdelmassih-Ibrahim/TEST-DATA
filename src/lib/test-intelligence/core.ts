@@ -78,7 +78,17 @@ function makeCase(
 
 export function generateEdgeCases(options: EdgeCaseOptions): TestCase[] {
   const { fieldName, fieldType, required, unique = false, min, max } = options;
-  const maxLength = Math.max(1, Math.min(10_000, Math.floor(options.maxLength ?? 256)));
+  const maxLength = options.maxLength ?? 256;
+  if (!Number.isInteger(maxLength) || maxLength < 1 || maxLength > 10_000) {
+    throw new Error("Maximum length must be an integer between 1 and 10000.");
+  }
+  if (
+    (min !== undefined && !Number.isFinite(min)) ||
+    (max !== undefined && !Number.isFinite(max)) ||
+    (min !== undefined && max !== undefined && min > max)
+  ) {
+    throw new Error("Numeric minimum and maximum must be finite and ordered.");
+  }
   const cases: Array<Omit<TestCase, "id">> = [];
   const add = (
     value: TestValue,
