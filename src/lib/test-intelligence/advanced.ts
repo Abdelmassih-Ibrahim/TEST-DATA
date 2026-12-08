@@ -573,20 +573,26 @@ export function loadContractRunHistory(): ContractTestRun[] {
     const raw = window.localStorage.getItem(TEST_RUNS_KEY);
     if (!raw) return [];
     const parsed: unknown = JSON.parse(raw);
-    if (!Array.isArray(parsed)) throw new Error("Stored run history is not a list.");
-    return parsed.filter((item): item is ContractTestRun =>
+    const isResult = (result: unknown) =>
+      isRecord(result) &&
+      typeof result["caseId"] === "string" &&
+      typeof result["fieldName"] === "string" &&
+      ["accept", "reject"].includes(String(result["expected"])) &&
+      (result["actual"] === null || typeof result["actual"] === "boolean") &&
+      ["passed", "failed", "skipped"].includes(String(result["status"])) &&
+      typeof result["message"] === "string";
+    const isRun = (item: unknown): item is ContractTestRun =>
       isRecord(item) &&
       typeof item["id"] === "string" &&
       typeof item["createdAt"] === "string" &&
+      typeof item["source"] === "string" &&
+      ["passed", "failed", "skipped", "total", "fieldCoverage", "coveredFields", "totalFields", "minimumCoverage", "maximumFailures"]
+        .every((key) => typeof item[key] === "number" && Number.isFinite(item[key])) &&
       typeof item["gatePassed"] === "boolean" &&
       Array.isArray(item["results"]) &&
-      item["results"].every((result) =>
-        isRecord(result) &&
-        typeof result["caseId"] === "string" &&
-        typeof result["fieldName"] === "string" &&
-        ["passed", "failed", "skipped"].includes(String(result["status"])),
-      ),
-    ).slice(0, MAX_TEST_RUNS);
+      item["results"].every(isResult);
+    if (!Array.isArray(parsed) || !parsed.every(isRun)) throw new Error("Stored run history has an invalid shape.");
+    return parsed.slice(0, MAX_TEST_RUNS);
   } catch (error) {
     throw new Error(`Could not load contract test history: ${error instanceof Error ? error.message : "storage error"}`);
   }
@@ -738,7 +744,7 @@ function postmanCollection(cases: TestCase[], endpoint: string): string {
         script: {
           type: "text/javascript",
           exec: testCase.expectedValidation === "review" || isWorkflow(testCase)
-            ? [`pm.test("manual review required", function () { pm.expect(true).to.eql(true); });`]
+            ? [`pm.test.skip("manual review required", function () {});`]
             : [`pm.test("response matches expected validation", function () {`, `  const accepted = pm.response.code >= 200 && pm.response.code < 300;`, `  pm.expect(accepted).to.eql(${testCase.expectedValidation === "accept"});`, `});`],
         },
       }],
