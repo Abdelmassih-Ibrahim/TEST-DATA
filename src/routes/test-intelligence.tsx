@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { ClipboardCheck, Copy, Download, RotateCcw, ShieldCheck } from "lucide-react";
@@ -12,7 +12,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import WorkflowTools from "@/components/test-intelligence/WorkflowTools";
+import ArtifactTools from "@/components/test-intelligence/ArtifactTools";
 import {
+  generateDateBoundaries,
   analyzeDatasetQuality,
   generateEdgeCases,
   generateLengthBoundaries,
@@ -23,6 +25,7 @@ import {
   type TestCase,
   type TestSeverity,
 } from "@/lib/test-intelligence/core";
+import { loadTestCases, saveTestCases } from "@/lib/test-intelligence/artifacts";
 import type { FieldType } from "@/lib/generator/types";
 import { useAppPrefs } from "@/lib/i18n";
 import { useWorkspace } from "@/lib/workspace-store";
@@ -195,10 +198,34 @@ function TestIntelligencePage() {
   const [minimum, setMinimum] = useState("1");
   const [maximum, setMaximum] = useState("100");
   const [maxLength, setMaxLength] = useState("64");
-  const [boundaryType, setBoundaryType] = useState<"number" | "length">("number");
+  const [boundaryType, setBoundaryType] = useState<"number" | "length" | "date">("number");
+  const [dateStart, setDateStart] = useState(config.dateStart);
+  const [dateEnd, setDateEnd] = useState(config.dateEnd);
   const [negativeCategory, setNegativeCategory] = useState("all");
   const [negativeSeverity, setNegativeSeverity] = useState("all");
   const [testCases, setTestCases] = useState<TestCase[]>([]);
+  const [casesReady, setCasesReady] = useState(false);
+
+  useEffect(() => {
+    try {
+      setTestCases(loadTestCases());
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : t("Kunde inte läsa sparade testfall.", "Could not load saved test cases."));
+    } finally {
+      setCasesReady(true);
+    }
+  }, []);
+
+  const persistTestCases = (cases: TestCase[]): boolean => {
+    try {
+      saveTestCases(cases);
+      setTestCases(cases);
+      return true;
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : t("Kunde inte spara testfallen.", "Could not save test cases."));
+      return false;
+    }
+  };
 
   const quality = useMemo(
     () => (dataset ? analyzeDatasetQuality(dataset.tables) : null),
@@ -240,7 +267,7 @@ function TestIntelligencePage() {
         max,
         maxLength: Number(maxLength),
       });
-      setTestCases(generated);
+      if (!persistTestCases(generated)) return;
       toast.success(t(`Genererade ${generated.length} edge cases.`, `Generated ${generated.length} edge cases.`));
     } catch (error) {
       toast.error(error instanceof Error ? error.message : t("Kunde inte skapa testfallen.", "Could not generate test cases."));
@@ -255,8 +282,10 @@ function TestIntelligencePage() {
       const generated =
         boundaryType === "number"
           ? generateNumericBoundaries(fieldName.trim() || "test_field", Number(minimum), Number(maximum))
-          : generateLengthBoundaries(fieldName.trim() || "test_field", Number(maxLength));
-      setTestCases(generated);
+          : boundaryType === "length"
+            ? generateLengthBoundaries(fieldName.trim() || "test_field", Number(maxLength))
+            : generateDateBoundaries(fieldName.trim() || "test_field", dateStart, dateEnd);
+      if (!persistTestCases(generated)) return;
       toast.success(t(`Genererade ${generated.length} gränsvärdestester.`, `Generated ${generated.length} boundary tests.`));
     } catch (error) {
       toast.error(error instanceof Error ? error.message : t("Kontrollera gränsvärdena.", "Check the boundary values."));
@@ -313,6 +342,7 @@ function TestIntelligencePage() {
           <TabsTrigger value="quality">{t("Datakvalitet", "Data quality")}</TabsTrigger>
           <TabsTrigger value="relations">{t("Relationer", "Relationships")}</TabsTrigger>
           <TabsTrigger value="workflows">{t("Arbetsflöden", "Workflows")}</TabsTrigger>
+          <TabsTrigger value="artifacts">{t("Artefakter", "Artifacts")}</TabsTrigger>
           <TabsTrigger value="seed">{t("Seed", "Seed")}</TabsTrigger>
         </TabsList>
 
@@ -351,7 +381,7 @@ function TestIntelligencePage() {
                 <Label htmlFor="ti-unique">{t("Värdet måste vara unikt", "Value must be unique")}</Label>
               </div>
               <div className="flex items-end">
-                <Button onClick={handleGenerateEdgeCases}>{t("Skapa edge cases", "Generate edge cases")}</Button>
+                <Button onClick={handleGenerateEdgeCases} disabled={!casesReady}>{t("Skapa edge cases", "Generate edge cases")}</Button>
               </div>
             </CardContent>
           </Card>
@@ -372,11 +402,12 @@ function TestIntelligencePage() {
               </div>
               <div className="space-y-1.5">
                 <Label>{t("Analystyp", "Analysis type")}</Label>
-                <Select value={boundaryType} onValueChange={(value) => setBoundaryType(value as "number" | "length")}>
+                <Select value={boundaryType} onValueChange={(value) => setBoundaryType(value as "number" | "length" | "date")}>
                   <SelectTrigger aria-label={t("Analystyp", "Analysis type")}><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="number">{t("Numeriskt intervall", "Numeric range")}</SelectItem>
                     <SelectItem value="length">{t("Textlängd", "Text length")}</SelectItem>
+                    <SelectItem value="date">{t("Datumintervall", "Date range")}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -391,13 +422,24 @@ function TestIntelligencePage() {
                     <Input id="ti-max" type="number" value={maximum} onChange={(event) => setMaximum(event.target.value)} />
                   </div>
                 </>
-              ) : (
+              ) : boundaryType === "length" ? (
                 <div className="space-y-1.5">
                   <Label htmlFor="ti-length">{t("Maximal textlängd", "Maximum text length")}</Label>
                   <Input id="ti-length" type="number" min={1} max={10000} value={maxLength} onChange={(event) => setMaxLength(event.target.value)} />
                 </div>
+              ) : (
+                <>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="ti-date-start">{t("Från och med", "Start date")}</Label>
+                    <Input id="ti-date-start" type="date" value={dateStart} onChange={(event) => setDateStart(event.target.value)} />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="ti-date-end">{t("Till och med", "End date")}</Label>
+                    <Input id="ti-date-end" type="date" value={dateEnd} onChange={(event) => setDateEnd(event.target.value)} />
+                  </div>
+                </>
               )}
-              <Button className="sm:col-span-2 lg:col-span-4 lg:w-fit" onClick={handleGenerateBoundaries}>
+              <Button className="sm:col-span-2 lg:col-span-4 lg:w-fit" onClick={handleGenerateBoundaries} disabled={!casesReady}>
                 {t("Skapa gränsvärdestester", "Generate boundary tests")}
               </Button>
             </CardContent>
@@ -526,6 +568,18 @@ function TestIntelligencePage() {
 
         <TabsContent value="workflows">
           <WorkflowTools language={lang} config={config} dataset={dataset} runGenerate={runGenerate} />
+        </TabsContent>
+
+        <TabsContent value="artifacts">
+          <ArtifactTools
+            language={lang}
+            config={config}
+            setConfig={setConfig}
+            dataset={dataset}
+            testCases={testCases}
+            onTestCasesChange={persistTestCases}
+            runGenerate={runGenerate}
+          />
         </TabsContent>
       </Tabs>
     </div>

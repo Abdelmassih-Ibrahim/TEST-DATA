@@ -54,6 +54,40 @@ export interface RelationshipReport {
   issues: QualityIssue[];
 }
 
+export interface DatasetTableDiff {
+  table: string;
+  added: boolean;
+  removed: boolean;
+  addedColumns: string[];
+  removedColumns: string[];
+  changedColumnTypes: Array<{ field: string; before: FieldType; after: FieldType }>;
+  rowsAdded: number;
+  rowsRemoved: number;
+  rowsChanged: number;
+  changedFields: string[];
+}
+
+export interface DatasetDiffReport {
+  tables: DatasetTableDiff[];
+  summary: {
+    tablesAdded: number;
+    tablesRemoved: number;
+    rowsAdded: number;
+    rowsRemoved: number;
+    rowsChanged: number;
+    columnsAdded: number;
+    columnsRemoved: number;
+    columnTypesChanged: number;
+  };
+}
+
+export interface TestCoverageReport {
+  totalFields: number;
+  coveredFields: number;
+  coveragePercent: number;
+  fields: Array<{ table: string; field: string; testCount: number; covered: boolean }>;
+}
+
 function makeCase(
   index: number,
   fieldName: string,
@@ -193,6 +227,195 @@ export function generateLengthBoundaries(fieldName: string, maxLength: number): 
       length > maxLength ? "high" : "medium",
     ),
   );
+}
+
+function parseIsoDate(value: string): Date {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) throw new Error("Dates must use YYYY-MM-DD.");
+  const date = new Date(`${value}T00:00:00.000Z`);
+  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value) {
+    throw new Error("Enter a valid calendar date.");
+  }
+  return date;
+}
+
+function isoDate(date: Date): string {
+  return date.toISOString().slice(0, 10);
+}
+
+export function generateDateBoundaries(fieldName: string, startDate: string, endDate: string): TestCase[] {
+  const start = parseIsoDate(startDate);
+  const end = parseIsoDate(endDate);
+  if (start > end) throw new Error("Start date must be on or before end date.");
+  const day = 86_400_000;
+  const midpoint = new Date(start.getTime() + Math.floor((end.getTime() - start.getTime()) / (2 * day)) * day);
+  const values = Array.from(new Set([
+    isoDate(new Date(start.getTime() - day)),
+    isoDate(start),
+    isoDate(new Date(start.getTime() + day)),
+    isoDate(midpoint),
+    isoDate(new Date(end.getTime() - day)),
+    isoDate(end),
+    isoDate(new Date(end.getTime() + day)),
+  ]));
+  return values.map((value, index) => {
+    const accepted = value >= startDate && value <= endDate;
+    return makeCase(
+      index,
+      fieldName,
+      value,
+      accepted ? value === startDate || value === endDate ? "Exact date boundary" : "Inside date range" : "Outside date range",
+      `Date ${value} against inclusive range ${startDate}–${endDate}.`,
+      accepted ? "accept" : "reject",
+      accepted ? "medium" : "high",
+    );
+  });
+}
+
+export function analyzeTestCoverage(tables: GeneratedTable[], cases: TestCase[]): TestCoverageReport {
+  const counts = new Map<string, number>();
+  for (const testCase of cases) {
+    counts.set(testCase.fieldName, (counts.get(testCase.fieldName) ?? 0) + 1);
+  }
+  const fields = tables.flatMap((table) =>
+    table.columns.map((column) => ({
+      table: table.name,
+      field: column.key,
+      testCount: counts.get(column.key) ?? 0,
+      covered: (counts.get(column.key) ?? 0) > 0,
+    })),
+  );
+  const coveredFields = fields.filter((field) => field.covered).length;
+  return {
+    totalFields: fields.length,
+    coveredFields,
+    coveragePercent: fields.length === 0 ? 0 : Math.round((coveredFields / fields.length) * 100),
+    fields,
+  };
+}
+
+function rowFingerprint(table: GeneratedTable, row: Record<string, unknown>, keys = table.columns.map((column) => column.key)): string {
+  return JSON.stringify(keys.map((key) => row[key] ?? null));
+}
+
+function getStableKeyColumn(table: GeneratedTable): string | null {
+  const candidates = table.columns.filter((column) => column.key === "id" || column.key.endsWith("_id"));
+  return candidates.find((column) => {
+    const values = table.rows.map((row) => row[column.key]);
+    return values.every((value) => value !== null && value !== undefined && value !== "") &&
+      new Set(values.map((value) => `${typeof value}:${String(value)}`)).size === values.length;
+  })?.key ?? null;
+}
+
+function compareTableRows(before: GeneratedTable, after: GeneratedTable, commonFields: string[]) {
+  const beforeKey = getStableKeyColumn(before);
+  const afterKey = getStableKeyColumn(after);
+  const keyField = beforeKey && beforeKey === afterKey ? beforeKey : null;
+  if (!keyField) {
+    const beforeCounts = new Map<string, number>();
+    const afterCounts = new Map<string, number>();
+    for (const row of before.rows) {
+      const key = rowFingerprint(before, row);
+      beforeCounts.set(key, (beforeCounts.get(key) ?? 0) + 1);
+    }
+    for (const row of after.rows) {
+      const key = rowFingerprint(after, row);
+      afterCounts.set(key, (afterCounts.get(key) ?? 0) + 1);
+    }
+    let rowsAdded = 0;
+    let rowsRemoved = 0;
+    for (const [key, count] of afterCounts) rowsAdded += Math.max(0, count - (beforeCounts.get(key) ?? 0));
+    for (const [key, count] of beforeCounts) rowsRemoved += Math.max(0, count - (afterCounts.get(key) ?? 0));
+    return { rowsAdded, rowsRemoved, rowsChanged: 0, changedFields: [] as string[] };
+  }
+
+  const beforeRows = new Map(before.rows.map((row) => [`${typeof row[keyField]}:${String(row[keyField])}`, row]));
+  const afterRows = new Map(after.rows.map((row) => [`${typeof row[keyField]}:${String(row[keyField])}`, row]));
+  let rowsAdded = 0;
+  let rowsRemoved = 0;
+  let rowsChanged = 0;
+  const changedFields = new Set<string>();
+  for (const [key, row] of afterRows) {
+    const oldRow = beforeRows.get(key);
+    if (!oldRow) {
+      rowsAdded++;
+      continue;
+    }
+    const rowChangedFields = commonFields.filter((field) => oldRow[field] !== row[field]);
+    if (rowChangedFields.length > 0) {
+      rowsChanged++;
+      rowChangedFields.forEach((field) => changedFields.add(field));
+    }
+  }
+  for (const key of beforeRows.keys()) if (!afterRows.has(key)) rowsRemoved++;
+  return { rowsAdded, rowsRemoved, rowsChanged, changedFields: Array.from(changedFields).sort() };
+}
+
+export function compareDatasets(beforeTables: GeneratedTable[], afterTables: GeneratedTable[]): DatasetDiffReport {
+  const beforeByName = new Map(beforeTables.map((table) => [table.name, table]));
+  const afterByName = new Map(afterTables.map((table) => [table.name, table]));
+  const names = Array.from(new Set([...beforeByName.keys(), ...afterByName.keys()])).sort();
+  const tables = names.map((tableName): DatasetTableDiff => {
+    const before = beforeByName.get(tableName);
+    const after = afterByName.get(tableName);
+    if (!before) {
+      return {
+        table: tableName,
+        added: true,
+        removed: false,
+        addedColumns: after!.columns.map((column) => column.key),
+        removedColumns: [],
+        changedColumnTypes: [],
+        rowsAdded: after!.rows.length,
+        rowsRemoved: 0,
+        rowsChanged: 0,
+        changedFields: [],
+      };
+    }
+    if (!after) {
+      return {
+        table: tableName,
+        added: false,
+        removed: true,
+        addedColumns: [],
+        removedColumns: before.columns.map((column) => column.key),
+        changedColumnTypes: [],
+        rowsAdded: 0,
+        rowsRemoved: before.rows.length,
+        rowsChanged: 0,
+        changedFields: [],
+      };
+    }
+    const beforeColumns = new Map(before.columns.map((column) => [column.key, column]));
+    const afterColumns = new Map(after.columns.map((column) => [column.key, column]));
+    const commonFields = Array.from(beforeColumns.keys()).filter((key) => afterColumns.has(key));
+    const rowDiff = compareTableRows(before, after, commonFields);
+    return {
+      table: tableName,
+      added: false,
+      removed: false,
+      addedColumns: Array.from(afterColumns.keys()).filter((key) => !beforeColumns.has(key)),
+      removedColumns: Array.from(beforeColumns.keys()).filter((key) => !afterColumns.has(key)),
+      changedColumnTypes: commonFields.flatMap((key) => {
+        const oldType = beforeColumns.get(key)!.type;
+        const newType = afterColumns.get(key)!.type;
+        return oldType === newType ? [] : [{ field: key, before: oldType, after: newType }];
+      }),
+      ...rowDiff,
+    };
+  });
+  return {
+    tables,
+    summary: {
+      tablesAdded: tables.filter((table) => table.added).length,
+      tablesRemoved: tables.filter((table) => table.removed).length,
+      rowsAdded: tables.reduce((sum, table) => sum + table.rowsAdded, 0),
+      rowsRemoved: tables.reduce((sum, table) => sum + table.rowsRemoved, 0),
+      rowsChanged: tables.reduce((sum, table) => sum + table.rowsChanged, 0),
+      columnsAdded: tables.reduce((sum, table) => sum + table.addedColumns.length, 0),
+      columnsRemoved: tables.reduce((sum, table) => sum + table.removedColumns.length, 0),
+      columnTypesChanged: tables.reduce((sum, table) => sum + table.changedColumnTypes.length, 0),
+    },
+  };
 }
 
 function isValidValue(type: FieldType, value: unknown): boolean {

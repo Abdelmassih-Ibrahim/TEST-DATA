@@ -69,7 +69,7 @@ function isFieldType(value: unknown): value is FieldType {
   return ["string", "number", "date", "boolean", "email", "phone", "currency", "id", "json"].includes(String(value));
 }
 
-function isGeneratorConfig(value: unknown): value is GeneratorConfig {
+export function isGeneratorConfig(value: unknown): value is GeneratorConfig {
   if (!isObject(value) || !GENERATOR_CATEGORY_IDS.includes(value.category as GeneratorConfig["category"])) return false;
   const fieldTypesValid = Array.isArray(value.fields) && value.fields.every((field) =>
     isObject(field) &&
