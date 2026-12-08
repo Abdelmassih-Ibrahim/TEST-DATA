@@ -8,14 +8,13 @@ import {
   Code2,
   CreditCard,
   Database,
+  Dices,
   KeyRound,
   Layers,
   ShieldCheck,
   ShoppingBag,
-  Sparkles,
   Star,
   Users,
-  Wand2,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -102,7 +101,7 @@ function DashboardPage() {
         <div className="relative grid items-center gap-8 lg:grid-cols-[1.1fr_0.9fr]">
           <div className="max-w-2xl">
             <Badge variant="secondary" className="mb-5 gap-1.5 px-2.5 py-1">
-              <Sparkles className="h-3.5 w-3.5 text-primary" />
+              <Database className="h-3.5 w-3.5 text-primary" />
               {t("Syntetisk data för utvecklingsteam", "Synthetic data for development teams")}
             </Badge>
             <h1 className="font-display text-3xl font-semibold leading-tight tracking-tight sm:text-4xl lg:text-4xl 2xl:text-5xl">
@@ -117,7 +116,7 @@ function DashboardPage() {
             <div className="mt-6 flex flex-wrap gap-2.5">
               <Button asChild size="lg">
                 <Link to="/generate">
-                  <Wand2 className="mr-2 h-4 w-4" />
+                  <Dices className="mr-2 h-4 w-4" />
                   {t("Skapa testdata", "Generate test data")}
                   <ArrowRight className="ml-2 h-4 w-4" />
                 </Link>

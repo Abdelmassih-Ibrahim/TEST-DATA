@@ -3,7 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { RefreshCw, Save, Sparkles } from "lucide-react";
+import { Dices, RefreshCw, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -149,7 +149,7 @@ function GeneratePage() {
             {t("Spara konfiguration", "Save config")}
           </Button>
           <Button onClick={() => void handleGenerate()}>
-            {dataset ? <RefreshCw className="mr-1.5 h-4 w-4" /> : <Sparkles className="mr-1.5 h-4 w-4" />}
+            {dataset ? <RefreshCw className="mr-1.5 h-4 w-4" /> : <Dices className="mr-1.5 h-4 w-4" />}
             {t("Generera dataset", "Generate dataset")}
           </Button>
         </div>

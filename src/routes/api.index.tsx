@@ -43,7 +43,7 @@ function ApiPage() {
   });
   const apiKeys = cloudQuery.data?.apiKeys ?? [];
 
-  const [origin, setOrigin] = useState("https://your-app.lovable.app");
+  const [origin, setOrigin] = useState("https://your-dataforge-domain.example");
   useEffect(() => {
     setOrigin(window.location.origin);
   }, []);

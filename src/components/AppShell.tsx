@@ -3,6 +3,7 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import {
   BookOpen,
   Database,
+  Dices,
   FileStack,
   KeyRound,
   LayoutDashboard,
@@ -12,9 +13,7 @@ import {
   Moon,
   Settings,
   ShieldCheck,
-  Sparkles,
   Sun,
-  Wand2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
@@ -25,7 +24,7 @@ import { cn } from "@/lib/utils";
 
 const NAV_ITEMS = [
   { to: "/", labelSv: "Översikt", labelEn: "Dashboard", icon: LayoutDashboard },
-  { to: "/generate", labelSv: "Generera data", labelEn: "Generate Data", icon: Wand2 },
+  { to: "/generate", labelSv: "Generera data", labelEn: "Generate Data", icon: Dices },
   { to: "/templates", labelSv: "Mallar", labelEn: "Templates", icon: FileStack },
   { to: "/datasets", labelSv: "Mina dataset", labelEn: "My Datasets", icon: Database },
   { to: "/api", labelSv: "API & Integrationer", labelEn: "API & Integrations", icon: KeyRound },
@@ -43,7 +42,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className="flex h-full flex-col bg-sidebar text-sidebar-foreground">
       <div className="flex items-center gap-2.5 border-b border-sidebar-border px-4 py-4">
         <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-          <Sparkles className="h-4 w-4" />
+          <Database className="h-4 w-4" />
         </div>
         <div className="min-w-0">
           <div className="truncate font-display text-sm font-semibold tracking-tight">DataForge</div>
@@ -108,7 +107,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="flex items-center gap-2">
             <Button asChild size="sm" className="hidden sm:inline-flex">
               <Link to="/generate">
-                <Wand2 className="mr-1.5 h-3.5 w-3.5" />
+                <Dices className="mr-1.5 h-3.5 w-3.5" />
                 {t("Generera data", "Generate Data")}
               </Link>
             </Button>

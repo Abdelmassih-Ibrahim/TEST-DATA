@@ -46,7 +46,7 @@ export function AuthModal() {
     }
   };
 
-  const handleOAuth = async (provider: "google" | "lovable") => {
+  const handleOAuth = async (provider: "google") => {
     setBusy(true);
     try {
       const res = await lovable.auth.signInWithOAuth(provider, { redirect_uri: window.location.origin });
@@ -77,9 +77,6 @@ export function AuthModal() {
         <div className="grid gap-2">
           <Button type="button" variant="outline" disabled={busy} onClick={() => handleOAuth("google")}>
             {t("Fortsätt med Google", "Continue with Google")}
-          </Button>
-          <Button type="button" variant="outline" disabled={busy} onClick={() => handleOAuth("lovable")}>
-            {t("Fortsätt med Lovable", "Continue with Lovable")}
           </Button>
         </div>
 
