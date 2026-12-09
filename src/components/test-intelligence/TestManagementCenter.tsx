@@ -238,6 +238,7 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
   const [author, setAuthor] = useState("");
   const [runName, setRunName] = useState("");
   const [changedRequirementId, setChangedRequirementId] = useState("");
+  const [changedDatasetId, setChangedDatasetId] = useState("");
   const [planDescriptionDraft, setPlanDescriptionDraft] = useState("");
 
   useEffect(() => {
@@ -821,7 +822,9 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
   };
   const impactCases = changedRequirementId
     ? allPlanCases.filter((item) => item.requirementIds.includes(changedRequirementId))
-    : [];
+    : changedDatasetId
+      ? allPlanCases.filter((item) => item.datasetId === changedDatasetId)
+      : [];
 
   if (hydratedKey !== storageKey)
     return (
