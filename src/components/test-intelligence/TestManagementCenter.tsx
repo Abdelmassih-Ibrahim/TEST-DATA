@@ -423,10 +423,8 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
   const flakyIds = new Set(
     planCases
       .filter((testCase) => {
-        const history = planRuns.flatMap((run) =>
-          run.results
-            .filter((result) => result.caseId === testCase.id)
-            .map((result) => result.status),
+        const history = planRuns.filter((run) => run.status === "completed").flatMap((run) =>
+          run.results.filter((result) => result.caseId === testCase.id && ["passed", "failed"].includes(result.status)).map((result) => result.status),
         );
         const recent = history.slice(0, 4);
         return (
@@ -440,7 +438,7 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
   );
   const failureGroups = useMemo(() => {
     const grouped = new Map<string, { note: string; count: number; cases: string[] }>();
-    for (const run of planRuns)
+    for (const run of planRuns.filter((item) => item.status === "completed"))
       for (const result of run.results)
         if (result.status === "failed" && result.failureNote.trim()) {
           const note = result.failureNote.trim();
@@ -704,13 +702,7 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
           }
         : item,
     );
-    const complete = nextResults.every((item) => item.status !== "untested");
-    const nextRun = {
-      ...run,
-      results: nextResults,
-      status: complete ? ("completed" as const) : ("running" as const),
-      ...(complete ? { completedAt: new Date().toISOString() } : {}),
-    };
+    const nextRun = { ...run, results: nextResults };
     persist({ ...state, runs: state.runs.map((item) => (item.id === run.id ? nextRun : item)) });
   };
   const finishRun = (run: TestRun) => {
