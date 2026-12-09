@@ -361,6 +361,7 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
     try {
       window.localStorage.setItem(storageKey, JSON.stringify(next));
       setState(next);
+      window.dispatchEvent(new Event("dataforge:qa-updated"));
     } catch {
       toast.error(
         t(
@@ -1114,6 +1115,7 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
                     const next = { ...state, activePlanId: plan.id };
                     persist(next);
                     setActiveSuiteId(plan.suiteIds[0] ?? "");
+                    setRunSuiteIds([]);
                   }}
                 >
                   {plan.name}
@@ -2465,6 +2467,7 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
               )}
             </CardContent>
           </Card>
+          <Card><CardHeader><CardTitle>{t("Coverage assistant: fält och scenarier", "Coverage assistant: fields and scenarios")}</CardTitle><CardDescription>{t("Använder aktivt dataset, fältkrav och befintliga testtaggar. Detta är inte kodtäckning; förslag är kandidater som QA behöver granska.", "Uses the active dataset, required fields and existing case tags. This is not code coverage; suggestions are candidates for QA review.")}</CardDescription></CardHeader><CardContent className="space-y-2">{coverageSuggestions.length ? coverageSuggestions.map((suggestion) => <div key={suggestion.key} className="flex flex-wrap items-center justify-between gap-2 rounded border p-2 text-sm"><span><strong>{suggestion.title}</strong><span className="ml-2 text-xs text-muted-foreground">{suggestion.reason}</span></span><Button size="sm" variant="outline" disabled={!activeSuite} onClick={() => createSuggestedCase(suggestion)}>{t("Skapa utkast", "Create draft")}</Button></div>) : <p className="text-sm text-muted-foreground">{dataset ? t("Inga fältbaserade luckor hittades. Generella scenariokontroller finns i testsviterna.", "No field-based gaps found. Generic scenario checks are available in suites.") : t("Välj eller generera ett dataset för fältanalys.", "Select or generate a dataset for field analysis.")}</p>}</CardContent></Card>
         </>
       )}
     </div>

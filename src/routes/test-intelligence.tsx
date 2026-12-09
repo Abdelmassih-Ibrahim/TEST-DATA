@@ -598,15 +598,7 @@ function TestIntelligencePage() {
           <TestManagementCenter language={lang} />
         </TabsContent>
         <TabsContent value="readiness">
-          <QAReadinessTools
-            language={lang}
-            cases={testCases.map((testCase) => ({
-              id: testCase.id,
-              title: `${testCase.fieldName}: ${testCase.category}`,
-              priority: testCase.severity,
-              status: testCase.expectedValidation === "accept" ? "passed" : "untested",
-            }))}
-          />
+          <QAReadinessTools language={lang} />
         </TabsContent>
         <TabsContent value="automation">
           <AutomationCenter language={lang} />
