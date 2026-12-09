@@ -19,7 +19,7 @@ type Evidence = { id: string; name: string; mimeType: string; size: number; data
 type Comment = { id: string; author: string; text: string; createdAt: string };
 type ManagedCase = {
   id: string; planId: string; suiteId: string; title: string; description: string; priority: Priority;
-  preconditions: string; steps: string[]; expected: string; status: Status; assignee: string;
+  preconditions: string; steps: string[]; stepStatuses: Status[]; expected: string; status: Status; assignee: string;
   requirementIds: string[]; failureNote: string; evidence: Evidence[]; comments: Comment[];
 };
 type RunResult = { caseId: string; status: Status; stepStatuses: Status[]; failureNote: string; completedAt: string };
@@ -37,7 +37,7 @@ const statusLabels: Record<Status, [string, string]> = {
 function makeId(prefix: string) { return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`; }
 function csvCell(value: string) { return `"${value.replaceAll('"', '""')}"`; }
 function parseRequirements(text: string, fileName: string): Array<{ id: string; title: string; description: string }> {
-  if (/\.json$/i.test(fileName) || /^[\s\[]/.test(text)) {
+  if (/\.json$/i.test(fileName) || /^[\s]*[\[{]/.test(text)) {
     const parsed: unknown = JSON.parse(text);
     const list = Array.isArray(parsed) ? parsed : (parsed as { requirements?: unknown }).requirements;
     if (!Array.isArray(list)) throw new Error("JSON must contain an array or a requirements array");
@@ -80,16 +80,20 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
   const [form, setForm] = useState({ planName: "", planDescription: "", suiteName: "", suiteDescription: "", caseTitle: "", caseDescription: "", preconditions: "", steps: "", expected: "", assignee: "", priority: "medium" as Priority });
   const [requirementInput, setRequirementInput] = useState({ id: "", title: "", description: "" });
   const [search, setSearch] = useState("");
-  const [author, setAuthor] = useState(() => window.localStorage.getItem("dataforge:qa-author") ?? "");
+  const [author, setAuthor] = useState("");
   const [runName, setRunName] = useState("");
   const [changedRequirementId, setChangedRequirementId] = useState("");
   const [planDescriptionDraft, setPlanDescriptionDraft] = useState("");
 
   useEffect(() => {
+    setAuthor(window.localStorage.getItem("dataforge:qa-author") ?? "");
     let restored = EMPTY;
     try {
       const raw = window.localStorage.getItem(storageKey);
-      if (raw) restored = { ...EMPTY, ...(JSON.parse(raw) as Partial<QAState>) };
+      if (raw) {
+        const parsed = JSON.parse(raw) as Partial<QAState>;
+        restored = { ...EMPTY, ...parsed, cases: (parsed.cases ?? []).map((item) => ({ ...item, stepStatuses: item.stepStatuses ?? item.steps.map(() => "untested" as Status), requirementIds: item.requirementIds ?? [], evidence: item.evidence ?? [], comments: item.comments ?? [] })) };
+      }
       else if (activeProject.id === "local-default-project" && window.localStorage.getItem(LEGACY_KEY)) {
         const old = JSON.parse(window.localStorage.getItem(LEGACY_KEY)!) as { plan?: string; suites?: string[]; cases?: Array<Record<string, unknown>>; runs?: Array<Record<string, unknown>> };
         const suiteRecords: Suite[] = (old.suites?.length ? old.suites : ["Default suite"]).map((name) => ({ id: name, name, description: "" }));
@@ -109,6 +113,7 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
 
   const activePlan = state.plans.find((plan) => plan.id === state.activePlanId);
   const activeSuite = state.suites.find((suiteItem) => suiteItem.id === activeSuiteId);
+  const allPlanCases = state.cases.filter((item) => item.planId === state.activePlanId);
   const planCases = useMemo(() => state.cases.filter((item) => item.planId === state.activePlanId && (!activeSuiteId || item.suiteId === activeSuiteId)), [state.cases, state.activePlanId, activeSuiteId]);
   const visibleCases = planCases.filter((item) => `${item.title} ${item.id} ${item.description} ${item.assignee}`.toLowerCase().includes(search.toLowerCase()));
   const counts = planCases.reduce((result, item) => ({ ...result, [item.status]: result[item.status] + 1 }), { untested: 0, passed: 0, failed: 0, blocked: 0 });
@@ -118,7 +123,8 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
   const planRuns = state.runs.filter((run) => run.planId === state.activePlanId);
   const flakyIds = new Set(planCases.filter((testCase) => {
     const history = planRuns.flatMap((run) => run.results.filter((result) => result.caseId === testCase.id).map((result) => result.status));
-    return history.length >= 3 && history.includes("passed") && history.includes("failed") && history.slice(-4).some((status, index, list) => index > 0 && status !== list[index - 1]);
+    const recent = history.slice(0, 4);
+    return history.length >= 3 && history.includes("passed") && history.includes("failed") && recent.some((status, index) => index > 0 && status !== recent[index - 1]);
   }).map((item) => item.id));
   const failureGroups = useMemo(() => {
     const grouped = new Map<string, { note: string; count: number; cases: string[] }>();
@@ -133,7 +139,7 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
     if (!form.planName.trim()) return;
     const suiteItem: Suite = { id: makeId("SUITE"), name: t("Standardsvit", "Default suite"), description: "" };
     const plan: Plan = { id: makeId("PLAN"), name: form.planName.trim(), description: planDescriptionDraft.trim(), suiteIds: [suiteItem.id], createdAt: new Date().toISOString() };
-    persist({ ...state, plans: [...state.plans, plan], suites: [...state.suites, suiteItem], activePlanId: plan.id }); setActiveSuiteId(suiteItem.id); setForm({ ...form, planName: "", planDescription: "" });
+    persist({ ...state, plans: [...state.plans, plan], suites: [...state.suites, suiteItem], activePlanId: plan.id }); setActiveSuiteId(suiteItem.id); setForm({ ...form, planName: "" }); setPlanDescriptionDraft("");
     toast.success(t("Testplan skapad.", "Test plan created."));
   };
   const createSuite = () => {
@@ -160,8 +166,10 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
     const files = Array.from(event.target.files ?? []); event.target.value = "";
     const accepted = files.filter((file) => file.size <= MAX_FILE_BYTES);
     if (accepted.length !== files.length) toast.warning(t("Bilagor begränsas till 1,5 MB styck.", "Attachments are limited to 1.5 MB each."));
-    const attachments = await Promise.all(accepted.map(async (file) => ({ id: makeId("FILE"), name: file.name, mimeType: file.type || "application/octet-stream", size: file.size, dataUrl: await new Promise<string>((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result)); reader.onerror = () => reject(reader.error); reader.readAsDataURL(file); }), addedAt: new Date().toISOString() })));
-    updateCase(testCase.id, { evidence: [...testCase.evidence, ...attachments] });
+    try {
+      const attachments = await Promise.all(accepted.map(async (file) => ({ id: makeId("FILE"), name: file.name, mimeType: file.type || "application/octet-stream", size: file.size, dataUrl: await new Promise<string>((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result)); reader.onerror = () => reject(reader.error); reader.readAsDataURL(file); }), addedAt: new Date().toISOString() })));
+      updateCase(testCase.id, { evidence: [...testCase.evidence, ...attachments] });
+    } catch { toast.error(t("Bilagan kunde inte läsas in.", "The attachment could not be read.")); }
   };
   const createRun = (caseScope = planCases) => {
     if (!activePlan || !caseScope.length) return;
@@ -177,7 +185,16 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
   };
   const importRequirements = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]; event.target.value = ""; if (!file) return;
-    try { const parsed = parseRequirements(await file.text(), file.name); parsed.forEach((item) => addRequirement(item.id, item.title, item.description, file.name)); toast.success(t(`${parsed.length} krav importerade.`, `${parsed.length} requirements imported.`)); }
+    try {
+      const parsed = parseRequirements(await file.text(), file.name);
+      const requirements = [...state.requirements];
+      for (const item of parsed) {
+        const id = item.id.trim(); const existing = requirements.findIndex((requirement) => requirement.id.toLowerCase() === id.toLowerCase());
+        const next = { id, title: item.title.trim(), description: item.description, source: file.name };
+        if (existing >= 0) requirements[existing] = next; else requirements.push(next);
+      }
+      persist({ ...state, requirements }); toast.success(t(`${parsed.length} krav importerade.`, `${parsed.length} requirements imported.`));
+    }
     catch (error) { toast.error(error instanceof Error ? error.message : t("Kravfilen kunde inte läsas.", "Could not read the requirements file.")); }
   };
   const exportRequirements = () => {
@@ -192,7 +209,7 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
     updateCase(testCase.id, { stepStatuses, status: rolledStatus });
   };
   const downloadBlob = (name: string, content: string, type: string) => { const url = URL.createObjectURL(new Blob([content], { type })); const anchor = document.createElement("a"); anchor.href = url; anchor.download = name; anchor.click(); URL.revokeObjectURL(url); };
-  const impactCases = changedRequirementId ? planCases.filter((item) => item.requirementIds.includes(changedRequirementId)) : [];
+  const impactCases = changedRequirementId ? allPlanCases.filter((item) => item.requirementIds.includes(changedRequirementId)) : [];
 
   if (hydratedKey !== storageKey) return <p className="text-sm text-muted-foreground">{t("Laddar QA-arbetsyta…", "Loading QA workspace…")}</p>;
   return <div className="space-y-5">
@@ -217,6 +234,8 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
 
       <div className="grid gap-4 xl:grid-cols-2"><Card><CardHeader><CardTitle>{t("Testkörning", "Test run")}</CardTitle><CardDescription>{t("Sparar oförändrad resultatögonblicksbild för projekt och miljö.", "Stores an immutable results snapshot for this project and environment.")}</CardDescription></CardHeader><CardContent className="space-y-3"><div className="flex gap-2"><Input value={runName} onChange={(event) => setRunName(event.target.value)} placeholder={t("Namn på körningen (valfritt)", "Run name (optional)")} /><Button onClick={createRun} disabled={!planCases.length}><Play className="mr-1.5 h-4 w-4" />{t("Spara körning", "Save run")}</Button></div><div className="space-y-2">{planRuns.length === 0 ? <p className="text-sm text-muted-foreground">{t("Ingen körningshistorik ännu.", "No run history yet.")}</p> : planRuns.map((run) => { const passed = run.results.filter((item) => item.status === "passed").length; const failed = run.results.filter((item) => item.status === "failed").length; const blocked = run.results.filter((item) => item.status === "blocked").length; return <div key={run.id} className="rounded border p-3"><div className="flex flex-wrap justify-between gap-2"><strong className="text-sm">{run.name}</strong><time className="text-xs text-muted-foreground" dateTime={run.createdAt}>{new Date(run.createdAt).toLocaleString()}</time></div><p className="mt-1 text-xs text-muted-foreground">{run.projectName} · {run.environment} · {passed} ✓ · {failed} ✕ · {blocked} {t("blockerade", "blocked")}</p>{failed > 0 && <div className="mt-2 space-y-1">{run.results.filter((result) => result.status === "failed").map((result) => <p key={result.caseId} className="text-xs text-destructive">{result.caseId}: {result.failureNote || t("misslyckad utan felnotering", "failed without a failure note")}</p>)}</div>}</div>; })}</div></CardContent></Card>
         <Card><CardHeader><CardTitle>{t("Flaky-test och failure analysis", "Flaky tests & failure analysis")}</CardTitle><CardDescription>{t("Summerar endast sparade körningsresultat; ingen automatisk orsaksgissning.", "Summarizes recorded run results only; no inferred root causes.")}</CardDescription></CardHeader><CardContent className="space-y-4"><div><h3 className="mb-2 flex items-center gap-2 text-sm font-medium"><AlertTriangle className="h-4 w-4 text-warning" />{t("Instabila testfall", "Flaky cases")}</h3>{flakyIds.size ? <ul className="space-y-1 text-sm">{planCases.filter((item) => flakyIds.has(item.id)).map((item) => <li key={item.id} className="flex justify-between rounded border p-2"><span>{item.id} · {item.title}</span><Badge variant="secondary">{t("växlar mellan pass/fail", "alternates pass/fail")}</Badge></li>)}</ul> : <p className="text-xs text-muted-foreground">{t("Inte tillräckligt med varierande historiska resultat för att flagga flaky-test.", "No alternating historical outcomes sufficient to flag flaky tests.")}</p>}</div><div><h3 className="mb-2 text-sm font-medium">{t("Återkommande observerade fel", "Recurring observed failures")}</h3>{failureGroups.length ? <ul className="space-y-1 text-sm">{failureGroups.map((group) => <li key={group.note} className="rounded border p-2"><div className="flex justify-between gap-2"><span>{group.note}</span><Badge variant="destructive">{group.count}</Badge></div><p className="mt-1 text-xs text-muted-foreground">{t("Testfall", "Cases")}: {group.cases.join(", ")}</p></li>)}</ul> : <p className="text-xs text-muted-foreground">{t("Inga återkommande felnoteringar registrerade.", "No recurring failure notes recorded.")}</p>}</div></CardContent></Card></div>
+
+      <Card><CardHeader><CardTitle>{t("Regression impact analysis", "Regression impact analysis")}</CardTitle><CardDescription>{t("Välj ett ändrat krav för att hitta alla länkade testfall i planen, oavsett vald svit.", "Select a changed requirement to find every linked case across all suites in this plan.")}</CardDescription></CardHeader><CardContent className="space-y-3"><div className="flex flex-wrap items-center gap-2"><select className="h-9 min-w-56 rounded-md border border-input bg-background px-3 text-sm" value={changedRequirementId} onChange={(event) => setChangedRequirementId(event.target.value)}><option value="">{t("Välj ändrat krav", "Select changed requirement")}</option>{state.requirements.map((requirement) => <option key={requirement.id} value={requirement.id}>{requirement.id} · {requirement.title}</option>)}</select>{changedRequirementId && <Button variant="outline" onClick={() => createRun(impactCases)} disabled={!impactCases.length}><Play className="mr-1 h-4 w-4" />{t("Kör riktad regression", "Save targeted regression run")}</Button>}</div>{changedRequirementId ? impactCases.length ? <ul className="space-y-1 text-sm">{impactCases.map((item) => <li key={item.id} className="flex justify-between gap-2 rounded border p-2"><span>{item.id} · {item.title}</span><Badge variant="outline">{state.suites.find((suiteItem) => suiteItem.id === item.suiteId)?.name}</Badge></li>)}</ul> : <p className="text-sm text-muted-foreground">{t("Inga testfall är länkade till det här kravet.", "No cases are linked to this requirement.")}</p> : <p className="text-sm text-muted-foreground">{t("Koppla krav till testfall och välj sedan ett krav för konsekvensanalys.", "Link requirements to cases, then select one to analyze impact.")}</p>}</CardContent></Card>
 
       <Card><CardHeader><CardTitle>{t("Krav, spårbarhet och coverage assistant", "Requirements, traceability & coverage assistant")}</CardTitle><CardDescription>{t("Importera CSV/JSON-krav, koppla dem till testfall och se otäckta krav.", "Import CSV/JSON requirements, link them to cases and find uncovered requirements.")}</CardDescription></CardHeader><CardContent className="space-y-4"><div className="flex flex-wrap items-end gap-2"><div className="w-32 space-y-1"><Label>{t("Krav-ID", "Requirement ID")}</Label><Input value={requirementInput.id} onChange={(event) => setRequirementInput({ ...requirementInput, id: event.target.value })} placeholder="REQ-001" /></div><div className="min-w-48 flex-1 space-y-1"><Label>{t("Krav", "Requirement")}</Label><Input value={requirementInput.title} onChange={(event) => setRequirementInput({ ...requirementInput, title: event.target.value })} /></div><Button variant="outline" onClick={() => { addRequirement(); setRequirementInput({ id: "", title: "", description: "" }); }} disabled={!requirementInput.title.trim()}><Plus className="mr-1 h-4 w-4" />{t("Lägg till", "Add")}</Button><label className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-md border px-3 text-sm hover:bg-accent"><Upload className="h-4 w-4" />{t("Importera", "Import")}<input type="file" accept=".csv,.json,application/json,text/csv" className="sr-only" onChange={(event) => void importRequirements(event)} /></label><Button variant="ghost" onClick={exportRequirements} disabled={!state.requirements.length}><Download className="mr-1 h-4 w-4" />CSV</Button></div>
         <div className="grid gap-4 lg:grid-cols-2"><div className="space-y-2">{state.requirements.map((requirement) => { const linked = state.cases.filter((item) => item.requirementIds.includes(requirement.id)); return <div key={requirement.id} className="flex items-center justify-between gap-2 rounded border p-2 text-sm"><span className="min-w-0"><code className="mr-2 text-xs">{requirement.id}</code>{requirement.title}</span><Badge variant={linked.length ? "secondary" : "destructive"}>{linked.length ? `${linked.length} ${t("testfall", "cases")}` : t("Otäckt", "Uncovered")}</Badge></div>; })}{!state.requirements.length && <p className="text-sm text-muted-foreground">{t("Lägg till eller importera krav för att analysera täckning.", "Add or import requirements to analyze coverage.")}</p>}</div><div className="rounded-lg bg-surface-subtle p-4"><h3 className="font-medium">{t("Täckningsrekommendationer", "Coverage recommendations")}</h3><p className="mt-1 text-sm text-muted-foreground">{state.requirements.length ? t(`${state.requirements.filter((item) => !state.cases.some((testCase) => testCase.requirementIds.includes(item.id))).length} otäckta krav av ${state.requirements.length}. Koppla varje krav till minst ett testfall.`, `${state.requirements.filter((item) => !state.cases.some((testCase) => testCase.requirementIds.includes(item.id))).length} uncovered requirements out of ${state.requirements.length}. Link each requirement to at least one test case.`) : t("Importera krav för att få konkreta täckningsrekommendationer.", "Import requirements to get concrete coverage recommendations.")}</p><div className="mt-3 text-xs">{t("Körningsgrad", "Execution coverage")}: {coverage}% ({doneSteps}/{stepCount} {t("steg utförda", "steps executed")})</div></div></div>
