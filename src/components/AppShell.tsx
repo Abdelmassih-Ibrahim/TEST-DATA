@@ -19,6 +19,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { AuthModal } from "@/components/AuthModal";
+import { GlobalCommandPalette } from "@/components/GlobalCommandPalette";
+import { OnboardingDialog } from "@/components/OnboardingDialog";
 import { useAuth } from "@/lib/auth";
 import { useAppPrefs } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -107,6 +109,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
 
           <div className="flex items-center gap-2">
+            <GlobalCommandPalette />
             <Button asChild size="sm" className="hidden sm:inline-flex">
               <Link to="/generate">
                 <Dices className="mr-1.5 h-3.5 w-3.5" />
@@ -152,6 +155,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <main className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6">{children}</main>
       </div>
       <AuthModal />
+      <OnboardingDialog />
     </div>
   );
 }

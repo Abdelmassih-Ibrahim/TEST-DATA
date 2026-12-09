@@ -65,6 +65,26 @@ function SettingsPage() {
 
       <Card>
         <CardHeader>
+          <CardTitle className="font-display text-base">{t("Introduktion", "Onboarding")}</CardTitle>
+          <CardDescription>
+            {t("Ändra din rekommenderade roll eller visa introduktionen igen.", "Change your recommended role or show the introduction again.")}
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Button
+            variant="outline"
+            onClick={() => {
+              window.localStorage.removeItem("dataforge:onboarding-complete");
+              window.dispatchEvent(new Event("dataforge:open-onboarding"));
+            }}
+          >
+            {t("Starta om introduktionen", "Restart onboarding")}
+          </Button>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
           <CardTitle className="font-display text-base">{t("Konto & Molnsynk", "Account & Cloud Sync")}</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-wrap items-center justify-between gap-3">
