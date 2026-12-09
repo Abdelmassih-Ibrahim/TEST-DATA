@@ -1,0 +1,230 @@
+import { ChangeEvent, useEffect, useMemo, useState } from "react";
+import { AlertTriangle, CheckCircle2, CircleDashed, Download, FileUp, Link2, MessageSquare, Play, Plus, Search, TestTube2, Upload, XCircle } from "lucide-react";
+import { toast } from "sonner";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { useWorkspace } from "@/lib/workspace-store";
+
+type Status = "untested" | "passed" | "failed" | "blocked";
+type Priority = "low" | "medium" | "high" | "critical";
+type Requirement = { id: string; title: string; description: string; source: string };
+type Suite = { id: string; name: string; description: string };
+type Plan = { id: string; name: string; description: string; suiteIds: string[]; createdAt: string };
+type Evidence = { id: string; name: string; mimeType: string; size: number; dataUrl: string; addedAt: string };
+type Comment = { id: string; author: string; text: string; createdAt: string };
+type ManagedCase = {
+  id: string; planId: string; suiteId: string; title: string; description: string; priority: Priority;
+  preconditions: string; steps: string[]; expected: string; status: Status; assignee: string;
+  requirementIds: string[]; failureNote: string; evidence: Evidence[]; comments: Comment[];
+};
+type RunResult = { caseId: string; status: Status; stepStatuses: Status[]; failureNote: string; completedAt: string };
+type TestRun = { id: string; planId: string; name: string; projectId: string; projectName: string; environment: string; createdAt: string; results: RunResult[] };
+type QAState = { plans: Plan[]; suites: Suite[]; requirements: Requirement[]; cases: ManagedCase[]; runs: TestRun[]; activePlanId: string };
+
+const STORAGE_PREFIX = "dataforge:qa:";
+const LEGACY_KEY = "dataforge:test-management";
+const MAX_FILE_BYTES = 1_500_000;
+const EMPTY: QAState = { plans: [], suites: [], requirements: [], cases: [], runs: [], activePlanId: "" };
+const statusLabels: Record<Status, [string, string]> = {
+  untested: ["Ej körd", "Untested"], passed: ["Godkänd", "Passed"], failed: ["Misslyckad", "Failed"], blocked: ["Blockerad", "Blocked"],
+};
+
+function makeId(prefix: string) { return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`; }
+function csvCell(value: string) { return `"${value.replaceAll('"', '""')}"`; }
+function parseRequirements(text: string, fileName: string): Array<{ id: string; title: string; description: string }> {
+  if (/\.json$/i.test(fileName) || /^[\s\[]/.test(text)) {
+    const parsed: unknown = JSON.parse(text);
+    const list = Array.isArray(parsed) ? parsed : (parsed as { requirements?: unknown }).requirements;
+    if (!Array.isArray(list)) throw new Error("JSON must contain an array or a requirements array");
+    return list.map((item, index) => {
+      const value = item as Record<string, unknown>;
+      return { id: String(value.id ?? value.key ?? `REQ-${index + 1}`), title: String(value.title ?? value.name ?? "").trim(), description: String(value.description ?? "") };
+    }).filter((item) => item.title);
+  }
+  const rows = text.replace(/^\uFEFF/, "").split(/\r?\n/).filter((line) => line.trim());
+  if (!rows.length) return [];
+  const parseRow = (row: string) => {
+    const cells: string[] = []; let value = ""; let quoted = false;
+    for (let index = 0; index < row.length; index += 1) {
+      const char = row[index];
+      if (char === '"' && quoted && row[index + 1] === '"') { value += '"'; index += 1; }
+      else if (char === '"') quoted = !quoted;
+      else if (char === "," && !quoted) { cells.push(value); value = ""; }
+      else value += char;
+    }
+    cells.push(value); return cells;
+  };
+  const header = parseRow(rows[0]).map((cell) => cell.trim().toLowerCase());
+  const hasHeader = header.some((cell) => ["id", "key", "title", "name", "description"].includes(cell));
+  const dataRows = hasHeader ? rows.slice(1) : rows;
+  const columns = hasHeader ? header : ["id", "title", "description"];
+  return dataRows.map((row, index) => {
+    const cells = parseRow(row); const get = (...names: string[]) => { const column = columns.findIndex((item) => names.includes(item)); return column < 0 ? "" : (cells[column] ?? "").trim(); };
+    return { id: get("id", "key") || `REQ-${index + 1}`, title: get("title", "name") || cells[0]?.trim() || "", description: get("description") };
+  }).filter((item) => item.title);
+}
+
+export default function TestManagementCenter({ language }: { language: "sv" | "en" }) {
+  const sv = language === "sv";
+  const t = (swedish: string, english: string) => sv ? swedish : english;
+  const { activeProject } = useWorkspace();
+  const storageKey = `${STORAGE_PREFIX}${activeProject.id}:${activeProject.environment}`;
+  const [state, setState] = useState<QAState>(EMPTY);
+  const [hydratedKey, setHydratedKey] = useState("");
+  const [activeSuiteId, setActiveSuiteId] = useState("");
+  const [form, setForm] = useState({ planName: "", planDescription: "", suiteName: "", suiteDescription: "", caseTitle: "", caseDescription: "", preconditions: "", steps: "", expected: "", assignee: "", priority: "medium" as Priority });
+  const [requirementInput, setRequirementInput] = useState({ id: "", title: "", description: "" });
+  const [search, setSearch] = useState("");
+  const [author, setAuthor] = useState(() => window.localStorage.getItem("dataforge:qa-author") ?? "");
+  const [runName, setRunName] = useState("");
+
+  useEffect(() => {
+    let restored = EMPTY;
+    try {
+      const raw = window.localStorage.getItem(storageKey);
+      if (raw) restored = { ...EMPTY, ...(JSON.parse(raw) as Partial<QAState>) };
+      else if (window.localStorage.getItem(LEGACY_KEY)) {
+        const old = JSON.parse(window.localStorage.getItem(LEGACY_KEY)!) as { plan?: string; suites?: string[]; cases?: Array<Record<string, unknown>>; runs?: Array<Record<string, unknown>> };
+        const suiteRecords: Suite[] = (old.suites?.length ? old.suites : ["Default suite"]).map((name) => ({ id: name, name, description: "" }));
+        const plan: Plan = { id: makeId("PLAN"), name: old.plan || "Regression plan", description: "", suiteIds: suiteRecords.map((item) => item.id), createdAt: new Date().toISOString() };
+        restored = { ...EMPTY, plans: [plan], suites: suiteRecords, activePlanId: plan.id, cases: (old.cases ?? []).map((item, index) => ({
+          id: String(item.id ?? `TC-${index + 1}`), planId: plan.id, suiteId: String(item.suite ?? suiteRecords[0].id), title: String(item.title ?? "Legacy test case"), description: "", priority: (item.priority as Priority) ?? "medium", preconditions: String(item.preconditions ?? ""), steps: Array.isArray(item.steps) ? item.steps.map(String) : [], expected: String(item.expected ?? ""), status: (item.status as Status) ?? "untested", assignee: String(item.assignee ?? ""), requirementIds: [], failureNote: "", evidence: [], comments: [],
+        })), runs: [] };
+      }
+    } catch { restored = EMPTY; }
+    setState(restored); setActiveSuiteId(restored.plans.find((item) => item.id === restored.activePlanId)?.suiteIds[0] ?? ""); setHydratedKey(storageKey);
+  }, [storageKey]);
+
+  const persist = (next: QAState) => {
+    setState(next);
+    try { window.localStorage.setItem(storageKey, JSON.stringify(next)); }
+    catch { toast.error(t("Lagringen är full. Ta bort stora bilagor eller exportera data.", "Storage is full. Remove large attachments or export your data.")); }
+  };
+
+  const activePlan = state.plans.find((plan) => plan.id === state.activePlanId);
+  const activeSuite = state.suites.find((suiteItem) => suiteItem.id === activeSuiteId);
+  const planCases = useMemo(() => state.cases.filter((item) => item.planId === state.activePlanId && (!activeSuiteId || item.suiteId === activeSuiteId)), [state.cases, state.activePlanId, activeSuiteId]);
+  const visibleCases = planCases.filter((item) => `${item.title} ${item.id} ${item.description} ${item.assignee}`.toLowerCase().includes(search.toLowerCase()));
+  const counts = planCases.reduce((result, item) => ({ ...result, [item.status]: result[item.status] + 1 }), { untested: 0, passed: 0, failed: 0, blocked: 0 });
+  const stepCount = planCases.flatMap((item) => item.steps).length;
+  const doneSteps = planCases.reduce((sum, item) => sum + item.stepStatuses.filter((status) => status !== "untested").length, 0);
+  const coverage = planCases.length ? Math.round((planCases.filter((item) => item.status !== "untested").length / planCases.length) * 100) : 0;
+  const planRuns = state.runs.filter((run) => run.planId === state.activePlanId);
+  const flakyIds = new Set(planCases.filter((testCase) => {
+    const history = planRuns.flatMap((run) => run.results.filter((result) => result.caseId === testCase.id).map((result) => result.status));
+    return history.length >= 3 && history.includes("passed") && history.includes("failed") && history.slice(-4).some((status, index, list) => index > 0 && status !== list[index - 1]);
+  }).map((item) => item.id));
+  const failureGroups = useMemo(() => {
+    const grouped = new Map<string, { note: string; count: number; cases: string[] }>();
+    for (const run of planRuns) for (const result of run.results) if (result.status === "failed" && result.failureNote.trim()) {
+      const note = result.failureNote.trim(); const key = note.toLowerCase(); const group = grouped.get(key) ?? { note, count: 0, cases: [] };
+      group.count += 1; if (!group.cases.includes(result.caseId)) group.cases.push(result.caseId); grouped.set(key, group);
+    }
+    return [...grouped.values()].sort((a, b) => b.count - a.count);
+  }, [planRuns]);
+
+  const createPlan = () => {
+    if (!form.planName.trim()) return;
+    const suiteItem: Suite = { id: makeId("SUITE"), name: t("Standardsvit", "Default suite"), description: "" };
+    const plan: Plan = { id: makeId("PLAN"), name: form.planName.trim(), description: form.planDescription.trim(), suiteIds: [suiteItem.id], createdAt: new Date().toISOString() };
+    persist({ ...state, plans: [...state.plans, plan], suites: [...state.suites, suiteItem], activePlanId: plan.id }); setActiveSuiteId(suiteItem.id); setForm({ ...form, planName: "", planDescription: "" });
+    toast.success(t("Testplan skapad.", "Test plan created."));
+  };
+  const createSuite = () => {
+    if (!activePlan || !form.suiteName.trim()) return;
+    const suiteItem: Suite = { id: makeId("SUITE"), name: form.suiteName.trim(), description: form.suiteDescription.trim() };
+    persist({ ...state, suites: [...state.suites, suiteItem], plans: state.plans.map((plan) => plan.id === activePlan.id ? { ...plan, suiteIds: [...plan.suiteIds, suiteItem.id] } : plan) });
+    setActiveSuiteId(suiteItem.id); setForm({ ...form, suiteName: "", suiteDescription: "" });
+  };
+  const createCase = () => {
+    if (!activePlan || !activeSuite || !form.caseTitle.trim() || !form.steps.trim() || !form.expected.trim()) return;
+    const steps = form.steps.split(/\r?\n/).map((item) => item.trim()).filter(Boolean);
+    const testCase: ManagedCase = { id: `TC-${String(state.cases.length + 1).padStart(4, "0")}`, planId: activePlan.id, suiteId: activeSuite.id, title: form.caseTitle.trim(), description: form.caseDescription.trim(), priority: form.priority, preconditions: form.preconditions.trim(), steps, stepStatuses: steps.map(() => "untested"), expected: form.expected.trim(), status: "untested", assignee: form.assignee.trim(), requirementIds: [], failureNote: "", evidence: [], comments: [] };
+    persist({ ...state, cases: [testCase, ...state.cases] });
+    setForm({ ...form, caseTitle: "", caseDescription: "", preconditions: "", steps: "", expected: "", assignee: "" });
+  };
+  const updateCase = (id: string, update: Partial<ManagedCase>) => persist({ ...state, cases: state.cases.map((item) => item.id === id ? { ...item, ...update } : item) });
+  const addComment = (testCase: ManagedCase, input: HTMLInputElement) => {
+    const text = input.value.trim(); if (!text) return;
+    const name = author.trim() || t("Testare", "Tester");
+    window.localStorage.setItem("dataforge:qa-author", name); setAuthor(name);
+    updateCase(testCase.id, { comments: [...testCase.comments, { id: makeId("COMMENT"), author: name, text, createdAt: new Date().toISOString() }] }); input.value = "";
+  };
+  const addFiles = async (testCase: ManagedCase, event: ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(event.target.files ?? []); event.target.value = "";
+    const accepted = files.filter((file) => file.size <= MAX_FILE_BYTES);
+    if (accepted.length !== files.length) toast.warning(t("Bilagor begränsas till 1,5 MB styck.", "Attachments are limited to 1.5 MB each."));
+    const attachments = await Promise.all(accepted.map(async (file) => ({ id: makeId("FILE"), name: file.name, mimeType: file.type || "application/octet-stream", size: file.size, dataUrl: await new Promise<string>((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result)); reader.onerror = () => reject(reader.error); reader.readAsDataURL(file); }), addedAt: new Date().toISOString() })));
+    updateCase(testCase.id, { evidence: [...testCase.evidence, ...attachments] });
+  };
+  const createRun = () => {
+    if (!activePlan || !planCases.length) return;
+    const run: TestRun = { id: makeId("RUN"), planId: activePlan.id, name: runName.trim() || `${activePlan.name} · ${new Date().toLocaleString()}`, projectId: activeProject.id, projectName: activeProject.name, environment: activeProject.environment, createdAt: new Date().toISOString(), results: planCases.map((item) => ({ caseId: item.id, status: item.status, stepStatuses: [...item.stepStatuses], failureNote: item.failureNote, completedAt: new Date().toISOString() })) };
+    persist({ ...state, runs: [run, ...state.runs] }); setRunName(""); toast.success(t("Testkörningen sparades.", "Test run saved."));
+  };
+  const addRequirement = (id = requirementInput.id, title = requirementInput.title, description = requirementInput.description, source = "Manual") => {
+    const cleanId = id.trim() || `REQ-${String(state.requirements.length + 1).padStart(3, "0")}`;
+    if (!title.trim()) return;
+    const found = state.requirements.find((item) => item.id.toLowerCase() === cleanId.toLowerCase());
+    const requirements = found ? state.requirements.map((item) => item.id === found.id ? { ...item, title: title.trim(), description, source } : item) : [...state.requirements, { id: cleanId, title: title.trim(), description, source }];
+    persist({ ...state, requirements });
+  };
+  const importRequirements = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]; event.target.value = ""; if (!file) return;
+    try { const parsed = parseRequirements(await file.text(), file.name); parsed.forEach((item) => addRequirement(item.id, item.title, item.description, file.name)); toast.success(t(`${parsed.length} krav importerade.`, `${parsed.length} requirements imported.`)); }
+    catch (error) { toast.error(error instanceof Error ? error.message : t("Kravfilen kunde inte läsas.", "Could not read the requirements file.")); }
+  };
+  const exportRequirements = () => {
+    const csv = ["id,title,description", ...state.requirements.map((item) => [item.id, item.title, item.description].map(csvCell).join(","))].join("\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" })); const anchor = document.createElement("a"); anchor.href = url; anchor.download = "dataforge-requirements.csv"; anchor.click(); URL.revokeObjectURL(url);
+  };
+  const toggleRequirement = (testCase: ManagedCase, requirementId: string) => updateCase(testCase.id, { requirementIds: testCase.requirementIds.includes(requirementId) ? testCase.requirementIds.filter((id) => id !== requirementId) : [...testCase.requirementIds, requirementId] });
+  const setCaseStatus = (testCase: ManagedCase, status: Status) => updateCase(testCase.id, { status });
+  const updateStep = (testCase: ManagedCase, stepIndex: number, status: Status) => {
+    const stepStatuses = testCase.stepStatuses.map((value, index) => index === stepIndex ? status : value);
+    const rolledStatus: Status = stepStatuses.includes("failed") ? "failed" : stepStatuses.includes("blocked") ? "blocked" : stepStatuses.length > 0 && stepStatuses.every((value) => value === "passed") ? "passed" : "untested";
+    updateCase(testCase.id, { stepStatuses, status: rolledStatus });
+  };
+  const downloadBlob = (name: string, content: string, type: string) => { const url = URL.createObjectURL(new Blob([content], { type })); const anchor = document.createElement("a"); anchor.href = url; anchor.download = name; anchor.click(); URL.revokeObjectURL(url); };
+
+  if (hydratedKey !== storageKey) return <p className="text-sm text-muted-foreground">{t("Laddar QA-arbetsyta…", "Loading QA workspace…")}</p>;
+  return <div className="space-y-5">
+    <Card><CardHeader><CardTitle>{t("Testplaner", "Test plans")}</CardTitle><CardDescription>{t("Planer, sviter och körningar är separerade per projekt och miljö.", "Plans, suites and runs are scoped to the active project and environment.")}</CardDescription></CardHeader><CardContent className="space-y-4">
+      <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto]"><div className="flex flex-wrap gap-2">{state.plans.map((plan) => <Button key={plan.id} variant={plan.id === state.activePlanId ? "default" : "outline"} onClick={() => { const next = { ...state, activePlanId: plan.id }; persist(next); setActiveSuiteId(plan.suiteIds[0] ?? ""); }}>{plan.name}</Button>)}</div><div className="flex gap-2"><Input value={form.planName} onChange={(event) => setForm({ ...form, planName: event.target.value })} placeholder={t("Ny testplan", "New test plan")} /><Button onClick={createPlan} disabled={!form.planName.trim()}><Plus className="mr-1.5 h-4 w-4" />{t("Skapa plan", "Create plan")}</Button></div></div>
+      {activePlan && <><p className="text-sm text-muted-foreground">{activeProject.name} · {activeProject.environment} · {activePlan.description || t("Ingen planbeskrivning", "No plan description")}</p><div className="flex flex-wrap items-end gap-2"><div className="min-w-52 flex-1 space-y-1"><Label>{t("Ny testsvit", "New suite")}</Label><Input value={form.suiteName} onChange={(event) => setForm({ ...form, suiteName: event.target.value })} placeholder={t("T.ex. Checkout", "e.g. Checkout")} /></div><div className="min-w-52 flex-1 space-y-1"><Label>{t("Beskrivning", "Description")}</Label><Input value={form.suiteDescription} onChange={(event) => setForm({ ...form, suiteDescription: event.target.value })} /></div><Button variant="outline" onClick={createSuite} disabled={!form.suiteName.trim()}><Plus className="mr-1 h-4 w-4" />{t("Lägg till svit", "Add suite")}</Button></div><div className="flex flex-wrap gap-2">{activePlan.suiteIds.map((id) => { const suiteItem = state.suites.find((item) => item.id === id); if (!suiteItem) return null; const amount = state.cases.filter((item) => item.planId === activePlan.id && item.suiteId === id).length; return <Button key={id} size="sm" variant={activeSuiteId === id ? "secondary" : "ghost"} onClick={() => setActiveSuiteId(id)}>{suiteItem.name}<Badge className="ml-2" variant="outline">{amount}</Badge></Button>; })}</div></>}
+    </CardContent></Card>
+
+    {activePlan && <>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5"><Metric icon={TestTube2} label={t("Testfall", "Cases")} value={planCases.length} /><Metric icon={CheckCircle2} label={t("Godkända", "Passed")} value={counts.passed} /><Metric icon={XCircle} label={t("Misslyckade", "Failed")} value={counts.failed} /><Metric icon={CircleDashed} label={t("Flaky", "Flaky")} value={flakyIds.size} /><Metric icon={CheckCircle2} label={t("Testfallstäckning", "Case coverage")} value={coverage} suffix="%" /></div>
+      <Card><CardHeader><CardTitle>{t("Testfall", "Test cases")}</CardTitle><CardDescription>{t("Förutsättningar, steg, förväntat resultat, ansvarig och kravkoppling.", "Preconditions, steps, expected result, assignee and requirement links.")}</CardDescription></CardHeader><CardContent className="space-y-4">
+        <div className="grid gap-3 md:grid-cols-2"><Field label={t("Titel", "Title")} value={form.caseTitle} onChange={(value) => setForm({ ...form, caseTitle: value })} /><Field label={t("Beskrivning", "Description")} value={form.caseDescription} onChange={(value) => setForm({ ...form, caseDescription: value })} /><Field label={t("Förutsättningar", "Preconditions")} value={form.preconditions} onChange={(value) => setForm({ ...form, preconditions: value })} /><Field label={t("Teststeg (ett per rad)", "Steps (one per line)")} value={form.steps} onChange={(value) => setForm({ ...form, steps: value })} multiline /><Field label={t("Förväntat resultat", "Expected result")} value={form.expected} onChange={(value) => setForm({ ...form, expected: value })} multiline /><Field label={t("Ansvarig testare", "Assigned tester")} value={form.assignee} onChange={(value) => setForm({ ...form, assignee: value })} /><div className="space-y-1"><Label>{t("Prioritet", "Priority")}</Label><select className="flex h-9 w-full rounded-md border border-input bg-background px-3 text-sm" value={form.priority} onChange={(event) => setForm({ ...form, priority: event.target.value as Priority })}><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="critical">Critical</option></select></div></div>
+        <Button onClick={createCase} disabled={!activeSuite || !form.caseTitle.trim() || !form.steps.trim() || !form.expected.trim()}><Plus className="mr-1.5 h-4 w-4" />{t("Skapa testfall", "Create test case")}</Button>
+        <div className="relative"><Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" /><Input className="pl-9" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={t("Sök testfall, ansvarig…", "Search cases, assignee…")} /></div>
+        {visibleCases.length === 0 ? <p className="rounded border border-dashed p-6 text-center text-sm text-muted-foreground">{t("Inga testfall i den här sviten ännu.", "No test cases in this suite yet.")}</p> : visibleCases.map((testCase) => <article key={testCase.id} className="rounded-lg border border-border p-3 sm:p-4"><div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><code className="text-xs text-muted-foreground">{testCase.id}</code><h3 className="font-medium">{testCase.title}</h3><Badge variant={testCase.priority === "critical" || testCase.priority === "high" ? "destructive" : "outline"}>{testCase.priority}</Badge>{flakyIds.has(testCase.id) && <Badge variant="secondary">Flaky</Badge>}</div><p className="mt-1 text-xs text-muted-foreground">{state.suites.find((item) => item.id === testCase.suiteId)?.name} · {testCase.assignee || t("Ingen ansvarig", "Unassigned")}</p></div><select className="h-8 rounded border border-border bg-background px-2 text-xs" value={testCase.status} onChange={(event) => setCaseStatus(testCase, event.target.value as Status)} aria-label={`${testCase.id} status`}>{Object.entries(statusLabels).map(([key, labels]) => <option key={key} value={key}>{sv ? labels[0] : labels[1]}</option>)}</select></div>
+          <details className="mt-3"><summary className="cursor-pointer text-sm text-muted-foreground">{t("Steg, evidens, kommentarer och spårbarhet", "Steps, evidence, comments and traceability")}</summary><div className="mt-3 grid gap-4 lg:grid-cols-2"><section className="space-y-2 text-sm"><p><strong>{t("Beskrivning", "Description")}:</strong> {testCase.description || "—"}</p><p><strong>{t("Förutsättningar", "Preconditions")}:</strong> {testCase.preconditions || "—"}</p><p><strong>{t("Förväntat", "Expected")}:</strong> {testCase.expected}</p><h4 className="font-medium">{t("Kör steg", "Execute steps")}</h4><ol className="space-y-2">{testCase.steps.map((step, index) => <li key={`${testCase.id}-step-${index}`} className="flex flex-wrap items-center justify-between gap-2 rounded bg-surface-subtle p-2"><span className="min-w-0 flex-1">{index + 1}. {step}</span><select className="h-7 rounded border border-border bg-background px-2 text-xs" value={testCase.stepStatuses[index] ?? "untested"} onChange={(event) => updateStep(testCase, index, event.target.value as Status)} aria-label={`${testCase.id} step ${index + 1}`}>{Object.entries(statusLabels).map(([key, labels]) => <option key={key} value={key}>{sv ? labels[0] : labels[1]}</option>)}</select></li>)}</ol><Label>{t("Felobservation (används i failure analysis)", "Observed failure (used in failure analysis)")}</Label><Textarea value={testCase.failureNote} onChange={(event) => updateCase(testCase.id, { failureNote: event.target.value })} placeholder={t("Beskriv observerat fel, inte en gissad orsak", "Describe the observed failure, not a guessed cause")} /></section>
+            <section className="space-y-4"><div><h4 className="mb-2 flex items-center gap-2 font-medium"><Link2 className="h-4 w-4" />{t("Kravkoppling", "Requirements")}</h4>{state.requirements.length ? <div className="max-h-32 space-y-1 overflow-y-auto">{state.requirements.map((requirement) => <label key={requirement.id} className="flex items-center gap-2 text-xs"><input type="checkbox" checked={testCase.requirementIds.includes(requirement.id)} onChange={() => toggleRequirement(testCase, requirement.id)} /><code>{requirement.id}</code><span className="truncate">{requirement.title}</span></label>)}</div> : <p className="text-xs text-muted-foreground">{t("Importera eller skapa krav nedan.", "Import or add requirements below.")}</p>}</div>
+              <div><h4 className="mb-2 flex items-center gap-2 font-medium"><Upload className="h-4 w-4" />{t("Evidensbilagor", "Evidence attachments")}</h4><label className="inline-flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-xs hover:bg-accent"><FileUp className="h-4 w-4" />{t("Bifoga fil eller bild", "Attach file or image")}<input type="file" className="sr-only" multiple accept="image/*,.pdf,.txt,.log,.json,.csv" onChange={(event) => void addFiles(testCase, event)} /></label><p className="mt-1 text-[11px] text-muted-foreground">{t("Filer lagras lokalt i webbläsaren, max 1,5 MB per fil.", "Files are stored locally in this browser, max 1.5 MB each.")}</p><div className="mt-2 flex flex-wrap gap-2">{testCase.evidence.map((file) => <a key={file.id} href={file.dataUrl} download={file.name} target="_blank" rel="noreferrer" className="flex max-w-full items-center gap-2 rounded border p-2 text-xs hover:bg-accent">{file.mimeType.startsWith("image/") ? <img src={file.dataUrl} alt={file.name} className="h-10 w-10 rounded object-cover" /> : <FileUp className="h-4 w-4 shrink-0" />}<span className="max-w-40 truncate">{file.name}</span><span>{(file.size / 1024).toFixed(0)} KB</span></a>)}</div></div>
+              <div><h4 className="mb-2 flex items-center gap-2 font-medium"><MessageSquare className="h-4 w-4" />{t("Kommentarer", "Comments")}</h4><div className="mb-2 flex gap-2"><Input value={author} onChange={(event) => setAuthor(event.target.value)} placeholder={t("Ditt namn", "Your name")} className="max-w-36" /><Input placeholder={t("Skriv kommentar…", "Write a comment…")} onKeyDown={(event) => { if (event.key === "Enter") addComment(testCase, event.currentTarget); }} /></div><div className="space-y-2">{testCase.comments.map((comment) => <div key={comment.id} className="rounded bg-surface-subtle p-2 text-xs"><div className="flex justify-between gap-2 font-medium"><span>{comment.author}</span><time dateTime={comment.createdAt}>{new Date(comment.createdAt).toLocaleString()}</time></div><p className="mt-1 whitespace-pre-wrap text-muted-foreground">{comment.text}</p></div>)}</div></div>
+            </section></div></details></article>)}
+      </CardContent></Card>
+
+      <div className="grid gap-4 xl:grid-cols-2"><Card><CardHeader><CardTitle>{t("Testkörning", "Test run")}</CardTitle><CardDescription>{t("Sparar oförändrad resultatögonblicksbild för projekt och miljö.", "Stores an immutable results snapshot for this project and environment.")}</CardDescription></CardHeader><CardContent className="space-y-3"><div className="flex gap-2"><Input value={runName} onChange={(event) => setRunName(event.target.value)} placeholder={t("Namn på körningen (valfritt)", "Run name (optional)")} /><Button onClick={createRun} disabled={!planCases.length}><Play className="mr-1.5 h-4 w-4" />{t("Spara körning", "Save run")}</Button></div><div className="space-y-2">{planRuns.length === 0 ? <p className="text-sm text-muted-foreground">{t("Ingen körningshistorik ännu.", "No run history yet.")}</p> : planRuns.map((run) => { const passed = run.results.filter((item) => item.status === "passed").length; const failed = run.results.filter((item) => item.status === "failed").length; const blocked = run.results.filter((item) => item.status === "blocked").length; return <div key={run.id} className="rounded border p-3"><div className="flex flex-wrap justify-between gap-2"><strong className="text-sm">{run.name}</strong><time className="text-xs text-muted-foreground" dateTime={run.createdAt}>{new Date(run.createdAt).toLocaleString()}</time></div><p className="mt-1 text-xs text-muted-foreground">{run.projectName} · {run.environment} · {passed} ✓ · {failed} ✕ · {blocked} {t("blockerade", "blocked")}</p>{failed > 0 && <div className="mt-2 space-y-1">{run.results.filter((result) => result.status === "failed").map((result) => <p key={result.caseId} className="text-xs text-destructive">{result.caseId}: {result.failureNote || t("misslyckad utan felnotering", "failed without a failure note")}</p>)}</div>}</div>; })}</div></CardContent></Card>
+        <Card><CardHeader><CardTitle>{t("Flaky-test och failure analysis", "Flaky tests & failure analysis")}</CardTitle><CardDescription>{t("Summerar endast sparade körningsresultat; ingen automatisk orsaksgissning.", "Summarizes recorded run results only; no inferred root causes.")}</CardDescription></CardHeader><CardContent className="space-y-4"><div><h3 className="mb-2 flex items-center gap-2 text-sm font-medium"><AlertTriangle className="h-4 w-4 text-warning" />{t("Instabila testfall", "Flaky cases")}</h3>{flakyIds.size ? <ul className="space-y-1 text-sm">{planCases.filter((item) => flakyIds.has(item.id)).map((item) => <li key={item.id} className="flex justify-between rounded border p-2"><span>{item.id} · {item.title}</span><Badge variant="secondary">{t("växlar mellan pass/fail", "alternates pass/fail")}</Badge></li>)}</ul> : <p className="text-xs text-muted-foreground">{t("Inte tillräckligt med varierande historiska resultat för att flagga flaky-test.", "No alternating historical outcomes sufficient to flag flaky tests.")}</p>}</div><div><h3 className="mb-2 text-sm font-medium">{t("Återkommande observerade fel", "Recurring observed failures")}</h3>{failureGroups.length ? <ul className="space-y-1 text-sm">{failureGroups.map((group) => <li key={group.note} className="rounded border p-2"><div className="flex justify-between gap-2"><span>{group.note}</span><Badge variant="destructive">{group.count}</Badge></div><p className="mt-1 text-xs text-muted-foreground">{t("Testfall", "Cases")}: {group.cases.join(", ")}</p></li>)}</ul> : <p className="text-xs text-muted-foreground">{t("Inga återkommande felnoteringar registrerade.", "No recurring failure notes recorded.")}</p>}</div></CardContent></Card></div>
+
+      <Card><CardHeader><CardTitle>{t("Krav, spårbarhet och coverage assistant", "Requirements, traceability & coverage assistant")}</CardTitle><CardDescription>{t("Importera CSV/JSON-krav, koppla dem till testfall och se otäckta krav.", "Import CSV/JSON requirements, link them to cases and find uncovered requirements.")}</CardDescription></CardHeader><CardContent className="space-y-4"><div className="flex flex-wrap items-end gap-2"><div className="w-32 space-y-1"><Label>{t("Krav-ID", "Requirement ID")}</Label><Input value={requirementInput.id} onChange={(event) => setRequirementInput({ ...requirementInput, id: event.target.value })} placeholder="REQ-001" /></div><div className="min-w-48 flex-1 space-y-1"><Label>{t("Krav", "Requirement")}</Label><Input value={requirementInput.title} onChange={(event) => setRequirementInput({ ...requirementInput, title: event.target.value })} /></div><Button variant="outline" onClick={() => { addRequirement(); setRequirementInput({ id: "", title: "", description: "" }); }} disabled={!requirementInput.title.trim()}><Plus className="mr-1 h-4 w-4" />{t("Lägg till", "Add")}</Button><label className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-md border px-3 text-sm hover:bg-accent"><Upload className="h-4 w-4" />{t("Importera", "Import")}<input type="file" accept=".csv,.json,application/json,text/csv" className="sr-only" onChange={(event) => void importRequirements(event)} /></label><Button variant="ghost" onClick={exportRequirements} disabled={!state.requirements.length}><Download className="mr-1 h-4 w-4" />CSV</Button></div>
+        <div className="grid gap-4 lg:grid-cols-2"><div className="space-y-2">{state.requirements.map((requirement) => { const linked = state.cases.filter((item) => item.requirementIds.includes(requirement.id)); return <div key={requirement.id} className="flex items-center justify-between gap-2 rounded border p-2 text-sm"><span className="min-w-0"><code className="mr-2 text-xs">{requirement.id}</code>{requirement.title}</span><Badge variant={linked.length ? "secondary" : "destructive"}>{linked.length ? `${linked.length} ${t("testfall", "cases")}` : t("Otäckt", "Uncovered")}</Badge></div>; })}{!state.requirements.length && <p className="text-sm text-muted-foreground">{t("Lägg till eller importera krav för att analysera täckning.", "Add or import requirements to analyze coverage.")}</p>}</div><div className="rounded-lg bg-surface-subtle p-4"><h3 className="font-medium">{t("Täckningsrekommendationer", "Coverage recommendations")}</h3><p className="mt-1 text-sm text-muted-foreground">{state.requirements.length ? t(`${state.requirements.filter((item) => !state.cases.some((testCase) => testCase.requirementIds.includes(item.id))).length} otäckta krav av ${state.requirements.length}. Koppla varje krav till minst ett testfall.`, `${state.requirements.filter((item) => !state.cases.some((testCase) => testCase.requirementIds.includes(item.id))).length} uncovered requirements out of ${state.requirements.length}. Link each requirement to at least one test case.`) : t("Importera krav för att få konkreta täckningsrekommendationer.", "Import requirements to get concrete coverage recommendations.")}</p><div className="mt-3 text-xs">{t("Körningsgrad", "Execution coverage")}: {coverage}% ({doneSteps}/{stepCount} {t("steg utförda", "steps executed")})</div></div></div>
+      </CardContent></Card>
+    </>}
+  </div>;
+}
+
+function Field({ label, value, onChange, multiline = false }: { label: string; value: string; onChange: (value: string) => void; multiline?: boolean }) {
+  return <div className="space-y-1"><Label>{label}</Label>{multiline ? <Textarea value={value} onChange={(event) => onChange(event.target.value)} /> : <Input value={value} onChange={(event) => onChange(event.target.value)} />}</div>;
+}
+function Metric({ icon: Icon, label, value, suffix = "" }: { icon: typeof CircleDashed; label: string; value: number; suffix?: string }) {
+  return <Card><CardContent className="flex items-center gap-3 p-3"><Icon className="h-4 w-4 shrink-0 text-primary" /><div><div className="font-display text-xl font-semibold">{value}{suffix}</div><div className="text-xs text-muted-foreground">{label}</div></div></CardContent></Card>;
+}
