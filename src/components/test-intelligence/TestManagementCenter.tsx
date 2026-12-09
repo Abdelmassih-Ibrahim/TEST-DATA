@@ -120,6 +120,10 @@ const EMPTY: QAState = {
   activePlanId: "",
 };
 const statusLabels: Record<Status, [string, string]> = {
+  draft: ["Utkast", "Draft"],
+  ready: ["Klar", "Ready"],
+  skipped: ["Överhoppad", "Skipped"],
+  deprecated: ["Utgången", "Deprecated"],
   untested: ["Ej körd", "Untested"],
   passed: ["Godkänd", "Passed"],
   failed: ["Misslyckad", "Failed"],
@@ -409,23 +413,180 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
           100,
       )
     : 0;
-  const datasetFields = dataset?.tables.flatMap((table) => table.columns.map((column) => ({ table: table.name, ...column }))) ?? [];
+  const datasetFields =
+    dataset?.tables.flatMap((table) =>
+      table.columns.map((column) => ({ table: table.name, ...column })),
+    ) ?? [];
   const coverageSuggestions = datasetFields.flatMap((field) => {
-    const linkedCases = allPlanCases.filter((item) => item.fieldName.toLowerCase() === field.key.toLowerCase());
-    const suggestions: Array<{ key: string; field: string; title: string; reason: string; step: string; expected: string }> = [];
-    if (!linkedCases.length) suggestions.push({ key: `${field.key}-coverage`, field: field.key, title: `${field.key}: ${t("grundläggande täckning", "basic coverage")}`, reason: t("Fältet saknar länkade testfall.", "The field has no linked test cases."), step: t(`Skicka ett giltigt värde för ${field.key}.`, `Submit a valid value for ${field.key}.`), expected: t("Värdet accepteras och sparas korrekt.", "The value is accepted and stored correctly.") });
-    if (field.required && !linkedCases.some((item) => /negative|required|missing|obligator|negativ|saknat/i.test(`${item.title} ${item.tags.join(" ")}`))) suggestions.push({ key: `${field.key}-required`, field: field.key, title: `${field.key}: ${t("saknat obligatoriskt värde", "missing required value")}`, reason: t("Obligatoriskt fält saknar ett explicit negativt scenario.", "Required field has no explicit negative scenario."), step: t(`Utelämna ${field.key} i indata.`, `Omit ${field.key} from the input.`), expected: t("Valideringen avvisar det saknade obligatoriska värdet.", "Validation rejects the missing required value.") });
-    if (["number", "currency", "date"].includes(field.type) && !linkedCases.some((item) => /boundary|gräns|limit|edge/i.test(`${item.title} ${item.tags.join(" ")}`))) suggestions.push({ key: `${field.key}-boundary`, field: field.key, title: `${field.key}: ${t("gränsvärde", "boundary")}`, reason: t("Numeriskt datumfält saknar ett markerat gränsvärdesscenario.", "Numeric/date field has no marked boundary scenario."), step: t(`Testa min-/maxgränser för ${field.key}.`, `Exercise the minimum/maximum boundaries for ${field.key}.`), expected: t("Gränsvärden hanteras enligt fältets specifikation.", "Boundary values are handled according to the field specification.") });
+    const linkedCases = allPlanCases.filter(
+      (item) => item.fieldName.toLowerCase() === field.key.toLowerCase(),
+    );
+    const suggestions: Array<{
+      key: string;
+      field: string;
+      title: string;
+      reason: string;
+      step: string;
+      expected: string;
+    }> = [];
+    if (!linkedCases.length)
+      suggestions.push({
+        key: `${field.key}-coverage`,
+        field: field.key,
+        title: `${field.key}: ${t("grundläggande täckning", "basic coverage")}`,
+        reason: t("Fältet saknar länkade testfall.", "The field has no linked test cases."),
+        step: t(
+          `Skicka ett giltigt värde för ${field.key}.`,
+          `Submit a valid value for ${field.key}.`,
+        ),
+        expected: t(
+          "Värdet accepteras och sparas korrekt.",
+          "The value is accepted and stored correctly.",
+        ),
+      });
+    if (
+      field.required &&
+      !linkedCases.some((item) =>
+        /negative|required|missing|obligator|negativ|saknat/i.test(
+          `${item.title} ${item.tags.join(" ")}`,
+        ),
+      )
+    )
+      suggestions.push({
+        key: `${field.key}-required`,
+        field: field.key,
+        title: `${field.key}: ${t("saknat obligatoriskt värde", "missing required value")}`,
+        reason: t(
+          "Obligatoriskt fält saknar ett explicit negativt scenario.",
+          "Required field has no explicit negative scenario.",
+        ),
+        step: t(`Utelämna ${field.key} i indata.`, `Omit ${field.key} from the input.`),
+        expected: t(
+          "Valideringen avvisar det saknade obligatoriska värdet.",
+          "Validation rejects the missing required value.",
+        ),
+      });
+    if (
+      ["number", "currency", "date"].includes(field.type) &&
+      !linkedCases.some((item) =>
+        /boundary|gräns|limit|edge/i.test(`${item.title} ${item.tags.join(" ")}`),
+      )
+    )
+      suggestions.push({
+        key: `${field.key}-boundary`,
+        field: field.key,
+        title: `${field.key}: ${t("gränsvärde", "boundary")}`,
+        reason: t(
+          "Numeriskt datumfält saknar ett markerat gränsvärdesscenario.",
+          "Numeric/date field has no marked boundary scenario.",
+        ),
+        step: t(
+          `Testa min-/maxgränser för ${field.key}.`,
+          `Exercise the minimum/maximum boundaries for ${field.key}.`,
+        ),
+        expected: t(
+          "Gränsvärden hanteras enligt fältets specifikation.",
+          "Boundary values are handled according to the field specification.",
+        ),
+      });
     return suggestions;
   });
+  const hasScenarioTag = (pattern: RegExp) =>
+    allPlanCases.some((item) => pattern.test(`${item.title} ${item.tags.join(" ")}`));
+  if (
+    dataset?.tables.length &&
+    dataset.tables.length > 1 &&
+    !hasScenarioTag(/relation|referential|foreign key|relationer|referens/i)
+  )
+    coverageSuggestions.push({
+      key: "relations-integrity",
+      field: "",
+      title: t("Relationskontroll mellan tabeller", "Cross-table relationship integrity"),
+      reason: t(
+        "Datasetet har flera tabeller men ingen kopplad relationskontroll.",
+        "The dataset has multiple tables but no linked relationship check.",
+      ),
+      step: t(
+        "Skapa data med giltiga och ogiltiga referenser mellan relaterade tabeller.",
+        "Exercise valid and invalid references across related tables.",
+      ),
+      expected: t(
+        "Referensintegriteten valideras och ogiltiga länkar hanteras enligt reglerna.",
+        "Referential integrity is validated and invalid links are handled according to rules.",
+      ),
+    });
+  if (
+    dataset?.category === "api_events" &&
+    !hasScenarioTag(/api|response|status code|felhantering/i)
+  )
+    coverageSuggestions.push({
+      key: "api-error-response",
+      field: "",
+      title: t("API-svar och felhantering", "API responses and error handling"),
+      reason: t(
+        "API-dataset saknar kopplat scenario för fel- eller gränssvar.",
+        "API dataset has no linked error or boundary response scenario.",
+      ),
+      step: t(
+        "Skicka giltiga, felaktiga och gränsöverskridande API-anrop.",
+        "Submit valid, invalid and boundary API requests.",
+      ),
+      expected: t(
+        "Statuskod och svarskropp matchar API-kontraktet.",
+        "Status code and response body match the API contract.",
+      ),
+    });
+  if (!hasScenarioTag(/transition|state change|statusÃ¶vergÃ¥ng|status transition/i))
+    coverageSuggestions.push({
+      key: "state-transition",
+      field: "",
+      title: t("Statusövergångar", "State transitions"),
+      reason: t(
+        "Inga testfall är märkta som statusövergångstester.",
+        "No test cases are tagged as state-transition tests.",
+      ),
+      step: t(
+        "Testa en tillåten och en otillåten statusövergång.",
+        "Exercise one valid and one invalid state transition.",
+      ),
+      expected: t(
+        "Tillåtna övergångar accepteras och otillåtna blockeras.",
+        "Valid transitions are accepted and invalid transitions are rejected.",
+      ),
+    });
+  if (!hasScenarioTag(/error handling|error path|exception|felhantering/i))
+    coverageSuggestions.push({
+      key: "error-handling",
+      field: "",
+      title: t("Felhanteringsscenario", "Error-handling scenario"),
+      reason: t(
+        "Inget testfall är märkt för felhantering.",
+        "No test case is tagged for error handling.",
+      ),
+      step: t(
+        "Simulera ett ogiltigt indata- eller tjänstefel.",
+        "Simulate invalid input or a service error.",
+      ),
+      expected: t(
+        "Felet rapporteras tydligt utan att korrupt data sparas.",
+        "The error is reported clearly without persisting corrupt data.",
+      ),
+    });
   const planRuns = state.runs.filter((run) => run.planId === state.activePlanId);
   const activeRun = planRuns.find((run) => run.status === "running");
   const flakyIds = new Set(
     planCases
       .filter((testCase) => {
-        const history = planRuns.filter((run) => run.status === "completed").flatMap((run) =>
-          run.results.filter((result) => result.caseId === testCase.id && ["passed", "failed"].includes(result.status)).map((result) => result.status),
-        );
+        const history = planRuns
+          .filter((run) => run.status === "completed")
+          .flatMap((run) =>
+            run.results
+              .filter(
+                (result) =>
+                  result.caseId === testCase.id && ["passed", "failed"].includes(result.status),
+              )
+              .map((result) => result.status),
+          );
         const recent = history.slice(0, 4);
         return (
           history.length >= 3 &&
@@ -554,10 +715,46 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
     );
   };
   const createSuggestedCase = (suggestion: (typeof coverageSuggestions)[number]) => {
-    if (!activePlan || !activeSuite) { toast.error(t("Välj eller skapa en testsvit först.", "Select or create a test suite first.")); return; }
-    const testCase: ManagedCase = { id: makeId("TC"), planId: activePlan.id, suiteId: activeSuite.id, title: suggestion.title, description: suggestion.reason, priority: "high", preconditions: "", steps: [suggestion.step], stepStatuses: ["untested"], testData: "", fieldName: suggestion.field, expected: suggestion.expected, actualResult: "", status: "draft", assignee: "", tags: [suggestion.key.includes("boundary") ? "boundary" : suggestion.key.includes("required") ? "negative" : "coverage"], environment: activeProject.environment, datasetId: dataset?.id ?? "", seed: dataset?.config.seed ?? config.seed, requirementIds: [], bugIds: [], failureNote: "", evidence: [], comments: [] };
+    if (!activePlan || !activeSuite) {
+      toast.error(t("Välj eller skapa en testsvit först.", "Select or create a test suite first."));
+      return;
+    }
+    const testCase: ManagedCase = {
+      id: makeId("TC"),
+      planId: activePlan.id,
+      suiteId: activeSuite.id,
+      title: suggestion.title,
+      description: suggestion.reason,
+      priority: "high",
+      preconditions: "",
+      steps: [suggestion.step],
+      stepStatuses: ["untested"],
+      testData: "",
+      fieldName: suggestion.field,
+      expected: suggestion.expected,
+      actualResult: "",
+      status: "draft",
+      assignee: "",
+      tags: [
+        suggestion.key.includes("boundary")
+          ? "boundary"
+          : suggestion.key.includes("required")
+            ? "negative"
+            : "coverage",
+      ],
+      environment: activeProject.environment,
+      datasetId: dataset?.id ?? "",
+      seed: dataset?.config.seed ?? config.seed,
+      requirementIds: [],
+      bugIds: [],
+      failureNote: "",
+      evidence: [],
+      comments: [],
+    };
     persist({ ...state, cases: [testCase, ...state.cases] });
-    toast.success(t("Föreslaget testfall skapades som utkast.", "Suggested test case created as a draft."));
+    toast.success(
+      t("Föreslaget testfall skapades som utkast.", "Suggested test case created as a draft."),
+    );
   };
   const updateCase = (id: string, update: Partial<ManagedCase>) =>
     persist({
@@ -642,27 +839,80 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
     }
   };
   const readEvidenceFiles = async (files: File[]): Promise<Evidence[]> =>
-    Promise.all(files.filter((file) => file.size <= MAX_FILE_BYTES).map(async (file) => ({
-      id: makeId("FILE"), name: file.name, mimeType: file.type || "application/octet-stream", size: file.size,
-      dataUrl: await new Promise<string>((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result)); reader.onerror = () => reject(reader.error); reader.readAsDataURL(file); }),
-      addedAt: new Date().toISOString(),
-    })));
+    Promise.all(
+      files
+        .filter((file) => file.size <= MAX_FILE_BYTES)
+        .map(async (file) => ({
+          id: makeId("FILE"),
+          name: file.name,
+          mimeType: file.type || "application/octet-stream",
+          size: file.size,
+          dataUrl: await new Promise<string>((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(String(reader.result));
+            reader.onerror = () => reject(reader.error);
+            reader.readAsDataURL(file);
+          }),
+          addedAt: new Date().toISOString(),
+        })),
+    );
   const addRunFiles = async (run: TestRun, event: ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(event.target.files ?? []); event.target.value = "";
-    try { const evidence = await readEvidenceFiles(files); persist({ ...state, runs: state.runs.map((item) => item.id === run.id ? { ...item, evidence: [...item.evidence, ...evidence] } : item) }); }
-    catch { toast.error(t("Kunde inte läsa körningsbilagan.", "Could not read run attachment.")); }
+    const files = Array.from(event.target.files ?? []);
+    event.target.value = "";
+    try {
+      const evidence = await readEvidenceFiles(files);
+      persist({
+        ...state,
+        runs: state.runs.map((item) =>
+          item.id === run.id ? { ...item, evidence: [...item.evidence, ...evidence] } : item,
+        ),
+      });
+    } catch {
+      toast.error(t("Kunde inte läsa körningsbilagan.", "Could not read run attachment."));
+    }
   };
   const addBugFiles = async (bug: BugReport, event: ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(event.target.files ?? []); event.target.value = "";
-    try { const evidence = await readEvidenceFiles(files); const next = bugReports.map((item) => item.id === bug.id ? { ...item, evidence: [...(item.evidence ?? []), ...evidence] } : item); saveBugReports(next); setBugReports(next); }
-    catch { toast.error(t("Kunde inte läsa buggbilagan.", "Could not read bug attachment.")); }
+    const files = Array.from(event.target.files ?? []);
+    event.target.value = "";
+    try {
+      const evidence = await readEvidenceFiles(files);
+      const next = bugReports.map((item) =>
+        item.id === bug.id ? { ...item, evidence: [...(item.evidence ?? []), ...evidence] } : item,
+      );
+      saveBugReports(next);
+      setBugReports(next);
+    } catch {
+      toast.error(t("Kunde inte läsa buggbilagan.", "Could not read bug attachment."));
+    }
+  };
+  const importAutomatedResults = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]; event.target.value = "";
+    if (!file || !activeRun) return;
+    try {
+      const parsed: unknown = JSON.parse(await file.text());
+      const rows = Array.isArray(parsed) ? parsed : (parsed as { results?: unknown }).results;
+      if (!Array.isArray(rows)) throw new Error("JSON must contain a results array.");
+      const statuses: RunStatus[] = ["untested", "passed", "failed", "blocked", "skipped"];
+      const nextResults = activeRun.results.map((result) => {
+        const external = rows.find((row) => row && typeof row === "object" && (row as { caseId?: unknown }).caseId === result.caseId) as { status?: unknown; actualResult?: unknown; failureNote?: unknown } | undefined;
+        if (!external) return result;
+        if (!statuses.includes(String(external.status) as RunStatus) || external.status === "untested") throw new Error(`Invalid external result for ${result.caseId}.`);
+        return { ...result, status: external.status as RunStatus, actualResult: String(external.actualResult ?? ""), failureNote: String(external.failureNote ?? ""), completedAt: new Date().toISOString(), executionKind: "automated" as const };
+      });
+      if (nextResults.every((item) => item.status === "untested")) throw new Error("No imported case IDs matched this run.");
+      const complete = nextResults.every((item) => item.status !== "untested");
+      const updated: TestRun = { ...activeRun, results: nextResults, status: complete ? "completed" : "running", ...(complete ? { completedAt: new Date().toISOString() } : {}) };
+      persist({ ...state, runs: state.runs.map((run) => run.id === updated.id ? updated : run) });
+      toast.success(t("Externa automationsresultat importerades.", "External automation results imported."));
+    } catch (error) { toast.error(error instanceof Error ? error.message : t("Resultatfilen kunde inte läsas.", "Could not read the results file.")); }
   };
   const createRun = (
     caseScope = runSuiteIds.length
       ? allPlanCases.filter((item) => runSuiteIds.includes(item.suiteId))
       : planCases,
   ) => {
-    if (!activePlan || !caseScope.length) return;
+    caseScope = caseScope.filter((item) => item.status !== "draft" && item.status !== "deprecated");
+    if (!activePlan || !caseScope.length || activeRun) return;
     const run: TestRun = {
       id: makeId("RUN"),
       planId: activePlan.id,
@@ -1185,7 +1435,15 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
                                   }
                                   aria-label={`${testCase.id} step ${index + 1}`}
                                 >
-                                  {(["untested", "passed", "failed", "blocked", "skipped"] as RunStatus[]).map((key) => (
+                                  {(
+                                    [
+                                      "untested",
+                                      "passed",
+                                      "failed",
+                                      "blocked",
+                                      "skipped",
+                                    ] as RunStatus[]
+                                  ).map((key) => (
                                     <option key={key} value={key}>
                                       {sv ? statusLabels[key][0] : statusLabels[key][1]}
                                     </option>
@@ -1244,9 +1502,46 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
                             )}
                           </div>
                           <div>
-                            <h4 className="mb-2 flex items-center gap-2 font-medium">{t("Kopplade buggar", "Linked bugs")}</h4>
-                            {bugReports.length ? <div className="max-h-28 space-y-1 overflow-y-auto">{bugReports.map((bug) => <label key={bug.id} className="flex items-center gap-2 text-xs"><input type="checkbox" checked={testCase.bugIds.includes(bug.id)} onChange={() => updateCase(testCase.id, { bugIds: testCase.bugIds.includes(bug.id) ? testCase.bugIds.filter((id) => id !== bug.id) : [...testCase.bugIds, bug.id] })} /><code>{bug.id}</code><span className="truncate">{bug.title}</span><Badge variant="outline">{bug.status}</Badge></label>)}</div> : <p className="text-xs text-muted-foreground">{t("Skapa buggrapporter i Bug Reproduction Studio för att koppla dem.", "Create bug reports in Bug Reproduction Studio to link them here.")}</p>}
-                            {testCase.datasetId && <p className="mt-1 text-xs text-muted-foreground">{t("Dataset", "Dataset")}: {localDatasets.find((item) => item.id === testCase.datasetId)?.name ?? testCase.datasetId} · seed {testCase.seed ?? "—"}</p>}
+                            <h4 className="mb-2 flex items-center gap-2 font-medium">
+                              {t("Kopplade buggar", "Linked bugs")}
+                            </h4>
+                            {bugReports.length ? (
+                              <div className="max-h-28 space-y-1 overflow-y-auto">
+                                {bugReports.map((bug) => (
+                                  <label key={bug.id} className="flex items-center gap-2 text-xs">
+                                    <input
+                                      type="checkbox"
+                                      checked={testCase.bugIds.includes(bug.id)}
+                                      onChange={() =>
+                                        updateCase(testCase.id, {
+                                          bugIds: testCase.bugIds.includes(bug.id)
+                                            ? testCase.bugIds.filter((id) => id !== bug.id)
+                                            : [...testCase.bugIds, bug.id],
+                                        })
+                                      }
+                                    />
+                                    <code>{bug.id}</code>
+                                    <span className="truncate">{bug.title}</span>
+                                    <Badge variant="outline">{bug.status}</Badge>
+                                  </label>
+                                ))}
+                              </div>
+                            ) : (
+                              <p className="text-xs text-muted-foreground">
+                                {t(
+                                  "Skapa buggrapporter i Bug Reproduction Studio för att koppla dem.",
+                                  "Create bug reports in Bug Reproduction Studio to link them here.",
+                                )}
+                              </p>
+                            )}
+                            {testCase.datasetId && (
+                              <p className="mt-1 text-xs text-muted-foreground">
+                                {t("Dataset", "Dataset")}:{" "}
+                                {localDatasets.find((item) => item.id === testCase.datasetId)
+                                  ?.name ?? testCase.datasetId}{" "}
+                                · seed {testCase.seed ?? "—"}
+                              </p>
+                            )}
                           </div>
                           <div>
                             <h4 className="mb-2 flex items-center gap-2 font-medium">
@@ -1355,14 +1650,73 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-3">
-                <div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" disabled={!planRuns.length} onClick={() => downloadBlob("dataforge-test-run-history.json", JSON.stringify(planRuns, null, 2), "application/json")}><Download className="mr-1 h-4 w-4" />JSON</Button><Button size="sm" variant="outline" disabled={!planRuns.length} onClick={() => downloadBlob("dataforge-test-run-history.csv", ["run_id,run_name,project,environment,status,case_id,result,actual_result,failure_note,execution_type", ...planRuns.flatMap((run) => run.results.map((result) => [run.id, run.name, run.projectName, run.environment, run.status, result.caseId, result.status, result.actualResult, result.failureNote, result.executionKind].map((value) => csvCell(String(value))).join(",")))].join("\n"), "text/csv;charset=utf-8")}><Download className="mr-1 h-4 w-4" />CSV</Button><Button size="sm" variant="outline" disabled={!planRuns.length} onClick={() => window.print()}>{t("Skriv ut rapport / PDF", "Print report / PDF")}</Button></div>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={!planRuns.length}
+                    onClick={() =>
+                      downloadBlob(
+                        "dataforge-test-run-history.json",
+                        JSON.stringify(planRuns, null, 2),
+                        "application/json",
+                      )
+                    }
+                  >
+                    <Download className="mr-1 h-4 w-4" />
+                    JSON
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={!planRuns.length}
+                    onClick={() =>
+                      downloadBlob(
+                        "dataforge-test-run-history.csv",
+                        [
+                          "run_id,run_name,project,environment,status,case_id,result,actual_result,failure_note,execution_type",
+                          ...planRuns.flatMap((run) =>
+                            run.results.map((result) =>
+                              [
+                                run.id,
+                                run.name,
+                                run.projectName,
+                                run.environment,
+                                run.status,
+                                result.caseId,
+                                result.status,
+                                result.actualResult,
+                                result.failureNote,
+                                result.executionKind,
+                              ]
+                                .map((value) => csvCell(String(value)))
+                                .join(","),
+                            ),
+                          ),
+                        ].join("\n"),
+                        "text/csv;charset=utf-8",
+                      )
+                    }
+                  >
+                    <Download className="mr-1 h-4 w-4" />
+                    CSV
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={!planRuns.length}
+                    onClick={() => window.print()}
+                  >
+                    {t("Skriv ut rapport / PDF", "Print report / PDF")}
+                  </Button>
+                </div>
                 <div className="flex gap-2">
                   <Input
                     value={runName}
                     onChange={(event) => setRunName(event.target.value)}
                     placeholder={t("Namn på körningen (valfritt)", "Run name (optional)")}
                   />
-                  <Button onClick={createRun} disabled={!planCases.length}>
+                  <Button onClick={createRun} disabled={!planCases.length || !!activeRun}>
                     <Play className="mr-1.5 h-4 w-4" />
                     {t("Spara körning", "Save run")}
                   </Button>
@@ -1505,7 +1859,10 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
                 <select
                   className="h-9 min-w-56 rounded-md border border-input bg-background px-3 text-sm"
                   value={changedRequirementId}
-                  onChange={(event) => { setChangedRequirementId(event.target.value); setChangedDatasetId(""); }}
+                  onChange={(event) => {
+                    setChangedRequirementId(event.target.value);
+                    setChangedDatasetId("");
+                  }}
                 >
                   <option value="">{t("Välj ändrat krav", "Select changed requirement")}</option>
                   {state.requirements.map((requirement) => (
@@ -1514,7 +1871,21 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
                     </option>
                   ))}
                 </select>
-                <select className="h-9 min-w-56 rounded-md border border-input bg-background px-3 text-sm" value={changedDatasetId} onChange={(event) => { setChangedDatasetId(event.target.value); setChangedRequirementId(""); }}><option value="">{t("Välj ändrat dataset", "Select changed dataset")}</option>{localDatasets.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
+                <select
+                  className="h-9 min-w-56 rounded-md border border-input bg-background px-3 text-sm"
+                  value={changedDatasetId}
+                  onChange={(event) => {
+                    setChangedDatasetId(event.target.value);
+                    setChangedRequirementId("");
+                  }}
+                >
+                  <option value="">{t("Välj ändrat dataset", "Select changed dataset")}</option>
+                  {localDatasets.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.name}
+                    </option>
+                  ))}
+                </select>
                 {(changedRequirementId || changedDatasetId) && (
                   <Button
                     variant="outline"
@@ -1595,7 +1966,15 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
                     }
                   />
                 </div>
-                <div className="min-w-48 flex-1 space-y-1"><Label>{t("Beskrivning", "Description")}</Label><Input value={requirementInput.description} onChange={(event) => setRequirementInput({ ...requirementInput, description: event.target.value })} /></div>
+                <div className="min-w-48 flex-1 space-y-1">
+                  <Label>{t("Beskrivning", "Description")}</Label>
+                  <Input
+                    value={requirementInput.description}
+                    onChange={(event) =>
+                      setRequirementInput({ ...requirementInput, description: event.target.value })
+                    }
+                  />
+                </div>
                 <Button
                   variant="outline"
                   onClick={() => {
@@ -1617,8 +1996,28 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
                     onChange={(event) => void importRequirements(event)}
                   />
                 </label>
-                <Button variant="ghost" onClick={exportRequirements} disabled={!state.requirements.length}><Download className="mr-1 h-4 w-4" />CSV</Button>
-                <Button variant="ghost" onClick={() => downloadBlob("dataforge-requirements.json", JSON.stringify(state.requirements, null, 2), "application/json")} disabled={!state.requirements.length}><Download className="mr-1 h-4 w-4" />JSON</Button>
+                <Button
+                  variant="ghost"
+                  onClick={exportRequirements}
+                  disabled={!state.requirements.length}
+                >
+                  <Download className="mr-1 h-4 w-4" />
+                  CSV
+                </Button>
+                <Button
+                  variant="ghost"
+                  onClick={() =>
+                    downloadBlob(
+                      "dataforge-requirements.json",
+                      JSON.stringify(state.requirements, null, 2),
+                      "application/json",
+                    )
+                  }
+                  disabled={!state.requirements.length}
+                >
+                  <Download className="mr-1 h-4 w-4" />
+                  JSON
+                </Button>
               </div>
               <div className="grid gap-4 lg:grid-cols-2">
                 <div className="space-y-2">
@@ -1786,6 +2185,45 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
                             {testCase.id} · {testCase.title}
                           </strong>
                           <p className="text-xs text-muted-foreground">{testCase.expected}</p>
+                          <details className="mt-1">
+                            <summary className="cursor-pointer text-xs">
+                              {t("Stegresultat", "Step results")}
+                            </summary>
+                            <ol className="mt-1 space-y-1">
+                              {testCase.steps.map((step, index) => (
+                                <li
+                                  key={`${result.caseId}-run-step-${index}`}
+                                  className="flex items-center justify-between gap-2 text-xs"
+                                >
+                                  <span className="truncate">
+                                    {index + 1}. {step}
+                                  </span>
+                                  <select
+                                    className="h-7 rounded border bg-background px-1"
+                                    value={result.stepStatuses[index] ?? "untested"}
+                                    onChange={(event) => {
+                                      const stepStatuses = result.stepStatuses.map(
+                                        (status, stepIndex) =>
+                                          stepIndex === index
+                                            ? (event.target.value as RunStatus)
+                                            : status,
+                                      );
+                                      updateRunResult(activeRun, result.caseId, { stepStatuses });
+                                    }}
+                                    aria-label={`${result.caseId} run step ${index + 1}`}
+                                  >
+                                    {["untested", "passed", "failed", "blocked", "skipped"].map(
+                                      (status) => (
+                                        <option key={status} value={status}>
+                                          {statusLabels[status as Status][sv ? 0 : 1]}
+                                        </option>
+                                      ),
+                                    )}
+                                  </select>
+                                </li>
+                              ))}
+                            </ol>
+                          </details>
                         </div>
                         <select
                           className="h-8 rounded border bg-background px-2 text-xs"
@@ -1828,7 +2266,32 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
                       </div>
                     );
                   })}
-                  <div className="space-y-2 border-t pt-3"><Label>{t("Körningsbevis", "Run evidence")}</Label><label className="inline-flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-xs hover:bg-accent"><FileUp className="h-4 w-4" />{t("Bifoga logg, bild eller rapport", "Attach log, image or report")}<input type="file" className="sr-only" multiple accept="image/*,.pdf,.txt,.log,.json,.csv" onChange={(event) => void addRunFiles(activeRun, event)} /></label><div className="flex flex-wrap gap-2">{activeRun.evidence.map((file) => <a key={file.id} href={file.dataUrl} download={file.name} className="rounded border p-2 text-xs">{file.name} · {(file.size / 1024).toFixed(0)} KB</a>)}</div></div>
+                  <div className="space-y-2 border-t pt-3">
+                    <Label>{t("Körningsbevis", "Run evidence")}</Label>
+                    <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-xs hover:bg-accent">
+                      <FileUp className="h-4 w-4" />
+                      {t("Bifoga logg, bild eller rapport", "Attach log, image or report")}
+                      <input
+                        type="file"
+                        className="sr-only"
+                        multiple
+                        accept="image/*,.pdf,.txt,.log,.json,.csv"
+                        onChange={(event) => void addRunFiles(activeRun, event)}
+                      />
+                    </label>
+                    <div className="flex flex-wrap gap-2">
+                      {activeRun.evidence.map((file) => (
+                        <a
+                          key={file.id}
+                          href={file.dataUrl}
+                          download={file.name}
+                          className="rounded border p-2 text-xs"
+                        >
+                          {file.name} · {(file.size / 1024).toFixed(0)} KB
+                        </a>
+                      ))}
+                    </div>
+                  </div>
                   <p className="text-xs text-muted-foreground">
                     {t("Metod", "Method")}: {activeRun.results[0]?.executionKind}.{" "}
                     {t(
@@ -1847,8 +2310,146 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
               )}
             </CardContent>
           </Card>
-          <Card><CardHeader><CardTitle>{t("Krav och dataspårbarhet", "Requirements and data traceability")}</CardTitle><CardDescription>{t("Följ krav till testfall, resultat, dataset och buggar.", "Trace requirements to cases, results, datasets and bugs.")}</CardDescription></CardHeader><CardContent className="space-y-2">{state.requirements.map((requirement) => { const linked = allPlanCases.filter((item) => item.requirementIds.includes(requirement.id)); const failed = planRuns.flatMap((run) => run.results).filter((result) => linked.some((item) => item.id === result.caseId) && result.status === "failed").length; return <details key={requirement.id} className="rounded border p-2"><summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-sm"><span><code className="mr-2 text-xs">{requirement.id}</code>{requirement.title}</span><span className="flex gap-2"><Badge variant={linked.length ? "secondary" : "destructive"}>{linked.length} {t("testfall", "cases")}</Badge>{failed > 0 && <Badge variant="destructive">{failed} {t("misslyckade körresultat", "failed run results")}</Badge>}</span></summary>{requirement.description && <p className="mt-2 text-xs text-muted-foreground">{requirement.description}</p>}<ul className="mt-2 space-y-1 text-xs">{linked.map((item) => <li key={item.id} className="flex flex-wrap justify-between gap-2 rounded bg-surface-subtle p-2"><span>{item.id} · {item.title}</span><span>{item.fieldName || t("fält ej mappat", "field not mapped")} · {localDatasets.find((ds) => ds.id === item.datasetId)?.name ?? t("inget dataset", "no dataset")} · {item.bugIds.map((id) => bugReports.find((bug) => bug.id === id)?.title ?? id).join(", ") || t("inga buggar", "no linked bugs")}</span></li>)}</ul>{!linked.length && <p className="mt-2 text-xs text-muted-foreground">{t("Koppla kravet till ett eller flera testfall för att slutföra spårbarheten.", "Link the requirement to one or more test cases to complete traceability.")}</p>}</details>; })}</CardContent></Card>
-          <Card><CardHeader><CardTitle>{t("Evidenshanterare: buggar och testfall", "Evidence manager: bugs and test cases")}</CardTitle><CardDescription>{t("Bifoga faktiska loggar, bilder eller exporter till buggrapporter. Max 1,5 MB per fil.", "Attach actual logs, images or exports to bug reports. 1.5 MB maximum per file.")}</CardDescription></CardHeader><CardContent className="space-y-2">{bugReports.length ? bugReports.map((bug) => <div key={bug.id} className="flex flex-wrap items-center justify-between gap-2 rounded border p-2 text-sm"><span><code>{bug.id}</code> · {bug.title} · {bug.status}</span><div className="flex flex-wrap items-center gap-2"><label className="cursor-pointer rounded border px-2 py-1 text-xs hover:bg-accent">{t("Bifoga bevis", "Attach evidence")}<input type="file" className="sr-only" multiple accept="image/*,.pdf,.txt,.log,.json,.csv" onChange={(event) => void addBugFiles(bug, event)} /></label>{(bug.evidence ?? []).map((file) => <a key={file.id} className="rounded border px-2 py-1 text-xs" href={file.dataUrl} download={file.name}>{file.name}</a>)}</div></div>) : <p className="text-sm text-muted-foreground">{t("Inga buggrapporter hittades. Skapa dem i Bug Reproduction Studio.", "No bug reports found. Create them in Bug Reproduction Studio.")}</p>}</CardContent></Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>
+                {t("Krav och dataspårbarhet", "Requirements and data traceability")}
+              </CardTitle>
+              <CardDescription>
+                {t(
+                  "Följ krav till testfall, resultat, dataset och buggar.",
+                  "Trace requirements to cases, results, datasets and bugs.",
+                )}
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              {state.requirements.map((requirement) => {
+                const linked = allPlanCases.filter((item) =>
+                  item.requirementIds.includes(requirement.id),
+                );
+                const failed = planRuns
+                  .flatMap((run) => run.results)
+                  .filter(
+                    (result) =>
+                      linked.some((item) => item.id === result.caseId) &&
+                      result.status === "failed",
+                  ).length;
+                return (
+                  <details key={requirement.id} className="rounded border p-2">
+                    <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-sm">
+                      <span>
+                        <code className="mr-2 text-xs">{requirement.id}</code>
+                        {requirement.title}
+                      </span>
+                      <span className="flex gap-2">
+                        <Badge variant={linked.length ? "secondary" : "destructive"}>
+                          {linked.length} {t("testfall", "cases")}
+                        </Badge>
+                        {failed > 0 && (
+                          <Badge variant="destructive">
+                            {failed} {t("misslyckade körresultat", "failed run results")}
+                          </Badge>
+                        )}
+                      </span>
+                    </summary>
+                    {requirement.description && (
+                      <p className="mt-2 text-xs text-muted-foreground">
+                        {requirement.description}
+                      </p>
+                    )}
+                    <ul className="mt-2 space-y-1 text-xs">
+                      {linked.map((item) => (
+                        <li
+                          key={item.id}
+                          className="flex flex-wrap justify-between gap-2 rounded bg-surface-subtle p-2"
+                        >
+                          <span>
+                            {item.id} · {item.title}
+                          </span>
+                          <span>
+                            {item.fieldName || t("fält ej mappat", "field not mapped")} ·{" "}
+                            {localDatasets.find((ds) => ds.id === item.datasetId)?.name ??
+                              t("inget dataset", "no dataset")}{" "}
+                            ·{" "}
+                            {item.bugIds
+                              .map((id) => bugReports.find((bug) => bug.id === id)?.title ?? id)
+                              .join(", ") || t("inga buggar", "no linked bugs")}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                    {!linked.length && (
+                      <p className="mt-2 text-xs text-muted-foreground">
+                        {t(
+                          "Koppla kravet till ett eller flera testfall för att slutföra spårbarheten.",
+                          "Link the requirement to one or more test cases to complete traceability.",
+                        )}
+                      </p>
+                    )}
+                  </details>
+                );
+              })}
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>
+                {t(
+                  "Evidenshanterare: buggar och testfall",
+                  "Evidence manager: bugs and test cases",
+                )}
+              </CardTitle>
+              <CardDescription>
+                {t(
+                  "Bifoga faktiska loggar, bilder eller exporter till buggrapporter. Max 1,5 MB per fil.",
+                  "Attach actual logs, images or exports to bug reports. 1.5 MB maximum per file.",
+                )}
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              {bugReports.length ? (
+                bugReports.map((bug) => (
+                  <div
+                    key={bug.id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded border p-2 text-sm"
+                  >
+                    <span>
+                      <code>{bug.id}</code> · {bug.title} · {bug.status}
+                    </span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <label className="cursor-pointer rounded border px-2 py-1 text-xs hover:bg-accent">
+                        {t("Bifoga bevis", "Attach evidence")}
+                        <input
+                          type="file"
+                          className="sr-only"
+                          multiple
+                          accept="image/*,.pdf,.txt,.log,.json,.csv"
+                          onChange={(event) => void addBugFiles(bug, event)}
+                        />
+                      </label>
+                      {(bug.evidence ?? []).map((file) => (
+                        <a
+                          key={file.id}
+                          className="rounded border px-2 py-1 text-xs"
+                          href={file.dataUrl}
+                          download={file.name}
+                        >
+                          {file.name}
+                        </a>
+                      ))}
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  {t(
+                    "Inga buggrapporter hittades. Skapa dem i Bug Reproduction Studio.",
+                    "No bug reports found. Create them in Bug Reproduction Studio.",
+                  )}
+                </p>
+              )}
+            </CardContent>
+          </Card>
         </>
       )}
     </div>

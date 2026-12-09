@@ -1,4 +1,8 @@
-import { GENERATOR_CATEGORY_IDS, type FieldType, type GeneratorConfig } from "@/lib/generator/types";
+import {
+  GENERATOR_CATEGORY_IDS,
+  type FieldType,
+  type GeneratorConfig,
+} from "@/lib/generator/types";
 
 export type ScenarioStatus = "draft" | "passed" | "failed" | "blocked";
 export type BugPriority = "low" | "medium" | "high" | "critical";
@@ -32,7 +36,14 @@ export interface BugReport {
   datasetId: string | null;
   seed: number;
   config: GeneratorConfig;
-  evidence?: Array<{ id: string; name: string; mimeType: string; size: number; dataUrl: string; addedAt: string }>;
+  evidence?: Array<{
+    id: string;
+    name: string;
+    mimeType: string;
+    size: number;
+    dataUrl: string;
+    addedAt: string;
+  }>;
   updatedAt: string;
 }
 
@@ -71,42 +82,66 @@ export interface ApiSimulationResult {
 const SCENARIOS_KEY = "dataforge:test_intelligence:scenarios:v1";
 const BUGS_KEY = "dataforge:test_intelligence:bugs:v1";
 const API_FIXTURES_KEY = "dataforge:test_intelligence:api_fixtures:v1";
-export const SIMULATED_STATUS_CODES = [200, 201, 204, 400, 401, 403, 404, 409, 422, 429, 500, 503] as const;
+export const SIMULATED_STATUS_CODES = [
+  200, 201, 204, 400, 401, 403, 404, 409, 422, 429, 500, 503,
+] as const;
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function isFieldType(value: unknown): value is FieldType {
-  return ["string", "number", "date", "boolean", "email", "phone", "currency", "id", "json"].includes(String(value));
+  return [
+    "string",
+    "number",
+    "date",
+    "boolean",
+    "email",
+    "phone",
+    "currency",
+    "id",
+    "json",
+  ].includes(String(value));
 }
 
 export function isGeneratorConfig(value: unknown): value is GeneratorConfig {
-  if (!isObject(value) || !GENERATOR_CATEGORY_IDS.includes(value["category"] as GeneratorConfig["category"])) return false;
-  const fieldTypesValid = Array.isArray(value["fields"]) && value["fields"].every((field) =>
-    isObject(field) &&
-    typeof field["key"] === "string" &&
-    typeof field["labelSv"] === "string" &&
-    typeof field["labelEn"] === "string" &&
-    isFieldType(field["type"]) &&
-    (field["customName"] === undefined || typeof field["customName"] === "string") &&
-    typeof field["enabled"] === "boolean" &&
-    typeof field["required"] === "boolean",
-  );
-  const customFieldsValid = Array.isArray(value["customFields"]) && value["customFields"].every((field) =>
-    isObject(field) &&
-    typeof field["id"] === "string" &&
-    typeof field["name"] === "string" &&
-    Array.isArray(field["values"]) &&
-    field["values"].every((item) => typeof item === "string"),
-  );
+  if (
+    !isObject(value) ||
+    !GENERATOR_CATEGORY_IDS.includes(value["category"] as GeneratorConfig["category"])
+  )
+    return false;
+  const fieldTypesValid =
+    Array.isArray(value["fields"]) &&
+    value["fields"].every(
+      (field) =>
+        isObject(field) &&
+        typeof field["key"] === "string" &&
+        typeof field["labelSv"] === "string" &&
+        typeof field["labelEn"] === "string" &&
+        isFieldType(field["type"]) &&
+        (field["customName"] === undefined || typeof field["customName"] === "string") &&
+        typeof field["enabled"] === "boolean" &&
+        typeof field["required"] === "boolean",
+    );
+  const customFieldsValid =
+    Array.isArray(value["customFields"]) &&
+    value["customFields"].every(
+      (field) =>
+        isObject(field) &&
+        typeof field["id"] === "string" &&
+        typeof field["name"] === "string" &&
+        Array.isArray(field["values"]) &&
+        field["values"].every((item) => typeof item === "string"),
+    );
   const relational = value["relational"];
   const genderDistribution = value["genderDistribution"];
-  const relationalValid = isObject(relational) &&
+  const relationalValid =
+    isObject(relational) &&
     typeof relational["enabled"] === "boolean" &&
     Number.isInteger(relational["ordersPerCustomer"]) &&
     Number.isInteger(relational["transactionsPerOrder"]);
-  const genderDistributionValid = isObject(genderDistribution) &&
+  const genderDistributionValid =
+    isObject(genderDistribution) &&
     Number.isFinite(genderDistribution["female"]) &&
     Number.isFinite(genderDistribution["male"]) &&
     Number.isFinite(genderDistribution["nonbinary"]);
@@ -162,7 +197,9 @@ function readList<T>(key: string, isItem: (value: unknown) => value is T): T[] {
     }
     return parsed;
   } catch (error) {
-    throw new Error(`Could not load saved test work: ${error instanceof Error ? error.message : "unknown storage error"}`);
+    throw new Error(
+      `Could not load saved test work: ${error instanceof Error ? error.message : "unknown storage error"}`,
+    );
   }
 }
 
@@ -170,7 +207,9 @@ function writeList<T>(key: string, values: T[]): void {
   try {
     window.localStorage.setItem(key, JSON.stringify(values));
   } catch (error) {
-    throw new Error(`Could not save test work: ${error instanceof Error ? error.message : "browser storage is unavailable"}`);
+    throw new Error(
+      `Could not save test work: ${error instanceof Error ? error.message : "browser storage is unavailable"}`,
+    );
   }
 }
 
@@ -265,7 +304,8 @@ function parseHeaders(source: string): Record<string, string> {
     const line = rawLine.trim();
     if (!line) continue;
     const separator = line.indexOf(":");
-    if (separator <= 0) throw new Error(`Header line ${index + 1} must use the format Name: value.`);
+    if (separator <= 0)
+      throw new Error(`Header line ${index + 1} must use the format Name: value.`);
     const name = line.slice(0, separator).trim();
     const value = line.slice(separator + 1).trim();
     if (!/^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/.test(name)) {
