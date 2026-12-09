@@ -8,8 +8,21 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import WorkflowTools from "@/components/test-intelligence/WorkflowTools";
 import ArtifactTools from "@/components/test-intelligence/ArtifactTools";
@@ -65,7 +78,9 @@ function showValue(testCase: TestCase, language: "sv" | "en"): string {
   return String(testCase.value);
 }
 
-function severityVariant(severity: TestSeverity): "default" | "secondary" | "destructive" | "outline" {
+function severityVariant(
+  severity: TestSeverity,
+): "default" | "secondary" | "destructive" | "outline" {
   if (severity === "critical" || severity === "high") return "destructive";
   if (severity === "medium") return "secondary";
   return "outline";
@@ -73,7 +88,9 @@ function severityVariant(severity: TestSeverity): "default" | "secondary" | "des
 
 function downloadCases(cases: TestCase[], format: "csv" | "json") {
   const content = serializeTestCases(cases, format);
-  const blob = new Blob([content], { type: format === "csv" ? "text/csv;charset=utf-8" : "application/json;charset=utf-8" });
+  const blob = new Blob([content], {
+    type: format === "csv" ? "text/csv;charset=utf-8" : "application/json;charset=utf-8",
+  });
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
   anchor.href = url;
@@ -87,7 +104,11 @@ function downloadCases(cases: TestCase[], format: "csv" | "json") {
 function TestCaseTable({ cases, language }: { cases: TestCase[]; language: "sv" | "en" }) {
   const t = (sv: string, en: string) => (language === "sv" ? sv : en);
   if (cases.length === 0) {
-    return <p className="rounded-md border border-dashed p-6 text-center text-sm text-muted-foreground">{t("Generera testfall för att se dem här.", "Generate test cases to see them here.")}</p>;
+    return (
+      <p className="rounded-md border border-dashed p-6 text-center text-sm text-muted-foreground">
+        {t("Generera testfall för att se dem här.", "Generate test cases to see them here.")}
+      </p>
+    );
   }
 
   return (
@@ -108,7 +129,10 @@ function TestCaseTable({ cases, language }: { cases: TestCase[]; language: "sv" 
             <TableRow key={testCase.id}>
               <TableCell className="font-mono text-xs">{testCase.id}</TableCell>
               <TableCell className="font-mono text-xs">{testCase.fieldName}</TableCell>
-              <TableCell className="max-w-56 truncate font-mono text-xs" title={showValue(testCase, language)}>
+              <TableCell
+                className="max-w-56 truncate font-mono text-xs"
+                title={showValue(testCase, language)}
+              >
                 {showValue(testCase, language)}
               </TableCell>
               <TableCell>
@@ -116,7 +140,9 @@ function TestCaseTable({ cases, language }: { cases: TestCase[]; language: "sv" 
                 <div className="max-w-64 text-xs text-muted-foreground">{testCase.description}</div>
               </TableCell>
               <TableCell>
-                <Badge variant={testCase.expectedValidation === "reject" ? "destructive" : "outline"}>
+                <Badge
+                  variant={testCase.expectedValidation === "reject" ? "destructive" : "outline"}
+                >
                   {testCase.expectedValidation === "accept"
                     ? t("Godkänn", "Accept")
                     : testCase.expectedValidation === "reject"
@@ -135,7 +161,13 @@ function TestCaseTable({ cases, language }: { cases: TestCase[]; language: "sv" 
   );
 }
 
-function QualitySummary({ report, language }: { report: DatasetQualityReport; language: "sv" | "en" }) {
+function QualitySummary({
+  report,
+  language,
+}: {
+  report: DatasetQualityReport;
+  language: "sv" | "en";
+}) {
   const t = (sv: string, en: string) => (language === "sv" ? sv : en);
   return (
     <div className="space-y-4">
@@ -165,13 +197,21 @@ function QualitySummary({ report, language }: { report: DatasetQualityReport; la
       </div>
       {report.issues.length > 0 ? (
         <div className="space-y-2">
-          <h3 className="text-sm font-medium">{t("Identifierade problem", "Identified issues")} ({report.issues.length})</h3>
+          <h3 className="text-sm font-medium">
+            {t("Identifierade problem", "Identified issues")} ({report.issues.length})
+          </h3>
           <div className="max-h-80 space-y-2 overflow-y-auto">
             {report.issues.slice(0, 100).map((issue, index) => (
-              <div key={`${issue.table}-${issue.rowIndex}-${issue.field}-${index}`} className="flex items-start gap-2 rounded-md border border-border p-3 text-sm">
+              <div
+                key={`${issue.table}-${issue.rowIndex}-${issue.field}-${index}`}
+                className="flex items-start gap-2 rounded-md border border-border p-3 text-sm"
+              >
                 <Badge variant={severityVariant(issue.severity)}>{issue.severity}</Badge>
                 <div>
-                  <div className="font-mono text-xs">{issue.table}{issue.field ? `.${issue.field}` : ""}</div>
+                  <div className="font-mono text-xs">
+                    {issue.table}
+                    {issue.field ? `.${issue.field}` : ""}
+                  </div>
                   <p className="text-muted-foreground">{issue.message}</p>
                 </div>
               </div>
@@ -185,7 +225,10 @@ function QualitySummary({ report, language }: { report: DatasetQualityReport; la
         </div>
       ) : (
         <p className="rounded-md border border-success/30 bg-success/5 p-3 text-sm">
-          {t("Inga kvalitetsproblem hittades i kontrollerna som kunde köras.", "No quality issues found in the checks that could be run.")}
+          {t(
+            "Inga kvalitetsproblem hittades i kontrollerna som kunde köras.",
+            "No quality issues found in the checks that could be run.",
+          )}
         </p>
       )}
     </div>
@@ -214,7 +257,13 @@ function TestIntelligencePage() {
     try {
       setTestCases(loadTestCases());
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : lang === "sv" ? "Kunde inte läsa sparade testfall." : "Could not load saved test cases.");
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : lang === "sv"
+            ? "Kunde inte läsa sparade testfall."
+            : "Could not load saved test cases.",
+      );
     } finally {
       setCasesReady(true);
     }
@@ -226,7 +275,11 @@ function TestIntelligencePage() {
       setTestCases(cases);
       return true;
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : t("Kunde inte spara testfallen.", "Could not save test cases."));
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : t("Kunde inte spara testfallen.", "Could not save test cases."),
+      );
       return false;
     }
   };
@@ -240,7 +293,14 @@ function TestIntelligencePage() {
     [dataset],
   );
   const negativeCategories = useMemo(
-    () => Array.from(new Set(testCases.filter((testCase) => testCase.expectedValidation === "reject").map((testCase) => testCase.category))),
+    () =>
+      Array.from(
+        new Set(
+          testCases
+            .filter((testCase) => testCase.expectedValidation === "reject")
+            .map((testCase) => testCase.category),
+        ),
+      ),
     [testCases],
   );
   const negativeCases = useMemo(
@@ -257,7 +317,10 @@ function TestIntelligencePage() {
   const handleGenerateEdgeCases = () => {
     const min = minimum.trim() === "" ? undefined : Number(minimum);
     const max = maximum.trim() === "" ? undefined : Number(maximum);
-    if ((min !== undefined && !Number.isFinite(min)) || (max !== undefined && !Number.isFinite(max))) {
+    if (
+      (min !== undefined && !Number.isFinite(min)) ||
+      (max !== undefined && !Number.isFinite(max))
+    ) {
       toast.error(t("Min- och maxvärden måste vara tal.", "Minimum and maximum must be numbers."));
       return;
     }
@@ -272,9 +335,18 @@ function TestIntelligencePage() {
         maxLength: Number(maxLength),
       });
       if (!persistTestCases(generated)) return;
-      toast.success(t(`Genererade ${generated.length} edge cases.`, `Generated ${generated.length} edge cases.`));
+      toast.success(
+        t(
+          `Genererade ${generated.length} edge cases.`,
+          `Generated ${generated.length} edge cases.`,
+        ),
+      );
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : t("Kunde inte skapa testfallen.", "Could not generate test cases."));
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : t("Kunde inte skapa testfallen.", "Could not generate test cases."),
+      );
     }
   };
 
@@ -285,14 +357,27 @@ function TestIntelligencePage() {
       }
       const generated =
         boundaryType === "number"
-          ? generateNumericBoundaries(fieldName.trim() || "test_field", Number(minimum), Number(maximum))
+          ? generateNumericBoundaries(
+              fieldName.trim() || "test_field",
+              Number(minimum),
+              Number(maximum),
+            )
           : boundaryType === "length"
             ? generateLengthBoundaries(fieldName.trim() || "test_field", Number(maxLength))
             : generateDateBoundaries(fieldName.trim() || "test_field", dateStart, dateEnd);
       if (!persistTestCases(generated)) return;
-      toast.success(t(`Genererade ${generated.length} gränsvärdestester.`, `Generated ${generated.length} boundary tests.`));
+      toast.success(
+        t(
+          `Genererade ${generated.length} gränsvärdestester.`,
+          `Generated ${generated.length} boundary tests.`,
+        ),
+      );
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : t("Kontrollera gränsvärdena.", "Check the boundary values."));
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : t("Kontrollera gränsvärdena.", "Check the boundary values."),
+      );
     }
   };
 
@@ -300,9 +385,16 @@ function TestIntelligencePage() {
     if (testCases.length === 0) return;
     try {
       downloadCases(testCases, format);
-      toast.success(t(`Exporterade testfallen som ${format.toUpperCase()}.`, `Exported test cases as ${format.toUpperCase()}.`));
+      toast.success(
+        t(
+          `Exporterade testfallen som ${format.toUpperCase()}.`,
+          `Exported test cases as ${format.toUpperCase()}.`,
+        ),
+      );
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : t("Exporten misslyckades.", "Export failed."));
+      toast.error(
+        error instanceof Error ? error.message : t("Exporten misslyckades.", "Export failed."),
+      );
     }
   };
 
@@ -311,16 +403,27 @@ function TestIntelligencePage() {
       await navigator.clipboard.writeText(String(dataset?.config.seed ?? config.seed));
       toast.success(t("Seed kopierat.", "Seed copied."));
     } catch {
-      toast.error(t("Kunde inte kopiera seed till urklipp.", "Could not copy the seed to the clipboard."));
+      toast.error(
+        t("Kunde inte kopiera seed till urklipp.", "Could not copy the seed to the clipboard."),
+      );
     }
   };
 
   const handleReproduce = () => {
     const sourceConfig = dataset?.config ?? config;
     const deterministicConfig = { ...sourceConfig, randomization: "deterministic" as const };
-    setConfig((current) => ({ ...current, randomization: "deterministic", seed: deterministicConfig.seed }));
+    setConfig((current) => ({
+      ...current,
+      randomization: "deterministic",
+      seed: deterministicConfig.seed,
+    }));
     runGenerate(deterministicConfig);
-    toast.success(t("Datasetet återskapades deterministiskt med samma seed.", "Dataset regenerated deterministically with the same seed."));
+    toast.success(
+      t(
+        "Datasetet återskapades deterministiskt med samma seed.",
+        "Dataset regenerated deterministically with the same seed.",
+      ),
+    );
   };
 
   return (
@@ -357,39 +460,78 @@ function TestIntelligencePage() {
         <TabsContent value="edge-cases" className="space-y-4 pt-4">
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">{t("Smart Edge Case Generator", "Smart Edge Case Generator")}</CardTitle>
+              <CardTitle className="text-base">
+                {t("Smart Edge Case Generator", "Smart Edge Case Generator")}
+              </CardTitle>
               <CardDescription>
-                {t("Värdena är syntetiska. Förväntad validering markeras som regelberoende när inga fältregler har angetts.", "Values are synthetic. Expected validation is marked rule-dependent when no field rules are provided.")}
+                {t(
+                  "Värdena är syntetiska. Förväntad validering markeras som regelberoende när inga fältregler har angetts.",
+                  "Values are synthetic. Expected validation is marked rule-dependent when no field rules are provided.",
+                )}
               </CardDescription>
             </CardHeader>
             <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               <div className="space-y-1.5">
                 <Label htmlFor="ti-field">{t("Fältnamn", "Field name")}</Label>
-                <Input id="ti-field" value={fieldName} onChange={(event) => setFieldName(event.target.value)} />
+                <Input
+                  id="ti-field"
+                  value={fieldName}
+                  onChange={(event) => setFieldName(event.target.value)}
+                />
               </div>
               <div className="space-y-1.5">
                 <Label>{t("Datatyp", "Field type")}</Label>
-                <Select value={fieldType} onValueChange={(value) => setFieldType(value as FieldType)}>
-                  <SelectTrigger aria-label={t("Datatyp", "Field type")}><SelectValue /></SelectTrigger>
+                <Select
+                  value={fieldType}
+                  onValueChange={(value) => setFieldType(value as FieldType)}
+                >
+                  <SelectTrigger aria-label={t("Datatyp", "Field type")}>
+                    <SelectValue />
+                  </SelectTrigger>
                   <SelectContent>
-                    {FIELD_TYPES.map((option) => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
+                    {FIELD_TYPES.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {option.label}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="ti-max-length">{t("Maximal textlängd", "Maximum text length")}</Label>
-                <Input id="ti-max-length" type="number" min={1} max={10000} value={maxLength} onChange={(event) => setMaxLength(event.target.value)} />
+                <Label htmlFor="ti-max-length">
+                  {t("Maximal textlängd", "Maximum text length")}
+                </Label>
+                <Input
+                  id="ti-max-length"
+                  type="number"
+                  min={1}
+                  max={10000}
+                  value={maxLength}
+                  onChange={(event) => setMaxLength(event.target.value)}
+                />
               </div>
               <div className="flex items-center gap-2">
-                <Checkbox id="ti-required" checked={isRequired} onCheckedChange={(checked) => setIsRequired(checked === true)} />
+                <Checkbox
+                  id="ti-required"
+                  checked={isRequired}
+                  onCheckedChange={(checked) => setIsRequired(checked === true)}
+                />
                 <Label htmlFor="ti-required">{t("Obligatoriskt fält", "Required field")}</Label>
               </div>
               <div className="flex items-center gap-2">
-                <Checkbox id="ti-unique" checked={isUnique} onCheckedChange={(checked) => setIsUnique(checked === true)} />
-                <Label htmlFor="ti-unique">{t("Värdet måste vara unikt", "Value must be unique")}</Label>
+                <Checkbox
+                  id="ti-unique"
+                  checked={isUnique}
+                  onCheckedChange={(checked) => setIsUnique(checked === true)}
+                />
+                <Label htmlFor="ti-unique">
+                  {t("Värdet måste vara unikt", "Value must be unique")}
+                </Label>
               </div>
               <div className="flex items-end">
-                <Button onClick={handleGenerateEdgeCases} disabled={!casesReady}>{t("Skapa edge cases", "Generate edge cases")}</Button>
+                <Button onClick={handleGenerateEdgeCases} disabled={!casesReady}>
+                  {t("Skapa edge cases", "Generate edge cases")}
+                </Button>
               </div>
             </CardContent>
           </Card>
@@ -400,20 +542,38 @@ function TestIntelligencePage() {
         <TabsContent value="boundaries" className="space-y-4 pt-4">
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">{t("Boundary Value Analysis", "Boundary Value Analysis")}</CardTitle>
-              <CardDescription>{t("Testa precis innanför, på och utanför tillåtna gränser.", "Test just inside, on, and outside the allowed boundaries.")}</CardDescription>
+              <CardTitle className="text-base">
+                {t("Boundary Value Analysis", "Boundary Value Analysis")}
+              </CardTitle>
+              <CardDescription>
+                {t(
+                  "Testa precis innanför, på och utanför tillåtna gränser.",
+                  "Test just inside, on, and outside the allowed boundaries.",
+                )}
+              </CardDescription>
             </CardHeader>
             <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <div className="space-y-1.5">
                 <Label htmlFor="ti-boundary-field">{t("Fältnamn", "Field name")}</Label>
-                <Input id="ti-boundary-field" value={fieldName} onChange={(event) => setFieldName(event.target.value)} />
+                <Input
+                  id="ti-boundary-field"
+                  value={fieldName}
+                  onChange={(event) => setFieldName(event.target.value)}
+                />
               </div>
               <div className="space-y-1.5">
                 <Label>{t("Analystyp", "Analysis type")}</Label>
-                <Select value={boundaryType} onValueChange={(value) => setBoundaryType(value as "number" | "length" | "date")}>
-                  <SelectTrigger aria-label={t("Analystyp", "Analysis type")}><SelectValue /></SelectTrigger>
+                <Select
+                  value={boundaryType}
+                  onValueChange={(value) => setBoundaryType(value as "number" | "length" | "date")}
+                >
+                  <SelectTrigger aria-label={t("Analystyp", "Analysis type")}>
+                    <SelectValue />
+                  </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="number">{t("Numeriskt intervall", "Numeric range")}</SelectItem>
+                    <SelectItem value="number">
+                      {t("Numeriskt intervall", "Numeric range")}
+                    </SelectItem>
                     <SelectItem value="length">{t("Textlängd", "Text length")}</SelectItem>
                     <SelectItem value="date">{t("Datumintervall", "Date range")}</SelectItem>
                   </SelectContent>
@@ -423,31 +583,62 @@ function TestIntelligencePage() {
                 <>
                   <div className="space-y-1.5">
                     <Label htmlFor="ti-min">{t("Minimum", "Minimum")}</Label>
-                    <Input id="ti-min" type="number" value={minimum} onChange={(event) => setMinimum(event.target.value)} />
+                    <Input
+                      id="ti-min"
+                      type="number"
+                      value={minimum}
+                      onChange={(event) => setMinimum(event.target.value)}
+                    />
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="ti-max">{t("Maximum", "Maximum")}</Label>
-                    <Input id="ti-max" type="number" value={maximum} onChange={(event) => setMaximum(event.target.value)} />
+                    <Input
+                      id="ti-max"
+                      type="number"
+                      value={maximum}
+                      onChange={(event) => setMaximum(event.target.value)}
+                    />
                   </div>
                 </>
               ) : boundaryType === "length" ? (
                 <div className="space-y-1.5">
                   <Label htmlFor="ti-length">{t("Maximal textlängd", "Maximum text length")}</Label>
-                  <Input id="ti-length" type="number" min={1} max={10000} value={maxLength} onChange={(event) => setMaxLength(event.target.value)} />
+                  <Input
+                    id="ti-length"
+                    type="number"
+                    min={1}
+                    max={10000}
+                    value={maxLength}
+                    onChange={(event) => setMaxLength(event.target.value)}
+                  />
                 </div>
               ) : (
                 <>
                   <div className="space-y-1.5">
                     <Label htmlFor="ti-date-start">{t("Från och med", "Start date")}</Label>
-                    <Input id="ti-date-start" type="date" value={dateStart} onChange={(event) => setDateStart(event.target.value)} />
+                    <Input
+                      id="ti-date-start"
+                      type="date"
+                      value={dateStart}
+                      onChange={(event) => setDateStart(event.target.value)}
+                    />
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="ti-date-end">{t("Till och med", "End date")}</Label>
-                    <Input id="ti-date-end" type="date" value={dateEnd} onChange={(event) => setDateEnd(event.target.value)} />
+                    <Input
+                      id="ti-date-end"
+                      type="date"
+                      value={dateEnd}
+                      onChange={(event) => setDateEnd(event.target.value)}
+                    />
                   </div>
                 </>
               )}
-              <Button className="sm:col-span-2 lg:col-span-4 lg:w-fit" onClick={handleGenerateBoundaries} disabled={!casesReady}>
+              <Button
+                className="sm:col-span-2 lg:col-span-4 lg:w-fit"
+                onClick={handleGenerateBoundaries}
+                disabled={!casesReady}
+              >
                 {t("Skapa gränsvärdestester", "Generate boundary tests")}
               </Button>
             </CardContent>
@@ -459,30 +650,45 @@ function TestIntelligencePage() {
         <TabsContent value="negative" className="space-y-4 pt-4">
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">{t("Negative Testing Engine", "Negative Testing Engine")}</CardTitle>
+              <CardTitle className="text-base">
+                {t("Negative Testing Engine", "Negative Testing Engine")}
+              </CardTitle>
               <CardDescription>
-                {t("Filtrera fram testfall som förväntas avvisas. Skapa först edge cases med en datatyp ovan.", "Filter test cases expected to be rejected. Generate edge cases for a field type first.")}
+                {t(
+                  "Filtrera fram testfall som förväntas avvisas. Skapa först edge cases med en datatyp ovan.",
+                  "Filter test cases expected to be rejected. Generate edge cases for a field type first.",
+                )}
               </CardDescription>
             </CardHeader>
             <CardContent className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label>{t("Testkategori", "Test category")}</Label>
                 <Select value={negativeCategory} onValueChange={setNegativeCategory}>
-                  <SelectTrigger aria-label={t("Testkategori", "Test category")}><SelectValue /></SelectTrigger>
+                  <SelectTrigger aria-label={t("Testkategori", "Test category")}>
+                    <SelectValue />
+                  </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">{t("Alla kategorier", "All categories")}</SelectItem>
-                    {negativeCategories.map((category) => <SelectItem key={category} value={category}>{category}</SelectItem>)}
+                    {negativeCategories.map((category) => (
+                      <SelectItem key={category} value={category}>
+                        {category}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
               <div className="space-y-1.5">
                 <Label>{t("Allvarlighetsgrad", "Severity")}</Label>
                 <Select value={negativeSeverity} onValueChange={setNegativeSeverity}>
-                  <SelectTrigger aria-label={t("Allvarlighetsgrad", "Severity")}><SelectValue /></SelectTrigger>
+                  <SelectTrigger aria-label={t("Allvarlighetsgrad", "Severity")}>
+                    <SelectValue />
+                  </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">{t("Alla nivåer", "All levels")}</SelectItem>
                     {(["low", "medium", "high", "critical"] as const).map((severity) => (
-                      <SelectItem key={severity} value={severity}>{severity}</SelectItem>
+                      <SelectItem key={severity} value={severity}>
+                        {severity}
+                      </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -505,25 +711,49 @@ function TestIntelligencePage() {
           {relationships ? (
             <Card>
               <CardHeader>
-                <CardTitle className="text-base">{t("Data Relationship Validator", "Data Relationship Validator")}</CardTitle>
+                <CardTitle className="text-base">
+                  {t("Data Relationship Validator", "Data Relationship Validator")}
+                </CardTitle>
                 <CardDescription>
                   {relationships.relationsChecked > 0
-                    ? t("Kontrollerar referenser som kan kopplas mellan datasetets tabeller.", "Checks references that can be matched across dataset tables.")
-                    : t("Det aktiva datasetet innehåller inga relationer mellan tabeller som kunde identifieras.", "The active dataset has no cross-table relationships that could be identified.")}
+                    ? t(
+                        "Kontrollerar referenser som kan kopplas mellan datasetets tabeller.",
+                        "Checks references that can be matched across dataset tables.",
+                      )
+                    : t(
+                        "Det aktiva datasetet innehåller inga relationer mellan tabeller som kunde identifieras.",
+                        "The active dataset has no cross-table relationships that could be identified.",
+                      )}
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="grid gap-3 sm:grid-cols-3">
-                  <SummaryMetric label={t("Relationer", "Relations")} value={relationships.relationsChecked} />
-                  <SummaryMetric label={t("Kontrollerade referenser", "References checked")} value={relationships.referencesChecked} />
-                  <SummaryMetric label={t("Godkända referenser", "Valid references")} value={relationships.validReferences} />
+                  <SummaryMetric
+                    label={t("Relationer", "Relations")}
+                    value={relationships.relationsChecked}
+                  />
+                  <SummaryMetric
+                    label={t("Kontrollerade referenser", "References checked")}
+                    value={relationships.referencesChecked}
+                  />
+                  <SummaryMetric
+                    label={t("Godkända referenser", "Valid references")}
+                    value={relationships.validReferences}
+                  />
                 </div>
                 {relationships.issues.length > 0 ? (
                   <div className="space-y-2">
-                    <h3 className="text-sm font-medium">{t("Felaktiga relationer", "Invalid relationships")}</h3>
+                    <h3 className="text-sm font-medium">
+                      {t("Felaktiga relationer", "Invalid relationships")}
+                    </h3>
                     {relationships.issues.slice(0, 100).map((issue, index) => (
-                      <div key={`${issue.table}-${issue.rowIndex}-${index}`} className="rounded-md border border-destructive/30 p-3 text-sm">
-                        <div className="font-mono text-xs">{issue.table}[{(issue.rowIndex ?? 0) + 1}].{issue.field}</div>
+                      <div
+                        key={`${issue.table}-${issue.rowIndex}-${index}`}
+                        className="rounded-md border border-destructive/30 p-3 text-sm"
+                      >
+                        <div className="font-mono text-xs">
+                          {issue.table}[{(issue.rowIndex ?? 0) + 1}].{issue.field}
+                        </div>
                         <p className="text-muted-foreground">{issue.message}</p>
                       </div>
                     ))}
@@ -531,7 +761,10 @@ function TestIntelligencePage() {
                 ) : relationships.referencesChecked > 0 ? (
                   <p className="flex items-center gap-2 rounded-md border border-success/30 bg-success/5 p-3 text-sm">
                     <ShieldCheck className="h-4 w-4 text-success" />
-                    {t("Alla identifierade referenser pekar på befintliga poster.", "All detected references point to existing records.")}
+                    {t(
+                      "Alla identifierade referenser pekar på befintliga poster.",
+                      "All detected references point to existing records.",
+                    )}
                   </p>
                 ) : null}
               </CardContent>
@@ -544,15 +777,24 @@ function TestIntelligencePage() {
         <TabsContent value="seed" className="pt-4">
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">{t("Seed Reproducibility", "Seed Reproducibility")}</CardTitle>
+              <CardTitle className="text-base">
+                {t("Seed Reproducibility", "Seed Reproducibility")}
+              </CardTitle>
               <CardDescription>
-                {t("Samma konfiguration och seed ger samma dataset i deterministiskt läge.", "The same configuration and seed produce the same dataset in deterministic mode.")}
+                {t(
+                  "Samma konfiguration och seed ger samma dataset i deterministiskt läge.",
+                  "The same configuration and seed produce the same dataset in deterministic mode.",
+                )}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="flex flex-wrap items-center gap-2 rounded-md bg-surface-subtle p-4">
-                <span className="text-sm text-muted-foreground">{t("Aktuellt seed", "Current seed")}</span>
-                <code className="font-mono text-lg font-semibold">{dataset?.config.seed ?? config.seed}</code>
+                <span className="text-sm text-muted-foreground">
+                  {t("Aktuellt seed", "Current seed")}
+                </span>
+                <code className="font-mono text-lg font-semibold">
+                  {dataset?.config.seed ?? config.seed}
+                </code>
                 <Button variant="outline" size="sm" onClick={() => void handleCopySeed()}>
                   <Copy className="mr-1.5 h-3.5 w-3.5" />
                   {t("Kopiera", "Copy")}
@@ -568,18 +810,30 @@ function TestIntelligencePage() {
                 </Button>
               </div>
               <p className="text-xs text-muted-foreground">
-                {t("Spara seed och konfiguration tillsammans med buggrapporten för att kunna återskapa testdata.", "Save the seed and configuration with the bug report to recreate the test data.")}
+                {t(
+                  "Spara seed och konfiguration tillsammans med buggrapporten för att kunna återskapa testdata.",
+                  "Save the seed and configuration with the bug report to recreate the test data.",
+                )}
               </p>
             </CardContent>
           </Card>
         </TabsContent>
 
         <TabsContent value="workflows">
-          <WorkflowTools language={lang} config={config} dataset={dataset} runGenerate={runGenerate} />
+          <WorkflowTools
+            language={lang}
+            config={config}
+            dataset={dataset}
+            runGenerate={runGenerate}
+          />
         </TabsContent>
 
         <TabsContent value="advanced">
-          <AdvancedTestTools language={lang} testCases={testCases} onTestCasesChange={persistTestCases} />
+          <AdvancedTestTools
+            language={lang}
+            testCases={testCases}
+            onTestCasesChange={persistTestCases}
+          />
         </TabsContent>
 
         <TabsContent value="artifacts">
@@ -620,12 +874,24 @@ function TestCaseActions({
   const t = (sv: string, en: string) => (language === "sv" ? sv : en);
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <p className="text-sm text-muted-foreground">{cases.length} {t("testfall", "test cases")}</p>
+      <p className="text-sm text-muted-foreground">
+        {cases.length} {t("testfall", "test cases")}
+      </p>
       <div className="flex gap-2">
-        <Button size="sm" variant="outline" disabled={cases.length === 0} onClick={() => onExport("csv")}>
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={cases.length === 0}
+          onClick={() => onExport("csv")}
+        >
           <Download className="mr-1.5 h-3.5 w-3.5" /> CSV
         </Button>
-        <Button size="sm" variant="outline" disabled={cases.length === 0} onClick={() => onExport("json")}>
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={cases.length === 0}
+          onClick={() => onExport("json")}
+        >
           <Download className="mr-1.5 h-3.5 w-3.5" /> JSON
         </Button>
       </div>
@@ -648,9 +914,14 @@ function DatasetEmptyState({ language }: { language: "sv" | "en" }) {
     <Card>
       <CardContent className="flex flex-col items-center gap-3 py-10 text-center">
         <p className="max-w-md text-sm text-muted-foreground">
-          {t("Generera ett dataset först för att analysera datakvalitet och relationer.", "Generate a dataset first to analyze quality and relationships.")}
+          {t(
+            "Generera ett dataset först för att analysera datakvalitet och relationer.",
+            "Generate a dataset first to analyze quality and relationships.",
+          )}
         </p>
-        <Button asChild><Link to="/generate">{t("Öppna generatorn", "Open generator")}</Link></Button>
+        <Button asChild>
+          <Link to="/generate">{t("Öppna generatorn", "Open generator")}</Link>
+        </Button>
       </CardContent>
     </Card>
   );

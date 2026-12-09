@@ -84,7 +84,11 @@ type RunResult = {
   completedAt: string;
   executionKind: "manual" | "local-validation" | "automated";
 };
-type DatasetSnapshot = { datasetId: string; configSignature: string; fields: Array<{ table: string; field: string; type: string; required: boolean }> };
+type DatasetSnapshot = {
+  datasetId: string;
+  configSignature: string;
+  fields: Array<{ table: string; field: string; type: string; required: boolean }>;
+};
 type TestRun = {
   id: string;
   planId: string;
@@ -235,6 +239,7 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
     ...emptyCaseForm,
   });
   const [editingCaseId, setEditingCaseId] = useState("");
+  const [editingPlanId, setEditingPlanId] = useState("");
   const [editingSuiteId, setEditingSuiteId] = useState("");
   const [runSuiteIds, setRunSuiteIds] = useState<string[]>([]);
   const [runDatasetId, setRunDatasetId] = useState("");
@@ -577,16 +582,41 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
       ),
     });
   const planRuns = state.runs.filter((run) => run.planId === state.activePlanId);
-  const activeDatasetSnapshot: DatasetSnapshot | undefined = dataset && dataset.id === changedDatasetId ? {
-    datasetId: dataset.id,
-    configSignature: JSON.stringify(dataset.config),
-    fields: dataset.tables.flatMap((table) => table.columns.map((column) => ({ table: table.name, field: column.key, type: column.type, required: column.required }))),
-  } : undefined;
-  const datasetBaseline = planRuns.find((run) => run.status === "completed" && run.datasetSnapshot?.datasetId === changedDatasetId)?.datasetSnapshot;
-  const changedDatasetFields = activeDatasetSnapshot && datasetBaseline
-    ? [...new Set([...activeDatasetSnapshot.fields.map((item) => item.field), ...datasetBaseline.fields.map((item) => item.field)])].filter((field) => JSON.stringify(activeDatasetSnapshot.fields.filter((item) => item.field === field)) !== JSON.stringify(datasetBaseline.fields.filter((item) => item.field === field)))
-    : [];
-  const datasetConfigChanged = !!activeDatasetSnapshot && !!datasetBaseline && activeDatasetSnapshot.configSignature !== datasetBaseline.configSignature;
+  const activeDatasetSnapshot: DatasetSnapshot | undefined =
+    dataset && dataset.id === changedDatasetId
+      ? {
+          datasetId: dataset.id,
+          configSignature: JSON.stringify(dataset.config),
+          fields: dataset.tables.flatMap((table) =>
+            table.columns.map((column) => ({
+              table: table.name,
+              field: column.key,
+              type: column.type,
+              required: column.required,
+            })),
+          ),
+        }
+      : undefined;
+  const datasetBaseline = planRuns.find(
+    (run) => run.status === "completed" && run.datasetSnapshot?.datasetId === changedDatasetId,
+  )?.datasetSnapshot;
+  const changedDatasetFields =
+    activeDatasetSnapshot && datasetBaseline
+      ? [
+          ...new Set([
+            ...activeDatasetSnapshot.fields.map((item) => item.field),
+            ...datasetBaseline.fields.map((item) => item.field),
+          ]),
+        ].filter(
+          (field) =>
+            JSON.stringify(activeDatasetSnapshot.fields.filter((item) => item.field === field)) !==
+            JSON.stringify(datasetBaseline.fields.filter((item) => item.field === field)),
+        )
+      : [];
+  const datasetConfigChanged =
+    !!activeDatasetSnapshot &&
+    !!datasetBaseline &&
+    activeDatasetSnapshot.configSignature !== datasetBaseline.configSignature;
   const activeRun = planRuns.find((run) => run.status === "running");
   const flakyIds = new Set(
     planCases
@@ -628,6 +658,10 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
 
   const createPlan = () => {
     if (!form.planName.trim()) return;
+    if (editingPlanId) {
+      persist({ ...state, plans: state.plans.map((item) => item.id === editingPlanId ? { ...item, name: form.planName.trim(), description: planDescriptionDraft.trim() } : item) });
+      setEditingPlanId(""); setForm({ ...form, planName: "" }); setPlanDescriptionDraft(""); toast.success(t("Testplan uppdaterad.", "Test plan updated.")); return;
+    }
     const suiteItem: Suite = {
       id: makeId("SUITE"),
       name: t("Standardsvit", "Default suite"),
@@ -651,6 +685,7 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
     setPlanDescriptionDraft("");
     toast.success(t("Testplan skapad.", "Test plan created."));
   };
+  const editPlan = (plan: Plan) => { setEditingPlanId(plan.id); setForm({ ...form, planName: plan.name }); setPlanDescriptionDraft(plan.description); };
   const createSuite = () => {
     if (!activePlan || !form.suiteName.trim()) return;
     const suiteItem: Suite = {
@@ -660,15 +695,31 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
     };
     persist({
       ...state,
-      suites: editingSuiteId ? state.suites.map((item) => item.id === editingSuiteId ? suiteItem : item) : [...state.suites, suiteItem],
-      plans: editingSuiteId ? state.plans : state.plans.map((plan) => plan.id === activePlan.id ? { ...plan, suiteIds: [...plan.suiteIds, suiteItem.id] } : plan),
+      suites: editingSuiteId
+        ? state.suites.map((item) => (item.id === editingSuiteId ? suiteItem : item))
+        : [...state.suites, suiteItem],
+      plans: editingSuiteId
+        ? state.plans
+        : state.plans.map((plan) =>
+            plan.id === activePlan.id
+              ? { ...plan, suiteIds: [...plan.suiteIds, suiteItem.id] }
+              : plan,
+          ),
     });
     setActiveSuiteId(suiteItem.id);
     setEditingSuiteId("");
     setForm({ ...form, suiteName: "", suiteDescription: "" });
-    toast.success(editingSuiteId ? t("Testsviten uppdaterades.", "Suite updated.") : t("Testsvit skapades.", "Suite created."));
+    toast.success(
+      editingSuiteId
+        ? t("Testsviten uppdaterades.", "Suite updated.")
+        : t("Testsvit skapades.", "Suite created."),
+    );
   };
-  const editSuite = (suite: Suite) => { setEditingSuiteId(suite.id); setActiveSuiteId(suite.id); setForm({ ...form, suiteName: suite.name, suiteDescription: suite.description }); };
+  const editSuite = (suite: Suite) => {
+    setEditingSuiteId(suite.id);
+    setActiveSuiteId(suite.id);
+    setForm({ ...form, suiteName: suite.name, suiteDescription: suite.description });
+  };
   const createCase = () => {
     if (
       !activePlan ||
@@ -902,7 +953,8 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
     }
   };
   const importAutomatedResults = async (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0]; event.target.value = "";
+    const file = event.target.files?.[0];
+    event.target.value = "";
     if (!file || !activeRun) return;
     try {
       const parsed: unknown = JSON.parse(await file.text());
@@ -910,17 +962,47 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
       if (!Array.isArray(rows)) throw new Error("JSON must contain a results array.");
       const statuses: RunStatus[] = ["untested", "passed", "failed", "blocked", "skipped"];
       const nextResults = activeRun.results.map((result) => {
-        const external = rows.find((row) => row && typeof row === "object" && (row as { caseId?: unknown }).caseId === result.caseId) as { status?: unknown; actualResult?: unknown; failureNote?: unknown } | undefined;
+        const external = rows.find(
+          (row) =>
+            row &&
+            typeof row === "object" &&
+            (row as { caseId?: unknown }).caseId === result.caseId,
+        ) as { status?: unknown; actualResult?: unknown; failureNote?: unknown } | undefined;
         if (!external) return result;
-        if (!statuses.includes(String(external.status) as RunStatus) || external.status === "untested") throw new Error(`Invalid external result for ${result.caseId}.`);
-        return { ...result, status: external.status as RunStatus, actualResult: String(external.actualResult ?? ""), failureNote: String(external.failureNote ?? ""), completedAt: new Date().toISOString(), executionKind: "automated" as const };
+        if (
+          !statuses.includes(String(external.status) as RunStatus) ||
+          external.status === "untested"
+        )
+          throw new Error(`Invalid external result for ${result.caseId}.`);
+        return {
+          ...result,
+          status: external.status as RunStatus,
+          actualResult: String(external.actualResult ?? ""),
+          failureNote: String(external.failureNote ?? ""),
+          completedAt: new Date().toISOString(),
+          executionKind: "automated" as const,
+        };
       });
-      if (nextResults.every((item) => item.status === "untested")) throw new Error("No imported case IDs matched this run.");
+      if (nextResults.every((item) => item.status === "untested"))
+        throw new Error("No imported case IDs matched this run.");
       const complete = nextResults.every((item) => item.status !== "untested");
-      const updated: TestRun = { ...activeRun, results: nextResults, status: complete ? "completed" : "running", ...(complete ? { completedAt: new Date().toISOString() } : {}) };
-      persist({ ...state, runs: state.runs.map((run) => run.id === updated.id ? updated : run) });
-      toast.success(t("Externa automationsresultat importerades.", "External automation results imported."));
-    } catch (error) { toast.error(error instanceof Error ? error.message : t("Resultatfilen kunde inte läsas.", "Could not read the results file.")); }
+      const updated: TestRun = {
+        ...activeRun,
+        results: nextResults,
+        status: complete ? "completed" : "running",
+        ...(complete ? { completedAt: new Date().toISOString() } : {}),
+      };
+      persist({ ...state, runs: state.runs.map((run) => (run.id === updated.id ? updated : run)) });
+      toast.success(
+        t("Externa automationsresultat importerades.", "External automation results imported."),
+      );
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : t("Resultatfilen kunde inte läsas.", "Could not read the results file."),
+      );
+    }
   };
   const createRun = (
     caseScope = runSuiteIds.length
@@ -941,7 +1023,21 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
       status: "running",
       createdAt: new Date().toISOString(),
       evidence: [],
-      datasetSnapshot: dataset && dataset.id === runDatasetId ? { datasetId: dataset.id, configSignature: JSON.stringify(dataset.config), fields: dataset.tables.flatMap((table) => table.columns.map((column) => ({ table: table.name, field: column.key, type: column.type, required: column.required }))) } : undefined,
+      datasetSnapshot:
+        dataset && dataset.id === runDatasetId
+          ? {
+              datasetId: dataset.id,
+              configSignature: JSON.stringify(dataset.config),
+              fields: dataset.tables.flatMap((table) =>
+                table.columns.map((column) => ({
+                  table: table.name,
+                  field: column.key,
+                  type: column.type,
+                  required: column.required,
+                })),
+              ),
+            }
+          : undefined,
       results: caseScope.map((item) => ({
         caseId: item.id,
         status: "untested",
@@ -1083,7 +1179,10 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
   const impactCases = changedRequirementId
     ? allPlanCases.filter((item) => item.requirementIds.includes(changedRequirementId))
     : changedDatasetId
-      ? allPlanCases.filter((item) => item.datasetId === changedDatasetId || changedDatasetFields.includes(item.fieldName))
+      ? allPlanCases.filter(
+          (item) =>
+            item.datasetId === changedDatasetId || changedDatasetFields.includes(item.fieldName),
+        )
       : [];
 
   if (hydratedKey !== storageKey)
@@ -1175,8 +1274,25 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
                   ).length;
                   return (
                     <div key={id} className="flex items-center rounded-md border">
-                      <Button size="sm" variant={activeSuiteId === id ? "secondary" : "ghost"} onClick={() => setActiveSuiteId(id)}>{suiteItem.name}<Badge className="ml-2" variant="outline">{amount}</Badge></Button>
-                      <Button size="icon" variant="ghost" className="h-8 w-8" aria-label={t("Redigera svit", "Edit suite")} onClick={() => editSuite(suiteItem)}><Pencil className="h-3.5 w-3.5" /></Button>
+                      <Button
+                        size="sm"
+                        variant={activeSuiteId === id ? "secondary" : "ghost"}
+                        onClick={() => setActiveSuiteId(id)}
+                      >
+                        {suiteItem.name}
+                        <Badge className="ml-2" variant="outline">
+                          {amount}
+                        </Badge>
+                      </Button>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        className="h-8 w-8"
+                        aria-label={t("Redigera svit", "Edit suite")}
+                        onClick={() => editSuite(suiteItem)}
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                      </Button>
                     </div>
                   );
                 })}
@@ -1291,7 +1407,11 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
                     onChange={(event) => setForm({ ...form, datasetId: event.target.value })}
                   >
                     <option value="">{t("Inget dataset", "No dataset")}</option>
-                    {dataset && <option value={dataset.id}>{t("Aktivt genererat dataset", "Active generated dataset")}</option>}
+                    {dataset && (
+                      <option value={dataset.id}>
+                        {t("Aktivt genererat dataset", "Active generated dataset")}
+                      </option>
+                    )}
                     {localDatasets.map((item) => (
                       <option key={item.id} value={item.id}>
                         {item.name}
@@ -1893,14 +2013,27 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
                   }}
                 >
                   <option value="">{t("Välj ändrat dataset", "Select changed dataset")}</option>
-                  {dataset && <option value={dataset.id}>{t("Aktivt genererat dataset", "Active generated dataset")}</option>}
+                  {dataset && (
+                    <option value={dataset.id}>
+                      {t("Aktivt genererat dataset", "Active generated dataset")}
+                    </option>
+                  )}
                   {localDatasets.map((item) => (
                     <option key={item.id} value={item.id}>
                       {item.name}
                     </option>
                   ))}
                 </select>
-                {changedDatasetId && <p className="w-full text-xs text-muted-foreground">{activeDatasetSnapshot && datasetBaseline ? `${changedDatasetFields.length} schema fields changed${datasetConfigChanged ? " · generator config changed" : ""}.` : t("Ingen baseline-snapshot ännu. Kör aktivt dataset för att skapa en jämförelse.", "No baseline snapshot yet. Run the active dataset to create a comparison.")}</p>}
+                {changedDatasetId && (
+                  <p className="w-full text-xs text-muted-foreground">
+                    {activeDatasetSnapshot && datasetBaseline
+                      ? `${changedDatasetFields.length} schema fields changed${datasetConfigChanged ? " · generator config changed" : ""}.`
+                      : t(
+                          "Ingen baseline-snapshot ännu. Kör aktivt dataset för att skapa en jämförelse.",
+                          "No baseline snapshot yet. Run the active dataset to create a comparison.",
+                        )}
+                  </p>
+                )}
                 {(changedRequirementId || changedDatasetId) && (
                   <Button
                     variant="outline"
@@ -2135,7 +2268,11 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
                     onChange={(event) => setRunDatasetId(event.target.value)}
                   >
                     <option value="">{t("Inget dataset", "No dataset")}</option>
-                  {dataset && <option value={dataset.id}>{t("Aktivt genererat dataset", "Active generated dataset")}</option>}
+                    {dataset && (
+                      <option value={dataset.id}>
+                        {t("Aktivt genererat dataset", "Active generated dataset")}
+                      </option>
+                    )}
                     {localDatasets.map((item) => (
                       <option key={item.id} value={item.id}>
                         {item.name}
@@ -2284,7 +2421,18 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
                   })}
                   <div className="space-y-2 border-t pt-3">
                     <Label>{t("Körningsbevis", "Run evidence")}</Label>
-                    <label className="ml-2 inline-flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-xs hover:bg-accent">{t("Importera verkliga automationsresultat (JSON)", "Import actual automation results (JSON)")}<input type="file" className="sr-only" accept=".json,application/json" onChange={(event) => void importAutomatedResults(event)} /></label>
+                    <label className="ml-2 inline-flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-xs hover:bg-accent">
+                      {t(
+                        "Importera verkliga automationsresultat (JSON)",
+                        "Import actual automation results (JSON)",
+                      )}
+                      <input
+                        type="file"
+                        className="sr-only"
+                        accept=".json,application/json"
+                        onChange={(event) => void importAutomatedResults(event)}
+                      />
+                    </label>
                     <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-xs hover:bg-accent">
                       <FileUp className="h-4 w-4" />
                       {t("Bifoga logg, bild eller rapport", "Attach log, image or report")}
@@ -2467,7 +2615,59 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
               )}
             </CardContent>
           </Card>
-          <Card><CardHeader><CardTitle>{t("Coverage assistant: fält och scenarier", "Coverage assistant: fields and scenarios")}</CardTitle><CardDescription>{t("Använder aktivt dataset, fältkrav och befintliga testtaggar. Detta är inte kodtäckning; förslag är kandidater som QA behöver granska.", "Uses the active dataset, required fields and existing case tags. This is not code coverage; suggestions are candidates for QA review.")}</CardDescription></CardHeader><CardContent className="space-y-2">{coverageSuggestions.length ? coverageSuggestions.map((suggestion) => <div key={suggestion.key} className="flex flex-wrap items-center justify-between gap-2 rounded border p-2 text-sm"><span><strong>{suggestion.title}</strong><span className="ml-2 text-xs text-muted-foreground">{suggestion.reason}</span></span><Button size="sm" variant="outline" disabled={!activeSuite} onClick={() => createSuggestedCase(suggestion)}>{t("Skapa utkast", "Create draft")}</Button></div>) : <p className="text-sm text-muted-foreground">{dataset ? t("Inga fältbaserade luckor hittades. Generella scenariokontroller finns i testsviterna.", "No field-based gaps found. Generic scenario checks are available in suites.") : t("Välj eller generera ett dataset för fältanalys.", "Select or generate a dataset for field analysis.")}</p>}</CardContent></Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>
+                {t(
+                  "Coverage assistant: fält och scenarier",
+                  "Coverage assistant: fields and scenarios",
+                )}
+              </CardTitle>
+              <CardDescription>
+                {t(
+                  "Använder aktivt dataset, fältkrav och befintliga testtaggar. Detta är inte kodtäckning; förslag är kandidater som QA behöver granska.",
+                  "Uses the active dataset, required fields and existing case tags. This is not code coverage; suggestions are candidates for QA review.",
+                )}
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              {coverageSuggestions.length ? (
+                coverageSuggestions.map((suggestion) => (
+                  <div
+                    key={suggestion.key}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded border p-2 text-sm"
+                  >
+                    <span>
+                      <strong>{suggestion.title}</strong>
+                      <span className="ml-2 text-xs text-muted-foreground">
+                        {suggestion.reason}
+                      </span>
+                    </span>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={!activeSuite}
+                      onClick={() => createSuggestedCase(suggestion)}
+                    >
+                      {t("Skapa utkast", "Create draft")}
+                    </Button>
+                  </div>
+                ))
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  {dataset
+                    ? t(
+                        "Inga fältbaserade luckor hittades. Generella scenariokontroller finns i testsviterna.",
+                        "No field-based gaps found. Generic scenario checks are available in suites.",
+                      )
+                    : t(
+                        "Välj eller generera ett dataset för fältanalys.",
+                        "Select or generate a dataset for field analysis.",
+                      )}
+                </p>
+              )}
+            </CardContent>
+          </Card>
         </>
       )}
     </div>
