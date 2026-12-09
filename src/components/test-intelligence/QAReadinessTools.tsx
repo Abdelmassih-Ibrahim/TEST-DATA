@@ -62,7 +62,10 @@ export default function QAReadinessTools({ language }: { language: "sv" | "en" }
     refresh();
     window.addEventListener("dataforge:qa-updated", refresh);
     window.addEventListener("dataforge:bugs-updated", refresh);
-    return () => { window.removeEventListener("dataforge:qa-updated", refresh); window.removeEventListener("dataforge:bugs-updated", refresh); };
+    return () => {
+      window.removeEventListener("dataforge:qa-updated", refresh);
+      window.removeEventListener("dataforge:bugs-updated", refresh);
+    };
   }, [activeProject.id, activeProject.environment]);
 
   const cases = (qa?.cases ?? []).filter(

@@ -25,7 +25,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useWorkspace } from "@/lib/workspace-store";
-import { loadBugReports, saveBugReports, type BugReport } from "@/lib/test-intelligence/workflows";
+import { loadApiFixtures, loadBugReports, saveBugReports, type BugReport } from "@/lib/test-intelligence/workflows";
 
 type Status =
   "draft" | "ready" | "untested" | "passed" | "failed" | "blocked" | "skipped" | "deprecated";
@@ -146,7 +146,7 @@ function parseRequirements(
   text: string,
   fileName: string,
 ): Array<{ id: string; title: string; description: string }> {
-  if (/\.json$/i.test(fileName) || /^[\s]*[\[{]/.test(text)) {
+  if (/\.json$/i.test(fileName) || /^\s*(\[|\{)/.test(text)) {
     const parsed: unknown = JSON.parse(text);
     const list = Array.isArray(parsed)
       ? parsed
@@ -360,7 +360,7 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
       restored.plans.find((item) => item.id === restored.activePlanId)?.suiteIds[0] ?? "",
     );
     setHydratedKey(storageKey);
-  }, [storageKey]);
+  }, [storageKey, activeProject.id, activeProject.environment]);
 
   useEffect(() => {
     const refresh = () => setBugReports(loadBugReports());
@@ -385,6 +385,14 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
 
   const activePlan = state.plans.find((plan) => plan.id === state.activePlanId);
   const activeSuite = state.suites.find((suiteItem) => suiteItem.id === activeSuiteId);
+  const selectedRunDataset = localDatasets.find((item) => item.id === runDatasetId);
+  const apiFixtureCount = loadApiFixtures().length;
+  const preflightChecks = [
+    { label: t("Testfall finns i vald svit", "Cases exist in selected suites"), ok: state.cases.some((item) => item.planId === state.activePlanId && (runSuiteIds.length ? runSuiteIds.includes(item.suiteId) : item.suiteId === activeSuiteId) && item.status !== "draft" && item.status !== "deprecated") },
+    { label: t("Projektmiljö vald", "Project environment selected"), ok: Boolean(activeProject.environment) },
+    { label: t("Valt dataset är validerat", "Selected dataset is validated"), ok: !runDatasetId || ["validated", "assigned", "used"].includes(selectedRunDataset?.lifecycle ?? "generated") },
+    { label: t("API-fixture finns när datasetet kräver det", "API fixture exists when required"), ok: selectedRunDataset?.category !== "api_events" || apiFixtureCount > 0 },
+  ];
   const allPlanCases = state.cases.filter((item) => item.planId === state.activePlanId);
   const planCases = useMemo(
     () =>
@@ -665,8 +673,19 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
   const createPlan = () => {
     if (!form.planName.trim()) return;
     if (editingPlanId) {
-      persist({ ...state, plans: state.plans.map((item) => item.id === editingPlanId ? { ...item, name: form.planName.trim(), description: planDescriptionDraft.trim() } : item) });
-      setEditingPlanId(""); setForm({ ...form, planName: "" }); setPlanDescriptionDraft(""); toast.success(t("Testplan uppdaterad.", "Test plan updated.")); return;
+      persist({
+        ...state,
+        plans: state.plans.map((item) =>
+          item.id === editingPlanId
+            ? { ...item, name: form.planName.trim(), description: planDescriptionDraft.trim() }
+            : item,
+        ),
+      });
+      setEditingPlanId("");
+      setForm({ ...form, planName: "" });
+      setPlanDescriptionDraft("");
+      toast.success(t("Testplan uppdaterad.", "Test plan updated."));
+      return;
     }
     const suiteItem: Suite = {
       id: makeId("SUITE"),
@@ -691,7 +710,11 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
     setPlanDescriptionDraft("");
     toast.success(t("Testplan skapad.", "Test plan created."));
   };
-  const editPlan = (plan: Plan) => { setEditingPlanId(plan.id); setForm({ ...form, planName: plan.name }); setPlanDescriptionDraft(plan.description); };
+  const editPlan = (plan: Plan) => {
+    setEditingPlanId(plan.id);
+    setForm({ ...form, planName: plan.name });
+    setPlanDescriptionDraft(plan.description);
+  };
   const createSuite = () => {
     if (!activePlan || !form.suiteName.trim()) return;
     const suiteItem: Suite = {
@@ -911,11 +934,11 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
       toast.error(t("Bilagan kunde inte läsas in.", "The attachment could not be read."));
     }
   };
-  const readEvidenceFiles = async (files: File[]): Promise<Evidence[]> =>
-    Promise.all(
-      files
-        .filter((file) => file.size <= MAX_FILE_BYTES)
-        .map(async (file) => ({
+  const readEvidenceFiles = async (files: File[]): Promise<Evidence[]> => {
+    const accepted = files.filter((file) => file.size <= MAX_FILE_BYTES);
+    if (accepted.length !== files.length) toast.warning(t("Bilagor begränsas till 1,5 MB styck.", "Attachments are limited to 1.5 MB each."));
+    return Promise.all(
+      accepted.map(async (file) => ({
           id: makeId("FILE"),
           name: file.name,
           mimeType: file.type || "application/octet-stream",
@@ -927,8 +950,9 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
             reader.readAsDataURL(file);
           }),
           addedAt: new Date().toISOString(),
-        })),
+      })),
     );
+  };
   const addRunFiles = async (run: TestRun, event: ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(event.target.files ?? []);
     event.target.value = "";
@@ -1018,6 +1042,8 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
   ) => {
     caseScope = caseScope.filter((item) => item.status !== "draft" && item.status !== "deprecated");
     if (!activePlan || !caseScope.length || activeRun) return;
+    if (runDatasetId && !["validated", "assigned", "used"].includes(selectedRunDataset?.lifecycle ?? "generated")) { toast.error(t("Validera datasetet innan testkörningen startas.", "Validate the dataset before starting the test run.")); return; }
+    if (selectedRunDataset?.category === "api_events" && apiFixtureCount === 0) { toast.error(t("Lägg till en API-fixture innan körningen startas.", "Add an API fixture before starting the run.")); return; }
     const run: TestRun = {
       id: makeId("RUN"),
       planId: activePlan.id,
@@ -1170,8 +1196,11 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
       ? "failed"
       : stepStatuses.includes("blocked")
         ? "blocked"
-        : stepStatuses.length > 0 && stepStatuses.every((value) => value === "passed")
-          ? "passed"
+        : stepStatuses.length > 0 &&
+            stepStatuses.every((value) => value === "passed" || value === "skipped")
+          ? stepStatuses.includes("skipped")
+            ? "skipped"
+            : "passed"
           : "untested";
     updateCase(testCase.id, { stepStatuses, status: rolledStatus });
   };
@@ -1215,8 +1244,26 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
             <div className="flex flex-wrap gap-2">
               {state.plans.map((plan) => (
                 <div key={plan.id} className="flex items-center rounded-md border">
-                  <Button variant={plan.id === state.activePlanId ? "default" : "outline"} onClick={() => { const next = { ...state, activePlanId: plan.id }; persist(next); setActiveSuiteId(plan.suiteIds[0] ?? ""); setRunSuiteIds([]); }}>{plan.name}</Button>
-                  <Button size="icon" variant="ghost" className="h-8 w-8" aria-label={t("Redigera testplan", "Edit test plan")} onClick={() => editPlan(plan)}><Pencil className="h-3.5 w-3.5" /></Button>
+                  <Button
+                    variant={plan.id === state.activePlanId ? "default" : "outline"}
+                    onClick={() => {
+                      const next = { ...state, activePlanId: plan.id };
+                      persist(next);
+                      setActiveSuiteId(plan.suiteIds[0] ?? "");
+                      setRunSuiteIds([]);
+                    }}
+                  >
+                    {plan.name}
+                  </Button>
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    className="h-8 w-8"
+                    aria-label={t("Redigera testplan", "Edit test plan")}
+                    onClick={() => editPlan(plan)}
+                  >
+                    <Pencil className="h-3.5 w-3.5" />
+                  </Button>
                 </div>
               ))}
             </div>
@@ -1488,7 +1535,32 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
                           {testCase.assignee || t("Ingen ansvarig", "Unassigned")} ·{" "}
                           {testCase.environment}
                         </p>
-                        <div className="mt-1 flex flex-wrap gap-1" aria-label={t("Körningshistorik", "Run history")}>{planRuns.flatMap((run) => run.results.filter((result) => result.caseId === testCase.id).map((result) => ({ run, result }))).slice(0, 5).map(({ run, result }) => <Badge key={`${run.id}-${result.caseId}`} variant={result.status === "failed" ? "destructive" : result.status === "passed" ? "secondary" : "outline"}>{new Date(run.createdAt).toLocaleDateString()} · {result.status}</Badge>)}</div>
+                        <div
+                          className="mt-1 flex flex-wrap gap-1"
+                          aria-label={t("Körningshistorik", "Run history")}
+                        >
+                          {planRuns
+                            .flatMap((run) =>
+                              run.results
+                                .filter((result) => result.caseId === testCase.id)
+                                .map((result) => ({ run, result })),
+                            )
+                            .slice(0, 5)
+                            .map(({ run, result }) => (
+                              <Badge
+                                key={`${run.id}-${result.caseId}`}
+                                variant={
+                                  result.status === "failed"
+                                    ? "destructive"
+                                    : result.status === "passed"
+                                      ? "secondary"
+                                      : "outline"
+                                }
+                              >
+                                {new Date(run.createdAt).toLocaleDateString()} · {result.status}
+                              </Badge>
+                            ))}
+                        </div>
                         <div className="mt-1 flex flex-wrap gap-1">
                           {testCase.tags.map((tag) => (
                             <Badge key={tag} variant="outline">
@@ -1866,8 +1938,12 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
                       const blocked = run.results.filter(
                         (item) => item.status === "blocked",
                       ).length;
-                      const skipped = run.results.filter((item) => item.status === "skipped").length;
-                      const notRun = run.results.filter((item) => item.status === "untested").length;
+                      const skipped = run.results.filter(
+                        (item) => item.status === "skipped",
+                      ).length;
+                      const notRun = run.results.filter(
+                        (item) => item.status === "untested",
+                      ).length;
                       return (
                         <div key={run.id} className="rounded border p-3">
                           <div className="flex flex-wrap justify-between gap-2">
@@ -1880,8 +1956,9 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
                             </time>
                           </div>
                           <p className="mt-1 text-xs text-muted-foreground">
-                            {run.projectName} · {run.environment} · {run.status} · {passed} ✓ · {failed} ✕ ·{" "}
-                            {blocked} {t("blockerade", "blocked")} · {skipped} {t("överhoppade", "skipped")} · {notRun} {t("ej körda", "not run")}
+                            {run.projectName} · {run.environment} · {run.status} · {passed} ✓ ·{" "}
+                            {failed} ✕ · {blocked} {t("blockerade", "blocked")} · {skipped}{" "}
+                            {t("överhoppade", "skipped")} · {notRun} {t("ej körda", "not run")}
                           </p>
                           {failed > 0 && (
                             <div className="mt-2 space-y-1">
@@ -2011,6 +2088,7 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
                   value={changedDatasetId}
                   onChange={(event) => {
                     setChangedDatasetId(event.target.value);
+                    setRunDatasetId(event.target.value);
                     setChangedRequirementId("");
                   }}
                 >
@@ -2184,6 +2262,52 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
                           <code className="mr-2 text-xs">{requirement.id}</code>
                           {requirement.title}
                         </span>
+                        <div className="flex items-center gap-1">
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            aria-label={t("Redigera krav", "Edit requirement")}
+                            onClick={() =>
+                              setRequirementInput({
+                                id: requirement.id,
+                                title: requirement.title,
+                                description: requirement.description,
+                              })
+                            }
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </Button>
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            aria-label={t("Ta bort krav", "Delete requirement")}
+                            onClick={() => {
+                              if (
+                                !window.confirm(
+                                  t(
+                                    "Ta bort kravet och dess testfallskopplingar?",
+                                    "Delete requirement and its test-case links?",
+                                  ),
+                                )
+                              )
+                                return;
+                              persist({
+                                ...state,
+                                requirements: state.requirements.filter(
+                                  (item) => item.id !== requirement.id,
+                                ),
+                                cases: state.cases.map((item) => ({
+                                  ...item,
+                                  requirementIds: item.requirementIds.filter(
+                                    (id) => id !== requirement.id,
+                                  ),
+                                })),
+                              });
+                            }}
+                          >
+                            <XCircle className="h-3.5 w-3.5" />
+                          </Button>
+                        </div>
                         <Badge variant={linked.length ? "secondary" : "destructive"}>
                           {linked.length
                             ? `${linked.length} ${t("testfall", "cases")}`
@@ -2295,7 +2419,6 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
                     <option value="local-validation">
                       {t("Lokal validering", "Local validation")}
                     </option>
-                    <option value="automated">{t("Automatiserat test", "Automated test")}</option>
                   </select>
                 </div>
               </div>
