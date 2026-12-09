@@ -23,6 +23,17 @@ export interface LocalConfigRecord {
   updated_at: string;
 }
 
+export type WorkspaceEnvironment = "development" | "testing" | "qa" | "staging" | "pre-production" | "custom";
+
+export interface LocalProjectRecord {
+  id: string;
+  name: string;
+  description: string;
+  environment: WorkspaceEnvironment;
+  created_at: string;
+  updated_at: string;
+}
+
 interface WorkspaceContextValue {
   config: GeneratorConfig;
   setConfig: (next: GeneratorConfig | ((prev: GeneratorConfig) => GeneratorConfig)) => void;
@@ -37,17 +48,35 @@ interface WorkspaceContextValue {
   saveLocalConfig: (name: string, cfg: GeneratorConfig, favorite?: boolean) => LocalConfigRecord;
   toggleLocalFavorite: (id: string) => void;
   deleteLocalConfig: (id: string) => void;
+  projects: LocalProjectRecord[];
+  activeProject: LocalProjectRecord;
+  createProject: (name: string, description?: string) => LocalProjectRecord;
+  setActiveProject: (id: string) => void;
+  setActiveEnvironment: (environment: WorkspaceEnvironment) => void;
 }
 
 const WorkspaceContext = createContext<WorkspaceContextValue | null>(null);
 const LOCAL_DATASETS_KEY = "dataforge:local_datasets";
 const LOCAL_CONFIGS_KEY = "dataforge:local_configs";
+const LOCAL_PROJECTS_KEY = "dataforge:local_projects";
+const ACTIVE_PROJECT_KEY = "dataforge:active_project";
+
+const DEFAULT_PROJECT: LocalProjectRecord = {
+  id: "local-default-project",
+  name: "My QA Workspace",
+  description: "Default local DataForge workspace",
+  environment: "testing",
+  created_at: "2026-01-01T00:00:00.000Z",
+  updated_at: "2026-01-01T00:00:00.000Z",
+};
 
 export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const [config, setConfig] = useState<GeneratorConfig>(() => createDefaultConfig("personal"));
   const [dataset, setDataset] = useState<GeneratedDataset | null>(null);
   const [localDatasets, setLocalDatasets] = useState<LocalDatasetRecord[]>([]);
   const [localConfigs, setLocalConfigs] = useState<LocalConfigRecord[]>([]);
+  const [projects, setProjects] = useState<LocalProjectRecord[]>([DEFAULT_PROJECT]);
+  const [activeProjectId, setActiveProjectId] = useState(DEFAULT_PROJECT.id);
 
   useEffect(() => {
     try {
@@ -61,6 +90,13 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         const parsed: unknown = JSON.parse(rawCfg);
         if (Array.isArray(parsed)) setLocalConfigs(parsed as LocalConfigRecord[]);
       }
+      const rawProjects = window.localStorage.getItem(LOCAL_PROJECTS_KEY);
+      if (rawProjects) {
+        const parsed: unknown = JSON.parse(rawProjects);
+        if (Array.isArray(parsed) && parsed.length > 0) setProjects(parsed as LocalProjectRecord[]);
+      }
+      const savedActiveProject = window.localStorage.getItem(ACTIVE_PROJECT_KEY);
+      if (savedActiveProject) setActiveProjectId(savedActiveProject);
     } catch {
       // ignore corrupted local storage
     }
@@ -147,6 +183,44 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     persistConfigs(localConfigs.filter((c) => c.id !== id));
   };
 
+  const activeProject = projects.find((project) => project.id === activeProjectId) ?? projects[0] ?? DEFAULT_PROJECT;
+
+  const persistProjects = (next: LocalProjectRecord[]) => {
+    setProjects(next);
+    try {
+      window.localStorage.setItem(LOCAL_PROJECTS_KEY, JSON.stringify(next.slice(0, 20)));
+    } catch {
+      // ignore quota errors
+    }
+  };
+
+  const createProject = (name: string, description = "") => {
+    const now = new Date().toISOString();
+    const project: LocalProjectRecord = {
+      id: `project_${Date.now()}_${Math.floor(Math.random() * 9999)}`,
+      name: name.trim() || "Untitled project",
+      description: description.trim(),
+      environment: "testing",
+      created_at: now,
+      updated_at: now,
+    };
+    persistProjects([project, ...projects]);
+    setActiveProjectId(project.id);
+    window.localStorage.setItem(ACTIVE_PROJECT_KEY, project.id);
+    return project;
+  };
+
+  const setActiveProject = (id: string) => {
+    if (!projects.some((project) => project.id === id)) return;
+    setActiveProjectId(id);
+    window.localStorage.setItem(ACTIVE_PROJECT_KEY, id);
+  };
+
+  const setActiveEnvironment = (environment: WorkspaceEnvironment) => {
+    const next = projects.map((project) => project.id === activeProject.id ? { ...project, environment, updated_at: new Date().toISOString() } : project);
+    persistProjects(next);
+  };
+
   return (
     <WorkspaceContext.Provider
       value={{
@@ -163,6 +237,11 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         saveLocalConfig,
         toggleLocalFavorite,
         deleteLocalConfig,
+        projects,
+        activeProject,
+        createProject,
+        setActiveProject,
+        setActiveEnvironment,
       }}
     >
       {children}

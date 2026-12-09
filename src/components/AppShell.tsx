@@ -21,6 +21,7 @@ import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { AuthModal } from "@/components/AuthModal";
 import { GlobalCommandPalette } from "@/components/GlobalCommandPalette";
 import { OnboardingDialog } from "@/components/OnboardingDialog";
+import { WorkspaceSwitcher } from "@/components/WorkspaceSwitcher";
 import { useAuth } from "@/lib/auth";
 import { useAppPrefs } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -109,6 +110,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
 
           <div className="flex items-center gap-2">
+            <WorkspaceSwitcher />
             <GlobalCommandPalette />
             <Button asChild size="sm" className="hidden sm:inline-flex">
               <Link to="/generate">
