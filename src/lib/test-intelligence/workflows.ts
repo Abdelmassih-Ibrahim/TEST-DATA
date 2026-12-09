@@ -32,6 +32,7 @@ export interface BugReport {
   datasetId: string | null;
   seed: number;
   config: GeneratorConfig;
+  evidence?: Array<{ id: string; name: string; mimeType: string; size: number; dataUrl: string; addedAt: string }>;
   updatedAt: string;
 }
 
