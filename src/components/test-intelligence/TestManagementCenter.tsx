@@ -1,4 +1,5 @@
-import { ChangeEvent, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import type { ChangeEvent } from "react";
 import { AlertTriangle, CheckCircle2, CircleDashed, Download, FileUp, Link2, MessageSquare, Play, Plus, Search, TestTube2, Upload, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -81,18 +82,20 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
   const [search, setSearch] = useState("");
   const [author, setAuthor] = useState(() => window.localStorage.getItem("dataforge:qa-author") ?? "");
   const [runName, setRunName] = useState("");
+  const [changedRequirementId, setChangedRequirementId] = useState("");
+  const [planDescriptionDraft, setPlanDescriptionDraft] = useState("");
 
   useEffect(() => {
     let restored = EMPTY;
     try {
       const raw = window.localStorage.getItem(storageKey);
       if (raw) restored = { ...EMPTY, ...(JSON.parse(raw) as Partial<QAState>) };
-      else if (window.localStorage.getItem(LEGACY_KEY)) {
+      else if (activeProject.id === "local-default-project" && window.localStorage.getItem(LEGACY_KEY)) {
         const old = JSON.parse(window.localStorage.getItem(LEGACY_KEY)!) as { plan?: string; suites?: string[]; cases?: Array<Record<string, unknown>>; runs?: Array<Record<string, unknown>> };
         const suiteRecords: Suite[] = (old.suites?.length ? old.suites : ["Default suite"]).map((name) => ({ id: name, name, description: "" }));
         const plan: Plan = { id: makeId("PLAN"), name: old.plan || "Regression plan", description: "", suiteIds: suiteRecords.map((item) => item.id), createdAt: new Date().toISOString() };
         restored = { ...EMPTY, plans: [plan], suites: suiteRecords, activePlanId: plan.id, cases: (old.cases ?? []).map((item, index) => ({
-          id: String(item.id ?? `TC-${index + 1}`), planId: plan.id, suiteId: String(item.suite ?? suiteRecords[0].id), title: String(item.title ?? "Legacy test case"), description: "", priority: (item.priority as Priority) ?? "medium", preconditions: String(item.preconditions ?? ""), steps: Array.isArray(item.steps) ? item.steps.map(String) : [], expected: String(item.expected ?? ""), status: (item.status as Status) ?? "untested", assignee: String(item.assignee ?? ""), requirementIds: [], failureNote: "", evidence: [], comments: [],
+          id: String(item.id ?? `TC-${index + 1}`), planId: plan.id, suiteId: String(item.suite ?? suiteRecords[0].id), title: String(item.title ?? "Legacy test case"), description: "", priority: (item.priority as Priority) ?? "medium", preconditions: String(item.preconditions ?? ""), steps: Array.isArray(item.steps) ? item.steps.map(String) : [], stepStatuses: Array.isArray(item.stepStatuses) ? item.stepStatuses as Status[] : Array.isArray(item.stepStatus) ? item.stepStatus as Status[] : (Array.isArray(item.steps) ? item.steps.map(() => "untested" as Status) : []), expected: String(item.expected ?? ""), status: (item.status as Status) ?? "untested", assignee: String(item.assignee ?? ""), requirementIds: [], failureNote: "", evidence: Array.isArray(item.evidence) ? item.evidence as Evidence[] : [], comments: Array.isArray(item.comments) ? item.comments as Comment[] : [],
         })), runs: [] };
       }
     } catch { restored = EMPTY; }
@@ -100,8 +103,7 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
   }, [storageKey]);
 
   const persist = (next: QAState) => {
-    setState(next);
-    try { window.localStorage.setItem(storageKey, JSON.stringify(next)); }
+    try { window.localStorage.setItem(storageKey, JSON.stringify(next)); setState(next); }
     catch { toast.error(t("Lagringen är full. Ta bort stora bilagor eller exportera data.", "Storage is full. Remove large attachments or export your data.")); }
   };
 
@@ -130,7 +132,7 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
   const createPlan = () => {
     if (!form.planName.trim()) return;
     const suiteItem: Suite = { id: makeId("SUITE"), name: t("Standardsvit", "Default suite"), description: "" };
-    const plan: Plan = { id: makeId("PLAN"), name: form.planName.trim(), description: form.planDescription.trim(), suiteIds: [suiteItem.id], createdAt: new Date().toISOString() };
+    const plan: Plan = { id: makeId("PLAN"), name: form.planName.trim(), description: planDescriptionDraft.trim(), suiteIds: [suiteItem.id], createdAt: new Date().toISOString() };
     persist({ ...state, plans: [...state.plans, plan], suites: [...state.suites, suiteItem], activePlanId: plan.id }); setActiveSuiteId(suiteItem.id); setForm({ ...form, planName: "", planDescription: "" });
     toast.success(t("Testplan skapad.", "Test plan created."));
   };
@@ -161,9 +163,9 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
     const attachments = await Promise.all(accepted.map(async (file) => ({ id: makeId("FILE"), name: file.name, mimeType: file.type || "application/octet-stream", size: file.size, dataUrl: await new Promise<string>((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result)); reader.onerror = () => reject(reader.error); reader.readAsDataURL(file); }), addedAt: new Date().toISOString() })));
     updateCase(testCase.id, { evidence: [...testCase.evidence, ...attachments] });
   };
-  const createRun = () => {
-    if (!activePlan || !planCases.length) return;
-    const run: TestRun = { id: makeId("RUN"), planId: activePlan.id, name: runName.trim() || `${activePlan.name} · ${new Date().toLocaleString()}`, projectId: activeProject.id, projectName: activeProject.name, environment: activeProject.environment, createdAt: new Date().toISOString(), results: planCases.map((item) => ({ caseId: item.id, status: item.status, stepStatuses: [...item.stepStatuses], failureNote: item.failureNote, completedAt: new Date().toISOString() })) };
+  const createRun = (caseScope = planCases) => {
+    if (!activePlan || !caseScope.length) return;
+    const run: TestRun = { id: makeId("RUN"), planId: activePlan.id, name: runName.trim() || `${activePlan.name} · ${new Date().toLocaleString()}`, projectId: activeProject.id, projectName: activeProject.name, environment: activeProject.environment, createdAt: new Date().toISOString(), results: caseScope.map((item) => ({ caseId: item.id, status: item.status, stepStatuses: [...item.stepStatuses], failureNote: item.failureNote, completedAt: new Date().toISOString() })) };
     persist({ ...state, runs: [run, ...state.runs] }); setRunName(""); toast.success(t("Testkörningen sparades.", "Test run saved."));
   };
   const addRequirement = (id = requirementInput.id, title = requirementInput.title, description = requirementInput.description, source = "Manual") => {
@@ -190,11 +192,12 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
     updateCase(testCase.id, { stepStatuses, status: rolledStatus });
   };
   const downloadBlob = (name: string, content: string, type: string) => { const url = URL.createObjectURL(new Blob([content], { type })); const anchor = document.createElement("a"); anchor.href = url; anchor.download = name; anchor.click(); URL.revokeObjectURL(url); };
+  const impactCases = changedRequirementId ? planCases.filter((item) => item.requirementIds.includes(changedRequirementId)) : [];
 
   if (hydratedKey !== storageKey) return <p className="text-sm text-muted-foreground">{t("Laddar QA-arbetsyta…", "Loading QA workspace…")}</p>;
   return <div className="space-y-5">
     <Card><CardHeader><CardTitle>{t("Testplaner", "Test plans")}</CardTitle><CardDescription>{t("Planer, sviter och körningar är separerade per projekt och miljö.", "Plans, suites and runs are scoped to the active project and environment.")}</CardDescription></CardHeader><CardContent className="space-y-4">
-      <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto]"><div className="flex flex-wrap gap-2">{state.plans.map((plan) => <Button key={plan.id} variant={plan.id === state.activePlanId ? "default" : "outline"} onClick={() => { const next = { ...state, activePlanId: plan.id }; persist(next); setActiveSuiteId(plan.suiteIds[0] ?? ""); }}>{plan.name}</Button>)}</div><div className="flex gap-2"><Input value={form.planName} onChange={(event) => setForm({ ...form, planName: event.target.value })} placeholder={t("Ny testplan", "New test plan")} /><Button onClick={createPlan} disabled={!form.planName.trim()}><Plus className="mr-1.5 h-4 w-4" />{t("Skapa plan", "Create plan")}</Button></div></div>
+      <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto]"><div className="flex flex-wrap gap-2">{state.plans.map((plan) => <Button key={plan.id} variant={plan.id === state.activePlanId ? "default" : "outline"} onClick={() => { const next = { ...state, activePlanId: plan.id }; persist(next); setActiveSuiteId(plan.suiteIds[0] ?? ""); }}>{plan.name}</Button>)}</div><div className="flex flex-col gap-2 sm:flex-row"><Input value={form.planName} onChange={(event) => setForm({ ...form, planName: event.target.value })} placeholder={t("Ny testplan", "New test plan")} /><Input value={planDescriptionDraft} onChange={(event) => setPlanDescriptionDraft(event.target.value)} placeholder={t("Planbeskrivning", "Plan description")} /><Button onClick={createPlan} disabled={!form.planName.trim()}><Plus className="mr-1.5 h-4 w-4" />{t("Skapa plan", "Create plan")}</Button></div></div>
       {activePlan && <><p className="text-sm text-muted-foreground">{activeProject.name} · {activeProject.environment} · {activePlan.description || t("Ingen planbeskrivning", "No plan description")}</p><div className="flex flex-wrap items-end gap-2"><div className="min-w-52 flex-1 space-y-1"><Label>{t("Ny testsvit", "New suite")}</Label><Input value={form.suiteName} onChange={(event) => setForm({ ...form, suiteName: event.target.value })} placeholder={t("T.ex. Checkout", "e.g. Checkout")} /></div><div className="min-w-52 flex-1 space-y-1"><Label>{t("Beskrivning", "Description")}</Label><Input value={form.suiteDescription} onChange={(event) => setForm({ ...form, suiteDescription: event.target.value })} /></div><Button variant="outline" onClick={createSuite} disabled={!form.suiteName.trim()}><Plus className="mr-1 h-4 w-4" />{t("Lägg till svit", "Add suite")}</Button></div><div className="flex flex-wrap gap-2">{activePlan.suiteIds.map((id) => { const suiteItem = state.suites.find((item) => item.id === id); if (!suiteItem) return null; const amount = state.cases.filter((item) => item.planId === activePlan.id && item.suiteId === id).length; return <Button key={id} size="sm" variant={activeSuiteId === id ? "secondary" : "ghost"} onClick={() => setActiveSuiteId(id)}>{suiteItem.name}<Badge className="ml-2" variant="outline">{amount}</Badge></Button>; })}</div></>}
     </CardContent></Card>
 
