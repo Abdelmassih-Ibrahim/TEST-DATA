@@ -554,6 +554,12 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
         : t("Testfall skapades.", "Test case created."),
     );
   };
+  const createSuggestedCase = (suggestion: (typeof coverageSuggestions)[number]) => {
+    if (!activePlan || !activeSuite) { toast.error(t("Välj eller skapa en testsvit först.", "Select or create a test suite first.")); return; }
+    const testCase: ManagedCase = { id: makeId("TC"), planId: activePlan.id, suiteId: activeSuite.id, title: suggestion.title, description: suggestion.reason, priority: "high", preconditions: "", steps: [suggestion.step], stepStatuses: ["untested"], testData: "", fieldName: suggestion.field, expected: suggestion.expected, actualResult: "", status: "draft", assignee: "", tags: [suggestion.key.includes("boundary") ? "boundary" : suggestion.key.includes("required") ? "negative" : "coverage"], environment: activeProject.environment, datasetId: dataset?.id ?? "", seed: dataset?.config.seed ?? config.seed, requirementIds: [], bugIds: [], failureNote: "", evidence: [], comments: [] };
+    persist({ ...state, cases: [testCase, ...state.cases] });
+    toast.success(t("Föreslaget testfall skapades som utkast.", "Suggested test case created as a draft."));
+  };
   const updateCase = (id: string, update: Partial<ManagedCase>) =>
     persist({
       ...state,
@@ -1849,6 +1855,7 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
               )}
             </CardContent>
           </Card>
+          <Card><CardHeader><CardTitle>{t("Krav och dataspårbarhet", "Requirements and data traceability")}</CardTitle><CardDescription>{t("Följ krav till testfall, resultat, dataset och buggar.", "Trace requirements to cases, results, datasets and bugs.")}</CardDescription></CardHeader><CardContent className="space-y-2">{state.requirements.map((requirement) => { const linked = allPlanCases.filter((item) => item.requirementIds.includes(requirement.id)); const failed = planRuns.flatMap((run) => run.results).filter((result) => linked.some((item) => item.id === result.caseId) && result.status === "failed").length; return <details key={requirement.id} className="rounded border p-2"><summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-sm"><span><code className="mr-2 text-xs">{requirement.id}</code>{requirement.title}</span><span className="flex gap-2"><Badge variant={linked.length ? "secondary" : "destructive"}>{linked.length} {t("testfall", "cases")}</Badge>{failed > 0 && <Badge variant="destructive">{failed} {t("misslyckade körresultat", "failed run results")}</Badge>}</span></summary>{requirement.description && <p className="mt-2 text-xs text-muted-foreground">{requirement.description}</p>}<ul className="mt-2 space-y-1 text-xs">{linked.map((item) => <li key={item.id} className="flex flex-wrap justify-between gap-2 rounded bg-surface-subtle p-2"><span>{item.id} · {item.title}</span><span>{item.fieldName || t("fält ej mappat", "field not mapped")} · {localDatasets.find((ds) => ds.id === item.datasetId)?.name ?? t("inget dataset", "no dataset")} · {item.bugIds.map((id) => bugReports.find((bug) => bug.id === id)?.title ?? id).join(", ") || t("inga buggar", "no linked bugs")}</span></li>)}</ul>{!linked.length && <p className="mt-2 text-xs text-muted-foreground">{t("Koppla kravet till ett eller flera testfall för att slutföra spårbarheten.", "Link the requirement to one or more test cases to complete traceability.")}</p>}</details>; })}</CardContent></Card>
         </>
       )}
     </div>
