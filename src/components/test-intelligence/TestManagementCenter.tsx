@@ -1512,7 +1512,7 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
                 <select
                   className="h-9 min-w-56 rounded-md border border-input bg-background px-3 text-sm"
                   value={changedRequirementId}
-                  onChange={(event) => setChangedRequirementId(event.target.value)}
+                  onChange={(event) => { setChangedRequirementId(event.target.value); setChangedDatasetId(""); }}
                 >
                   <option value="">{t("Välj ändrat krav", "Select changed requirement")}</option>
                   {state.requirements.map((requirement) => (
@@ -1521,7 +1521,8 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
                     </option>
                   ))}
                 </select>
-                {changedRequirementId && (
+                <select className="h-9 min-w-56 rounded-md border border-input bg-background px-3 text-sm" value={changedDatasetId} onChange={(event) => { setChangedDatasetId(event.target.value); setChangedRequirementId(""); }}><option value="">{t("Välj ändrat dataset", "Select changed dataset")}</option>{localDatasets.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
+                {(changedRequirementId || changedDatasetId) && (
                   <Button
                     variant="outline"
                     onClick={() => createRun(impactCases)}
@@ -1532,7 +1533,7 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
                   </Button>
                 )}
               </div>
-              {changedRequirementId ? (
+              {changedRequirementId || changedDatasetId ? (
                 impactCases.length ? (
                   <ul className="space-y-1 text-sm">
                     {impactCases.map((item) => (
