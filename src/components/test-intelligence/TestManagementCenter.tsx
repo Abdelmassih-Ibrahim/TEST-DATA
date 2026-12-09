@@ -9,8 +9,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useWorkspace } from "@/lib/workspace-store";
+import { loadBugReports, type BugReport } from "@/lib/test-intelligence/workflows";
 
-type Status = "untested" | "passed" | "failed" | "blocked";
+type Status = "draft" | "ready" | "untested" | "passed" | "failed" | "blocked" | "skipped" | "deprecated";
+type RunStatus = Exclude<Status, "draft" | "ready" | "deprecated">;
 type Priority = "low" | "medium" | "high" | "critical";
 type Requirement = { id: string; title: string; description: string; source: string };
 type Suite = { id: string; name: string; description: string };
@@ -19,11 +21,12 @@ type Evidence = { id: string; name: string; mimeType: string; size: number; data
 type Comment = { id: string; author: string; text: string; createdAt: string };
 type ManagedCase = {
   id: string; planId: string; suiteId: string; title: string; description: string; priority: Priority;
-  preconditions: string; steps: string[]; stepStatuses: Status[]; expected: string; status: Status; assignee: string;
-  requirementIds: string[]; failureNote: string; evidence: Evidence[]; comments: Comment[];
+  preconditions: string; steps: string[]; stepStatuses: RunStatus[]; testData: string; expected: string; actualResult: string;
+  status: Status; assignee: string; tags: string[]; environment: string; datasetId: string; seed: number | null;
+  requirementIds: string[]; bugIds: string[]; failureNote: string; evidence: Evidence[]; comments: Comment[];
 };
-type RunResult = { caseId: string; status: Status; stepStatuses: Status[]; failureNote: string; completedAt: string };
-type TestRun = { id: string; planId: string; name: string; projectId: string; projectName: string; environment: string; createdAt: string; results: RunResult[] };
+type RunResult = { caseId: string; status: RunStatus; stepStatuses: RunStatus[]; failureNote: string; actualResult: string; completedAt: string; executionKind: "manual" | "local-validation" | "automated" };
+type TestRun = { id: string; planId: string; suiteIds: string[]; datasetId: string; name: string; projectId: string; projectName: string; environment: string; status: "running" | "completed"; createdAt: string; completedAt?: string; results: RunResult[] };
 type QAState = { plans: Plan[]; suites: Suite[]; requirements: Requirement[]; cases: ManagedCase[]; runs: TestRun[]; activePlanId: string };
 
 const STORAGE_PREFIX = "dataforge:qa:";
@@ -72,12 +75,18 @@ function parseRequirements(text: string, fileName: string): Array<{ id: string; 
 export default function TestManagementCenter({ language }: { language: "sv" | "en" }) {
   const sv = language === "sv";
   const t = (swedish: string, english: string) => sv ? swedish : english;
-  const { activeProject } = useWorkspace();
+  const { activeProject, localDatasets, dataset, config } = useWorkspace();
   const storageKey = `${STORAGE_PREFIX}${activeProject.id}:${activeProject.environment}`;
   const [state, setState] = useState<QAState>(EMPTY);
   const [hydratedKey, setHydratedKey] = useState("");
   const [activeSuiteId, setActiveSuiteId] = useState("");
-  const [form, setForm] = useState({ planName: "", planDescription: "", suiteName: "", suiteDescription: "", caseTitle: "", caseDescription: "", preconditions: "", steps: "", expected: "", assignee: "", priority: "medium" as Priority });
+  const emptyCaseForm = { caseTitle: "", caseDescription: "", preconditions: "", steps: "", testData: "", expected: "", actualResult: "", assignee: "", priority: "medium" as Priority, tags: "", fieldName: "", datasetId: "", seed: "" };
+  const [form, setForm] = useState({ planName: "", planDescription: "", suiteName: "", suiteDescription: "", ...emptyCaseForm });
+  const [editingCaseId, setEditingCaseId] = useState("");
+  const [runSuiteIds, setRunSuiteIds] = useState<string[]>([]);
+  const [runDatasetId, setRunDatasetId] = useState("");
+  const [executionKind, setExecutionKind] = useState<RunResult["executionKind"]>("manual");
+  const [bugReports, setBugReports] = useState<BugReport[]>([]);
   const [requirementInput, setRequirementInput] = useState({ id: "", title: "", description: "" });
   const [search, setSearch] = useState("");
   const [author, setAuthor] = useState("");
@@ -87,19 +96,20 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
 
   useEffect(() => {
     setAuthor(window.localStorage.getItem("dataforge:qa-author") ?? "");
+    setBugReports(loadBugReports());
     let restored = EMPTY;
     try {
       const raw = window.localStorage.getItem(storageKey);
       if (raw) {
         const parsed = JSON.parse(raw) as Partial<QAState>;
-        restored = { ...EMPTY, ...parsed, cases: (parsed.cases ?? []).map((item) => ({ ...item, stepStatuses: item.stepStatuses ?? item.steps.map(() => "untested" as Status), requirementIds: item.requirementIds ?? [], evidence: item.evidence ?? [], comments: item.comments ?? [] })) };
+        restored = { ...EMPTY, ...parsed, cases: (parsed.cases ?? []).map((item) => ({ ...item, stepStatuses: item.stepStatuses ?? item.steps.map(() => "untested" as RunStatus), testData: item.testData ?? "", actualResult: item.actualResult ?? "", tags: item.tags ?? [], environment: item.environment ?? activeProject.environment, datasetId: item.datasetId ?? "", seed: item.seed ?? null, requirementIds: item.requirementIds ?? [], bugIds: item.bugIds ?? [], evidence: item.evidence ?? [], comments: item.comments ?? [] })), runs: (parsed.runs ?? []).map((run) => ({ ...run, suiteIds: run.suiteIds ?? [], datasetId: run.datasetId ?? "", status: run.status ?? "completed", results: run.results.map((result) => ({ ...result, actualResult: result.actualResult ?? "", executionKind: result.executionKind ?? "manual" })) })) };
       }
       else if (activeProject.id === "local-default-project" && window.localStorage.getItem(LEGACY_KEY)) {
         const old = JSON.parse(window.localStorage.getItem(LEGACY_KEY)!) as { plan?: string; suites?: string[]; cases?: Array<Record<string, unknown>>; runs?: Array<Record<string, unknown>> };
         const suiteRecords: Suite[] = (old.suites?.length ? old.suites : ["Default suite"]).map((name) => ({ id: name, name, description: "" }));
         const plan: Plan = { id: makeId("PLAN"), name: old.plan || "Regression plan", description: "", suiteIds: suiteRecords.map((item) => item.id), createdAt: new Date().toISOString() };
         restored = { ...EMPTY, plans: [plan], suites: suiteRecords, activePlanId: plan.id, cases: (old.cases ?? []).map((item, index) => ({
-          id: String(item.id ?? `TC-${index + 1}`), planId: plan.id, suiteId: String(item.suite ?? suiteRecords[0].id), title: String(item.title ?? "Legacy test case"), description: "", priority: (item.priority as Priority) ?? "medium", preconditions: String(item.preconditions ?? ""), steps: Array.isArray(item.steps) ? item.steps.map(String) : [], stepStatuses: Array.isArray(item.stepStatuses) ? item.stepStatuses as Status[] : Array.isArray(item.stepStatus) ? item.stepStatus as Status[] : (Array.isArray(item.steps) ? item.steps.map(() => "untested" as Status) : []), expected: String(item.expected ?? ""), status: (item.status as Status) ?? "untested", assignee: String(item.assignee ?? ""), requirementIds: [], failureNote: "", evidence: Array.isArray(item.evidence) ? item.evidence as Evidence[] : [], comments: Array.isArray(item.comments) ? item.comments as Comment[] : [],
+          id: String(item.id ?? `TC-${index + 1}`), planId: plan.id, suiteId: String(item.suite ?? suiteRecords[0].id), title: String(item.title ?? "Legacy test case"), description: "", priority: (item.priority as Priority) ?? "medium", preconditions: String(item.preconditions ?? ""), steps: Array.isArray(item.steps) ? item.steps.map(String) : [], stepStatuses: Array.isArray(item.stepStatuses) ? item.stepStatuses as RunStatus[] : Array.isArray(item.stepStatus) ? item.stepStatus as RunStatus[] : (Array.isArray(item.steps) ? item.steps.map(() => "untested" as RunStatus) : []), testData: "", expected: String(item.expected ?? ""), actualResult: "", status: (item.status as Status) ?? "untested", assignee: String(item.assignee ?? ""), tags: [], environment: activeProject.environment, datasetId: "", seed: null, requirementIds: [], bugIds: [], failureNote: "", evidence: Array.isArray(item.evidence) ? item.evidence as Evidence[] : [], comments: Array.isArray(item.comments) ? item.comments as Comment[] : [],
         })), runs: [] };
       }
     } catch { restored = EMPTY; }
