@@ -362,6 +362,12 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
     setHydratedKey(storageKey);
   }, [storageKey]);
 
+  useEffect(() => {
+    const refresh = () => setBugReports(loadBugReports());
+    window.addEventListener("dataforge:bugs-updated", refresh);
+    return () => window.removeEventListener("dataforge:bugs-updated", refresh);
+  }, []);
+
   const persist = (next: QAState) => {
     try {
       window.localStorage.setItem(storageKey, JSON.stringify(next));
@@ -389,7 +395,7 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
     [state.cases, state.activePlanId, activeSuiteId],
   );
   const visibleCases = planCases.filter((item) =>
-    `${item.title} ${item.id} ${item.description} ${item.assignee}`
+    `${item.title} ${item.id} ${item.description} ${item.assignee} ${item.fieldName} ${item.tags.join(" ")} ${item.priority} ${item.status}`
       .toLowerCase()
       .includes(search.toLowerCase()),
   );
@@ -948,6 +954,7 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
       );
       saveBugReports(next);
       setBugReports(next);
+      window.dispatchEvent(new Event("dataforge:bugs-updated"));
     } catch {
       toast.error(t("Kunde inte läsa buggbilagan.", "Could not read bug attachment."));
     }
@@ -1481,6 +1488,7 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
                           {testCase.assignee || t("Ingen ansvarig", "Unassigned")} ·{" "}
                           {testCase.environment}
                         </p>
+                        <div className="mt-1 flex flex-wrap gap-1" aria-label={t("Körningshistorik", "Run history")}>{planRuns.flatMap((run) => run.results.filter((result) => result.caseId === testCase.id).map((result) => ({ run, result }))).slice(0, 5).map(({ run, result }) => <Badge key={`${run.id}-${result.caseId}`} variant={result.status === "failed" ? "destructive" : result.status === "passed" ? "secondary" : "outline"}>{new Date(run.createdAt).toLocaleDateString()} · {result.status}</Badge>)}</div>
                         <div className="mt-1 flex flex-wrap gap-1">
                           {testCase.tags.map((tag) => (
                             <Badge key={tag} variant="outline">
@@ -1858,6 +1866,8 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
                       const blocked = run.results.filter(
                         (item) => item.status === "blocked",
                       ).length;
+                      const skipped = run.results.filter((item) => item.status === "skipped").length;
+                      const notRun = run.results.filter((item) => item.status === "untested").length;
                       return (
                         <div key={run.id} className="rounded border p-3">
                           <div className="flex flex-wrap justify-between gap-2">
@@ -1870,8 +1880,8 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
                             </time>
                           </div>
                           <p className="mt-1 text-xs text-muted-foreground">
-                            {run.projectName} · {run.environment} · {passed} ✓ · {failed} ✕ ·{" "}
-                            {blocked} {t("blockerade", "blocked")}
+                            {run.projectName} · {run.environment} · {run.status} · {passed} ✓ · {failed} ✕ ·{" "}
+                            {blocked} {t("blockerade", "blocked")} · {skipped} {t("överhoppade", "skipped")} · {notRun} {t("ej körda", "not run")}
                           </p>
                           {failed > 0 && (
                             <div className="mt-2 space-y-1">
