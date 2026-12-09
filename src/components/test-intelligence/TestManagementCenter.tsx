@@ -1363,6 +1363,7 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-3">
+                <div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" disabled={!planRuns.length} onClick={() => downloadBlob("dataforge-test-run-history.json", JSON.stringify(planRuns, null, 2), "application/json")}><Download className="mr-1 h-4 w-4" />JSON</Button><Button size="sm" variant="outline" disabled={!planRuns.length} onClick={() => downloadBlob("dataforge-test-run-history.csv", ["run_id,run_name,project,environment,status,case_id,result,actual_result,failure_note,execution_type", ...planRuns.flatMap((run) => run.results.map((result) => [run.id, run.name, run.projectName, run.environment, run.status, result.caseId, result.status, result.actualResult, result.failureNote, result.executionKind].map((value) => csvCell(String(value))).join(",")))].join("\n"), "text/csv;charset=utf-8")}><Download className="mr-1 h-4 w-4" />CSV</Button><Button size="sm" variant="outline" disabled={!planRuns.length} onClick={() => window.print()}>{t("Skriv ut rapport / PDF", "Print report / PDF")}</Button></div>
                 <div className="flex gap-2">
                   <Input
                     value={runName}
@@ -1602,6 +1603,7 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
                     }
                   />
                 </div>
+                <div className="min-w-48 flex-1 space-y-1"><Label>{t("Beskrivning", "Description")}</Label><Input value={requirementInput.description} onChange={(event) => setRequirementInput({ ...requirementInput, description: event.target.value })} /></div>
                 <Button
                   variant="outline"
                   onClick={() => {
@@ -1623,14 +1625,8 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
                     onChange={(event) => void importRequirements(event)}
                   />
                 </label>
-                <Button
-                  variant="ghost"
-                  onClick={exportRequirements}
-                  disabled={!state.requirements.length}
-                >
-                  <Download className="mr-1 h-4 w-4" />
-                  CSV
-                </Button>
+                <Button variant="ghost" onClick={exportRequirements} disabled={!state.requirements.length}><Download className="mr-1 h-4 w-4" />CSV</Button>
+                <Button variant="ghost" onClick={() => downloadBlob("dataforge-requirements.json", JSON.stringify(state.requirements, null, 2), "application/json")} disabled={!state.requirements.length}><Download className="mr-1 h-4 w-4" />JSON</Button>
               </div>
               <div className="grid gap-4 lg:grid-cols-2">
                 <div className="space-y-2">
