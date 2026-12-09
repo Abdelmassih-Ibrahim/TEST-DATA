@@ -126,10 +126,10 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
   const allPlanCases = state.cases.filter((item) => item.planId === state.activePlanId);
   const planCases = useMemo(() => state.cases.filter((item) => item.planId === state.activePlanId && (!activeSuiteId || item.suiteId === activeSuiteId)), [state.cases, state.activePlanId, activeSuiteId]);
   const visibleCases = planCases.filter((item) => `${item.title} ${item.id} ${item.description} ${item.assignee}`.toLowerCase().includes(search.toLowerCase()));
-  const counts = planCases.reduce((result, item) => ({ ...result, [item.status]: result[item.status] + 1 }), { untested: 0, passed: 0, failed: 0, blocked: 0 });
+  const counts = planCases.reduce((result, item) => { if (item.status in result) result[item.status as keyof typeof result] += 1; return result; }, { draft: 0, ready: 0, untested: 0, passed: 0, failed: 0, blocked: 0, skipped: 0, deprecated: 0 });
   const stepCount = planCases.flatMap((item) => item.steps).length;
   const doneSteps = planCases.reduce((sum, item) => sum + item.stepStatuses.filter((status) => status !== "untested").length, 0);
-  const coverage = planCases.length ? Math.round((planCases.filter((item) => item.status !== "untested").length / planCases.length) * 100) : 0;
+  const coverage = planCases.length ? Math.round((planCases.filter((item) => !["untested", "draft", "deprecated"].includes(item.status)).length / planCases.length) * 100) : 0;
   const planRuns = state.runs.filter((run) => run.planId === state.activePlanId);
   const flakyIds = new Set(planCases.filter((testCase) => {
     const history = planRuns.flatMap((run) => run.results.filter((result) => result.caseId === testCase.id).map((result) => result.status));
@@ -234,7 +234,7 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
   const toggleRequirement = (testCase: ManagedCase, requirementId: string) => updateCase(testCase.id, { requirementIds: testCase.requirementIds.includes(requirementId) ? testCase.requirementIds.filter((id) => id !== requirementId) : [...testCase.requirementIds, requirementId] });
   const setCaseStatus = (testCase: ManagedCase, status: Status) => updateCase(testCase.id, { status });
   const updateStep = (testCase: ManagedCase, stepIndex: number, status: Status) => {
-    const stepStatuses = testCase.stepStatuses.map((value, index) => index === stepIndex ? status : value);
+    const stepStatuses = testCase.stepStatuses.map((value, index) => index === stepIndex ? status as RunStatus : value);
     const rolledStatus: Status = stepStatuses.includes("failed") ? "failed" : stepStatuses.includes("blocked") ? "blocked" : stepStatuses.length > 0 && stepStatuses.every((value) => value === "passed") ? "passed" : "untested";
     updateCase(testCase.id, { stepStatuses, status: rolledStatus });
   };
