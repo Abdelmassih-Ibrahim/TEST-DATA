@@ -11,6 +11,10 @@ export interface LocalDatasetRecord {
   format: string;
   config: GeneratorConfig;
   created_at: string;
+  updated_at?: string;
+  lifecycle?: "draft" | "generated" | "validated" | "assigned" | "used" | "archived";
+  project_id?: string;
+  environment?: WorkspaceEnvironment;
 }
 
 export interface LocalConfigRecord {
@@ -34,6 +38,16 @@ export interface LocalProjectRecord {
   updated_at: string;
 }
 
+export interface WorkspaceActivity {
+  id: string;
+  type: "dataset_generated" | "dataset_updated" | "project_created" | "config_saved";
+  title: string;
+  detail: string;
+  created_at: string;
+  project_id: string;
+  environment: WorkspaceEnvironment;
+}
+
 interface WorkspaceContextValue {
   config: GeneratorConfig;
   setConfig: (next: GeneratorConfig | ((prev: GeneratorConfig) => GeneratorConfig)) => void;
@@ -53,6 +67,8 @@ interface WorkspaceContextValue {
   createProject: (name: string, description?: string) => LocalProjectRecord;
   setActiveProject: (id: string) => void;
   setActiveEnvironment: (environment: WorkspaceEnvironment) => void;
+  activityLog: WorkspaceActivity[];
+  updateDatasetLifecycle: (id: string, lifecycle: LocalDatasetRecord["lifecycle"]) => void;
 }
 
 const WorkspaceContext = createContext<WorkspaceContextValue | null>(null);
@@ -60,6 +76,7 @@ const LOCAL_DATASETS_KEY = "dataforge:local_datasets";
 const LOCAL_CONFIGS_KEY = "dataforge:local_configs";
 const LOCAL_PROJECTS_KEY = "dataforge:local_projects";
 const ACTIVE_PROJECT_KEY = "dataforge:active_project";
+const ACTIVITY_KEY = "dataforge:activity";
 
 const DEFAULT_PROJECT: LocalProjectRecord = {
   id: "local-default-project",
@@ -77,6 +94,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const [localConfigs, setLocalConfigs] = useState<LocalConfigRecord[]>([]);
   const [projects, setProjects] = useState<LocalProjectRecord[]>([DEFAULT_PROJECT]);
   const [activeProjectId, setActiveProjectId] = useState(DEFAULT_PROJECT.id);
+  const [activityLog, setActivityLog] = useState<WorkspaceActivity[]>([]);
 
   useEffect(() => {
     try {
@@ -97,6 +115,11 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       }
       const savedActiveProject = window.localStorage.getItem(ACTIVE_PROJECT_KEY);
       if (savedActiveProject) setActiveProjectId(savedActiveProject);
+      const rawActivity = window.localStorage.getItem(ACTIVITY_KEY);
+      if (rawActivity) {
+        const parsed: unknown = JSON.parse(rawActivity);
+        if (Array.isArray(parsed)) setActivityLog(parsed as WorkspaceActivity[]);
+      }
     } catch {
       // ignore corrupted local storage
     }
@@ -109,6 +132,18 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     } catch {
       // ignore quota errors
     }
+  };
+
+  const addActivity = (activity: Omit<WorkspaceActivity, "id" | "created_at" | "project_id" | "environment">) => {
+    const next: WorkspaceActivity[] = [{
+      ...activity,
+      id: `activity_${Date.now()}_${Math.floor(Math.random() * 9999)}`,
+      created_at: new Date().toISOString(),
+      project_id: activeProject.id,
+      environment: activeProject.environment,
+    }, ...activityLog].slice(0, 100);
+    setActivityLog(next);
+    try { window.localStorage.setItem(ACTIVITY_KEY, JSON.stringify(next)); } catch { /* ignore quota errors */ }
   };
 
   const persistConfigs = (next: LocalConfigRecord[]) => {
@@ -151,11 +186,20 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   }, [config]);
 
   const addLocalDataset = (record: LocalDatasetRecord) => {
-    persistDatasets([record, ...localDatasets]);
+    const enriched = { ...record, lifecycle: "generated" as const, project_id: activeProject.id, environment: activeProject.environment, updated_at: record.created_at };
+    persistDatasets([enriched, ...localDatasets]);
+    addActivity({ type: "dataset_generated", title: "Dataset generated", detail: record.name });
   };
 
   const deleteLocalDataset = (id: string) => {
     persistDatasets(localDatasets.filter((d) => d.id !== id));
+  };
+
+  const updateDatasetLifecycle = (id: string, lifecycle: LocalDatasetRecord["lifecycle"]) => {
+    const next = localDatasets.map((dataset) => dataset.id === id ? { ...dataset, lifecycle, updated_at: new Date().toISOString() } : dataset);
+    persistDatasets(next);
+    const changed = localDatasets.find((dataset) => dataset.id === id);
+    if (changed) addActivity({ type: "dataset_updated", title: "Dataset lifecycle updated", detail: `${changed.name}: ${lifecycle ?? "unknown"}` });
   };
 
   const saveLocalConfig = (name: string, cfg: GeneratorConfig, favorite = false) => {
@@ -242,6 +286,8 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         createProject,
         setActiveProject,
         setActiveEnvironment,
+        activityLog,
+        updateDatasetLifecycle,
       }}
     >
       {children}
