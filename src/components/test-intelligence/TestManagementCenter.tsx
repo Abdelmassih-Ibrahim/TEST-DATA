@@ -142,6 +142,9 @@ function makeId(prefix: string) {
 function csvCell(value: string) {
   return `"${value.replaceAll('"', '""')}"`;
 }
+function safeLoadBugReports(): BugReport[] {
+  try { return loadBugReports(); } catch { return []; }
+}
 function parseRequirements(
   text: string,
   fileName: string,
@@ -255,7 +258,7 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
 
   useEffect(() => {
     setAuthor(window.localStorage.getItem("dataforge:qa-author") ?? "");
-    setBugReports(loadBugReports());
+    setBugReports(safeLoadBugReports());
     let restored = EMPTY;
     try {
       const raw = window.localStorage.getItem(storageKey);
@@ -363,7 +366,7 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
   }, [storageKey, activeProject.id, activeProject.environment]);
 
   useEffect(() => {
-    const refresh = () => setBugReports(loadBugReports());
+    const refresh = () => setBugReports(safeLoadBugReports());
     window.addEventListener("dataforge:bugs-updated", refresh);
     return () => window.removeEventListener("dataforge:bugs-updated", refresh);
   }, []);
@@ -386,10 +389,12 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
   const activePlan = state.plans.find((plan) => plan.id === state.activePlanId);
   const activeSuite = state.suites.find((suiteItem) => suiteItem.id === activeSuiteId);
   const selectedRunDataset = localDatasets.find((item) => item.id === runDatasetId);
-  const apiFixtureCount = loadApiFixtures().length;
+  const apiFixtureCount = (() => { try { return loadApiFixtures().length; } catch { return 0; } })();
+  const selectedRunCases = state.cases.filter((item) => item.planId === state.activePlanId && (runSuiteIds.length ? runSuiteIds.includes(item.suiteId) : item.suiteId === activeSuiteId) && item.status !== "draft" && item.status !== "deprecated");
   const preflightChecks = [
-    { label: t("Testfall finns i vald svit", "Cases exist in selected suites"), ok: state.cases.some((item) => item.planId === state.activePlanId && (runSuiteIds.length ? runSuiteIds.includes(item.suiteId) : item.suiteId === activeSuiteId) && item.status !== "draft" && item.status !== "deprecated") },
+    { label: t("Testfall finns i vald svit", "Cases exist in selected suites"), ok: selectedRunCases.length > 0 },
     { label: t("Projektmiljö vald", "Project environment selected"), ok: Boolean(activeProject.environment) },
+    { label: t("Datasetkopplingar för testfall uppfyllda", "Case dataset links are satisfied"), ok: selectedRunCases.every((item) => !item.datasetId || item.datasetId === runDatasetId) },
     { label: t("Valt dataset är validerat", "Selected dataset is validated"), ok: !runDatasetId || ["validated", "assigned", "used"].includes(selectedRunDataset?.lifecycle ?? "generated") },
     { label: t("API-fixture finns när datasetet kräver det", "API fixture exists when required"), ok: selectedRunDataset?.category !== "api_events" || apiFixtureCount > 0 },
   ];
@@ -1042,6 +1047,7 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
   ) => {
     caseScope = caseScope.filter((item) => item.status !== "draft" && item.status !== "deprecated");
     if (!activePlan || !caseScope.length || activeRun) return;
+    if (caseScope.some((item) => item.datasetId && item.datasetId !== runDatasetId)) { toast.error(t("Välj samma dataset som är kopplat till testfallen.", "Select the dataset linked to these test cases.")); return; }
     if (runDatasetId && !["validated", "assigned", "used"].includes(selectedRunDataset?.lifecycle ?? "generated")) { toast.error(t("Validera datasetet innan testkörningen startas.", "Validate the dataset before starting the test run.")); return; }
     if (selectedRunDataset?.category === "api_events" && apiFixtureCount === 0) { toast.error(t("Lägg till en API-fixture innan körningen startas.", "Add an API fixture before starting the run.")); return; }
     const run: TestRun = {
@@ -1056,21 +1062,11 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
       status: "running",
       createdAt: new Date().toISOString(),
       evidence: [],
-      datasetSnapshot:
-        dataset && dataset.id === runDatasetId
-          ? {
-              datasetId: dataset.id,
-              configSignature: JSON.stringify(dataset.config),
-              fields: dataset.tables.flatMap((table) =>
-                table.columns.map((column) => ({
-                  table: table.name,
-                  field: column.key,
-                  type: column.type,
-                  required: column.required,
-                })),
-              ),
-            }
-          : undefined,
+      datasetSnapshot: runDatasetId ? {
+        datasetId: runDatasetId,
+        configSignature: JSON.stringify(dataset?.id === runDatasetId ? dataset.config : selectedRunDataset?.config ?? config),
+        fields: dataset?.id === runDatasetId ? dataset.tables.flatMap((table) => table.columns.map((column) => ({ table: table.name, field: column.key, type: column.type, required: column.required }))) : [],
+      } : undefined,
       results: caseScope.map((item) => ({
         caseId: item.id,
         status: "untested",
@@ -1350,6 +1346,7 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
 
       {activePlan && (
         <>
+          <Card><CardHeader><CardTitle>{t("Environment Readiness Check", "Environment Readiness Check")}</CardTitle><CardDescription>{t("Kontroller före teststart; dataset och API-fixtures verifieras när de krävs av valda testfall.", "Pre-run checks; datasets and API fixtures are verified when required by selected cases.")}</CardDescription></CardHeader><CardContent className="grid gap-2 sm:grid-cols-2">{preflightChecks.map((check) => <div key={check.label} className="flex items-center gap-2 text-sm">{check.ok ? <CheckCircle2 className="h-4 w-4 text-success" /> : <AlertTriangle className="h-4 w-4 text-warning" />}{check.label}</div>)}</CardContent></Card>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
             <Metric icon={TestTube2} label={t("Testfall", "Cases")} value={planCases.length} />
             <Metric icon={CheckCircle2} label={t("Godkända", "Passed")} value={counts.passed} />

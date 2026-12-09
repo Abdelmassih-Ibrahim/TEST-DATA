@@ -53,11 +53,8 @@ export default function QAReadinessTools({ language }: { language: "sv" | "en" }
       } catch {
         setQa(null);
       }
-      setOpenBugs(
-        loadBugReports().filter(
-          (bug) => bug.status === "open" || bug.status === "in_progress" || bug.status === "retest",
-        ).length,
-      );
+      try { setOpenBugs(loadBugReports().filter((bug) => bug.status === "open" || bug.status === "in_progress" || bug.status === "retest").length); }
+      catch { setOpenBugs(0); }
     };
     refresh();
     window.addEventListener("dataforge:qa-updated", refresh);
