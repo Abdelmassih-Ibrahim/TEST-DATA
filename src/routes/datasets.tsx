@@ -47,6 +47,7 @@ function DatasetsPage() {
     toggleLocalFavorite,
     deleteLocalConfig,
     deleteLocalDataset,
+    updateDatasetLifecycle,
   } = useWorkspace();
 
   const cloudQuery = useQuery({
@@ -200,6 +201,24 @@ function DatasetsPage() {
                     <div className="text-xs text-muted-foreground">
                       {ds.record_count} {t("rader", "rows")} · {new Date(ds.created_at).toLocaleString()}
                     </div>
+                    {!user && (
+                      <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+                        <span>{t("Livscykel", "Lifecycle")}:</span>
+                        <select
+                          className="rounded border border-border bg-background px-1.5 py-0.5 text-[11px]"
+                          value={ds.lifecycle ?? "generated"}
+                          onChange={(event) => updateDatasetLifecycle(ds.id, event.target.value as typeof ds.lifecycle)}
+                          aria-label={t("Datasetets livscykel", "Dataset lifecycle")}
+                        >
+                          <option value="draft">{t("Utkast", "Draft")}</option>
+                          <option value="generated">{t("Genererat", "Generated")}</option>
+                          <option value="validated">{t("Validerat", "Validated")}</option>
+                          <option value="assigned">{t("Tilldelat", "Assigned")}</option>
+                          <option value="used">{t("Använt i test", "Used in test")}</option>
+                          <option value="archived">{t("Arkiverat", "Archived")}</option>
+                        </select>
+                      </div>
+                    )}
                   </div>
                   <div className="flex items-center gap-1.5">
                     <Button size="sm" variant="outline" onClick={() => openInGenerator(ds.category, ds.config)}>

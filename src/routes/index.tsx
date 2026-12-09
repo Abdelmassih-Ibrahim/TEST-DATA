@@ -7,6 +7,7 @@ import {
   Building2,
   Code2,
   CreditCard,
+  Clock3,
   Database,
   Dices,
   KeyRound,
@@ -69,7 +70,7 @@ const QUICK_CATS: Array<{
 function DashboardPage() {
   const { lang, t } = useAppPrefs();
   const { user } = useAuth();
-  const { applyCategory, loadPartialConfig, localDatasets, localConfigs } = useWorkspace();
+  const { applyCategory, loadPartialConfig, localDatasets, localConfigs, activityLog, activeProject } = useWorkspace();
   const navigate = useNavigate();
 
   const cloudQuery = useQuery({
@@ -350,6 +351,26 @@ function DashboardPage() {
                 </div>
               ))
             )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <CardTitle className="font-display text-base">{t("Senaste aktivitet", "Recent activity")}</CardTitle>
+            <Clock3 className="h-4 w-4 text-primary" />
+          </CardHeader>
+          <CardContent className="space-y-2">
+            <div className="mb-3 rounded-md bg-surface-subtle px-3 py-2 text-xs text-muted-foreground">
+              {t("Projekt", "Project")}: <span className="font-medium text-foreground">{activeProject.name}</span> · {activeProject.environment}
+            </div>
+            {activityLog.length === 0 ? (
+              <p className="py-2 text-sm text-muted-foreground">{t("Aktiviteter visas när du börjar arbeta.", "Activity appears as you work.")}</p>
+            ) : activityLog.slice(0, 5).map((activity) => (
+              <div key={activity.id} className="flex items-start justify-between gap-3 rounded-md border border-border px-3 py-2 text-sm">
+                <div className="min-w-0"><div className="truncate font-medium">{t(activity.type === "dataset_generated" ? "Dataset genererat" : "Dataset uppdaterat", activity.title)}</div><div className="truncate text-xs text-muted-foreground">{activity.detail}</div></div>
+                <time className="shrink-0 text-[11px] text-muted-foreground" dateTime={activity.created_at}>{new Date(activity.created_at).toLocaleDateString()}</time>
+              </div>
+            ))}
           </CardContent>
         </Card>
       </div>
