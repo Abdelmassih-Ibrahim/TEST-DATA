@@ -161,11 +161,21 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
   const createCase = () => {
     if (!activePlan || !activeSuite || !form.caseTitle.trim() || !form.steps.trim() || !form.expected.trim()) return;
     const steps = form.steps.split(/\r?\n/).map((item) => item.trim()).filter(Boolean);
-    const testCase: ManagedCase = { id: `TC-${String(state.cases.length + 1).padStart(4, "0")}`, planId: activePlan.id, suiteId: activeSuite.id, title: form.caseTitle.trim(), description: form.caseDescription.trim(), priority: form.priority, preconditions: form.preconditions.trim(), steps, stepStatuses: steps.map(() => "untested"), expected: form.expected.trim(), status: "untested", assignee: form.assignee.trim(), requirementIds: [], failureNote: "", evidence: [], comments: [] };
-    persist({ ...state, cases: [testCase, ...state.cases] });
-    setForm({ ...form, caseTitle: "", caseDescription: "", preconditions: "", steps: "", expected: "", assignee: "" });
+    const current = state.cases.find((item) => item.id === editingCaseId);
+    const testCase: ManagedCase = { id: current?.id ?? makeId("TC"), planId: current?.planId ?? activePlan.id, suiteId: activeSuite.id, title: form.caseTitle.trim(), description: form.caseDescription.trim(), priority: form.priority, preconditions: form.preconditions.trim(), steps, stepStatuses: current?.stepStatuses.length === steps.length ? current.stepStatuses : steps.map(() => "untested"), testData: form.testData.trim(), expected: form.expected.trim(), actualResult: form.actualResult.trim(), status: current?.status ?? "ready", assignee: form.assignee.trim(), tags: form.tags.split(",").map((tag) => tag.trim()).filter(Boolean), environment: current?.environment ?? activeProject.environment, datasetId: form.datasetId, seed: form.seed.trim() ? Number(form.seed) : null, requirementIds: current?.requirementIds ?? [], bugIds: current?.bugIds ?? [], failureNote: current?.failureNote ?? "", evidence: current?.evidence ?? [], comments: current?.comments ?? [] };
+    persist({ ...state, cases: current ? state.cases.map((item) => item.id === current.id ? testCase : item) : [testCase, ...state.cases] });
+    setEditingCaseId(""); setForm({ ...form, ...emptyCaseForm });
+    toast.success(current ? t("Testfallet uppdaterades.", "Test case updated.") : t("Testfall skapades.", "Test case created."));
   };
   const updateCase = (id: string, update: Partial<ManagedCase>) => persist({ ...state, cases: state.cases.map((item) => item.id === id ? { ...item, ...update } : item) });
+  const editCase = (testCase: ManagedCase) => {
+    setEditingCaseId(testCase.id); setActiveSuiteId(testCase.suiteId);
+    setForm({ ...form, caseTitle: testCase.title, caseDescription: testCase.description, preconditions: testCase.preconditions, steps: testCase.steps.join("\n"), testData: testCase.testData, expected: testCase.expected, actualResult: testCase.actualResult, assignee: testCase.assignee, priority: testCase.priority, tags: testCase.tags.join(", "), datasetId: testCase.datasetId, seed: testCase.seed === null ? "" : String(testCase.seed) });
+  };
+  const duplicateCase = (testCase: ManagedCase) => {
+    const copy = { ...testCase, id: makeId("TC"), title: `${testCase.title} (${t("kopia", "copy")})`, status: "draft" as Status, stepStatuses: testCase.steps.map(() => "untested" as RunStatus), actualResult: "", failureNote: "", comments: [], evidence: [] };
+    persist({ ...state, cases: [copy, ...state.cases] });
+  };
   const addComment = (testCase: ManagedCase, input: HTMLInputElement) => {
     const text = input.value.trim(); if (!text) return;
     const name = author.trim() || t("Testare", "Tester");
@@ -181,10 +191,20 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
       updateCase(testCase.id, { evidence: [...testCase.evidence, ...attachments] });
     } catch { toast.error(t("Bilagan kunde inte läsas in.", "The attachment could not be read.")); }
   };
-  const createRun = (caseScope = planCases) => {
+  const createRun = (caseScope = runSuiteIds.length ? allPlanCases.filter((item) => runSuiteIds.includes(item.suiteId)) : planCases) => {
     if (!activePlan || !caseScope.length) return;
-    const run: TestRun = { id: makeId("RUN"), planId: activePlan.id, name: runName.trim() || `${activePlan.name} · ${new Date().toLocaleString()}`, projectId: activeProject.id, projectName: activeProject.name, environment: activeProject.environment, createdAt: new Date().toISOString(), results: caseScope.map((item) => ({ caseId: item.id, status: item.status, stepStatuses: [...item.stepStatuses], failureNote: item.failureNote, completedAt: new Date().toISOString() })) };
+    const run: TestRun = { id: makeId("RUN"), planId: activePlan.id, suiteIds: [...new Set(caseScope.map((item) => item.suiteId))], datasetId: runDatasetId, name: runName.trim() || `${activePlan.name} · ${new Date().toLocaleString()}`, projectId: activeProject.id, projectName: activeProject.name, environment: activeProject.environment, status: "running", createdAt: new Date().toISOString(), results: caseScope.map((item) => ({ caseId: item.id, status: "untested", stepStatuses: item.steps.map(() => "untested"), failureNote: "", actualResult: "", completedAt: "", executionKind })) };
     persist({ ...state, runs: [run, ...state.runs] }); setRunName(""); toast.success(t("Testkörningen sparades.", "Test run saved."));
+  };
+  const updateRunResult = (run: TestRun, caseId: string, update: Partial<RunResult>) => {
+    const nextResults = run.results.map((item) => item.caseId === caseId ? { ...item, ...update, completedAt: update.status && update.status !== "untested" ? new Date().toISOString() : item.completedAt } : item);
+    const complete = nextResults.every((item) => item.status !== "untested");
+    const nextRun = { ...run, results: nextResults, status: complete ? "completed" as const : "running" as const, ...(complete ? { completedAt: new Date().toISOString() } : {}) };
+    persist({ ...state, runs: state.runs.map((item) => item.id === run.id ? nextRun : item) });
+  };
+  const finishRun = (run: TestRun) => {
+    const nextRun = { ...run, status: "completed" as const, completedAt: new Date().toISOString(), results: run.results.map((result) => result.status === "untested" ? { ...result, status: "skipped" as RunStatus, completedAt: new Date().toISOString() } : result) };
+    persist({ ...state, runs: state.runs.map((item) => item.id === run.id ? nextRun : item) });
   };
   const addRequirement = (id = requirementInput.id, title = requirementInput.title, description = requirementInput.description, source = "Manual") => {
     const cleanId = id.trim() || `REQ-${String(state.requirements.length + 1).padStart(3, "0")}`;
