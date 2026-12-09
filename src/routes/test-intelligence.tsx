@@ -16,6 +16,7 @@ import ArtifactTools from "@/components/test-intelligence/ArtifactTools";
 import AdvancedTestTools from "@/components/test-intelligence/AdvancedTestTools";
 import TestManagementCenter from "@/components/test-intelligence/TestManagementCenter";
 import QAReadinessTools from "@/components/test-intelligence/QAReadinessTools";
+import AutomationCenter from "@/components/test-intelligence/AutomationCenter";
 import {
   generateDateBoundaries,
   analyzeDatasetQuality,
@@ -349,6 +350,7 @@ function TestIntelligencePage() {
           <TabsTrigger value="artifacts">{t("Artefakter", "Artifacts")}</TabsTrigger>
           <TabsTrigger value="management">{t("Testhantering", "Test management")}</TabsTrigger>
           <TabsTrigger value="readiness">{t("Risk & release", "Risk & release")}</TabsTrigger>
+          <TabsTrigger value="automation">{t("Automation", "Automation")}</TabsTrigger>
           <TabsTrigger value="seed">{t("Seed", "Seed")}</TabsTrigger>
         </TabsList>
 
@@ -605,6 +607,9 @@ function TestIntelligencePage() {
               status: testCase.expectedValidation === "accept" ? "passed" : "untested",
             }))}
           />
+        </TabsContent>
+        <TabsContent value="automation">
+          <AutomationCenter language={lang} />
         </TabsContent>
       </Tabs>
     </div>
