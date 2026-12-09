@@ -233,6 +233,7 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
     ...emptyCaseForm,
   });
   const [editingCaseId, setEditingCaseId] = useState("");
+  const [editingSuiteId, setEditingSuiteId] = useState("");
   const [runSuiteIds, setRunSuiteIds] = useState<string[]>([]);
   const [runDatasetId, setRunDatasetId] = useState("");
   const [executionKind, setExecutionKind] = useState<RunResult["executionKind"]>("manual");
@@ -640,20 +641,21 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
   const createSuite = () => {
     if (!activePlan || !form.suiteName.trim()) return;
     const suiteItem: Suite = {
-      id: makeId("SUITE"),
+      id: editingSuiteId || makeId("SUITE"),
       name: form.suiteName.trim(),
       description: form.suiteDescription.trim(),
     };
     persist({
       ...state,
-      suites: [...state.suites, suiteItem],
-      plans: state.plans.map((plan) =>
-        plan.id === activePlan.id ? { ...plan, suiteIds: [...plan.suiteIds, suiteItem.id] } : plan,
-      ),
+      suites: editingSuiteId ? state.suites.map((item) => item.id === editingSuiteId ? suiteItem : item) : [...state.suites, suiteItem],
+      plans: editingSuiteId ? state.plans : state.plans.map((plan) => plan.id === activePlan.id ? { ...plan, suiteIds: [...plan.suiteIds, suiteItem.id] } : plan),
     });
     setActiveSuiteId(suiteItem.id);
+    setEditingSuiteId("");
     setForm({ ...form, suiteName: "", suiteDescription: "" });
+    toast.success(editingSuiteId ? t("Testsviten uppdaterades.", "Suite updated.") : t("Testsvit skapades.", "Suite created."));
   };
+  const editSuite = (suite: Suite) => { setEditingSuiteId(suite.id); setActiveSuiteId(suite.id); setForm({ ...form, suiteName: suite.name, suiteDescription: suite.description }); };
   const createCase = () => {
     if (
       !activePlan ||
@@ -1155,17 +1157,10 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
                     (item) => item.planId === activePlan.id && item.suiteId === id,
                   ).length;
                   return (
-                    <Button
-                      key={id}
-                      size="sm"
-                      variant={activeSuiteId === id ? "secondary" : "ghost"}
-                      onClick={() => setActiveSuiteId(id)}
-                    >
-                      {suiteItem.name}
-                      <Badge className="ml-2" variant="outline">
-                        {amount}
-                      </Badge>
-                    </Button>
+                    <div key={id} className="flex items-center rounded-md border">
+                      <Button size="sm" variant={activeSuiteId === id ? "secondary" : "ghost"} onClick={() => setActiveSuiteId(id)}>{suiteItem.name}<Badge className="ml-2" variant="outline">{amount}</Badge></Button>
+                      <Button size="icon" variant="ghost" className="h-8 w-8" aria-label={t("Redigera svit", "Edit suite")} onClick={() => editSuite(suiteItem)}><Pencil className="h-3.5 w-3.5" /></Button>
+                    </div>
                   );
                 })}
               </div>
