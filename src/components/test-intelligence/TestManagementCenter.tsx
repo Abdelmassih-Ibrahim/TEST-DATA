@@ -1207,18 +1207,10 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
           <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto]">
             <div className="flex flex-wrap gap-2">
               {state.plans.map((plan) => (
-                <Button
-                  key={plan.id}
-                  variant={plan.id === state.activePlanId ? "default" : "outline"}
-                  onClick={() => {
-                    const next = { ...state, activePlanId: plan.id };
-                    persist(next);
-                    setActiveSuiteId(plan.suiteIds[0] ?? "");
-                    setRunSuiteIds([]);
-                  }}
-                >
-                  {plan.name}
-                </Button>
+                <div key={plan.id} className="flex items-center rounded-md border">
+                  <Button variant={plan.id === state.activePlanId ? "default" : "outline"} onClick={() => { const next = { ...state, activePlanId: plan.id }; persist(next); setActiveSuiteId(plan.suiteIds[0] ?? ""); setRunSuiteIds([]); }}>{plan.name}</Button>
+                  <Button size="icon" variant="ghost" className="h-8 w-8" aria-label={t("Redigera testplan", "Edit test plan")} onClick={() => editPlan(plan)}><Pencil className="h-3.5 w-3.5" /></Button>
+                </div>
               ))}
             </div>
             <div className="flex flex-col gap-2 sm:flex-row">
@@ -1234,7 +1226,7 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
               />
               <Button onClick={createPlan} disabled={!form.planName.trim()}>
                 <Plus className="mr-1.5 h-4 w-4" />
-                {t("Skapa plan", "Create plan")}
+                {editingPlanId ? t("Spara plan", "Save plan") : t("Skapa plan", "Create plan")}
               </Button>
             </div>
           </div>

@@ -138,6 +138,7 @@ function WorkflowTools({ language, config, dataset, runGenerate }: Props) {
     try {
       saveBugReports(next);
       setBugs(next);
+      window.dispatchEvent(new Event("dataforge:bugs-updated"));
       return true;
     } catch (error) {
       toast.error(error instanceof Error ? error.message : t("Buggrapporten kunde inte sparas.", "The bug report could not be saved."));
