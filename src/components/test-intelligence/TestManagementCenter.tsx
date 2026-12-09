@@ -2268,6 +2268,7 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
                   })}
                   <div className="space-y-2 border-t pt-3">
                     <Label>{t("Körningsbevis", "Run evidence")}</Label>
+                    <label className="ml-2 inline-flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-xs hover:bg-accent">{t("Importera verkliga automationsresultat (JSON)", "Import actual automation results (JSON)")}<input type="file" className="sr-only" accept=".json,application/json" onChange={(event) => void importAutomatedResults(event)} /></label>
                     <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-xs hover:bg-accent">
                       <FileUp className="h-4 w-4" />
                       {t("Bifoga logg, bild eller rapport", "Attach log, image or report")}
