@@ -84,6 +84,7 @@ type RunResult = {
   completedAt: string;
   executionKind: "manual" | "local-validation" | "automated";
 };
+type DatasetSnapshot = { datasetId: string; configSignature: string; fields: Array<{ table: string; field: string; type: string; required: boolean }> };
 type TestRun = {
   id: string;
   planId: string;
@@ -98,6 +99,7 @@ type TestRun = {
   completedAt?: string;
   results: RunResult[];
   evidence: Evidence[];
+  datasetSnapshot?: DatasetSnapshot;
 };
 type QAState = {
   plans: Plan[];
@@ -205,7 +207,7 @@ function parseRequirements(
 export default function TestManagementCenter({ language }: { language: "sv" | "en" }) {
   const sv = language === "sv";
   const t = (swedish: string, english: string) => (sv ? swedish : english);
-  const { activeProject, localDatasets, dataset, config } = useWorkspace();
+  const { activeProject, localDatasets, dataset, config, updateDatasetLifecycle } = useWorkspace();
   const storageKey = `${STORAGE_PREFIX}${activeProject.id}:${activeProject.environment}`;
   const [state, setState] = useState<QAState>(EMPTY);
   const [hydratedKey, setHydratedKey] = useState("");
@@ -574,6 +576,16 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
       ),
     });
   const planRuns = state.runs.filter((run) => run.planId === state.activePlanId);
+  const activeDatasetSnapshot: DatasetSnapshot | undefined = dataset && dataset.id === changedDatasetId ? {
+    datasetId: dataset.id,
+    configSignature: JSON.stringify(dataset.config),
+    fields: dataset.tables.flatMap((table) => table.columns.map((column) => ({ table: table.name, field: column.key, type: column.type, required: column.required }))),
+  } : undefined;
+  const datasetBaseline = planRuns.find((run) => run.status === "completed" && run.datasetSnapshot?.datasetId === changedDatasetId)?.datasetSnapshot;
+  const changedDatasetFields = activeDatasetSnapshot && datasetBaseline
+    ? [...new Set([...activeDatasetSnapshot.fields.map((item) => item.field), ...datasetBaseline.fields.map((item) => item.field)])].filter((field) => JSON.stringify(activeDatasetSnapshot.fields.filter((item) => item.field === field)) !== JSON.stringify(datasetBaseline.fields.filter((item) => item.field === field)))
+    : [];
+  const datasetConfigChanged = !!activeDatasetSnapshot && !!datasetBaseline && activeDatasetSnapshot.configSignature !== datasetBaseline.configSignature;
   const activeRun = planRuns.find((run) => run.status === "running");
   const flakyIds = new Set(
     planCases
@@ -708,6 +720,7 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
         ? state.cases.map((item) => (item.id === current.id ? testCase : item))
         : [testCase, ...state.cases],
     });
+    if (testCase.datasetId) updateDatasetLifecycle(testCase.datasetId, "assigned");
     setEditingCaseId("");
     setForm({ ...form, ...emptyCaseForm });
     toast.success(
@@ -927,6 +940,7 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
       status: "running",
       createdAt: new Date().toISOString(),
       evidence: [],
+      datasetSnapshot: dataset && dataset.id === runDatasetId ? { datasetId: dataset.id, configSignature: JSON.stringify(dataset.config), fields: dataset.tables.flatMap((table) => table.columns.map((column) => ({ table: table.name, field: column.key, type: column.type, required: column.required }))) } : undefined,
       results: caseScope.map((item) => ({
         caseId: item.id,
         status: "untested",
@@ -938,6 +952,7 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
       })),
     };
     persist({ ...state, runs: [run, ...state.runs] });
+    if (run.datasetId) updateDatasetLifecycle(run.datasetId, "used");
     setRunName("");
     toast.success(t("Testkörningen sparades.", "Test run saved."));
   };
@@ -1067,7 +1082,7 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
   const impactCases = changedRequirementId
     ? allPlanCases.filter((item) => item.requirementIds.includes(changedRequirementId))
     : changedDatasetId
-      ? allPlanCases.filter((item) => item.datasetId === changedDatasetId)
+      ? allPlanCases.filter((item) => item.datasetId === changedDatasetId || changedDatasetFields.includes(item.fieldName))
       : [];
 
   if (hydratedKey !== storageKey)
@@ -1274,6 +1289,7 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
                     onChange={(event) => setForm({ ...form, datasetId: event.target.value })}
                   >
                     <option value="">{t("Inget dataset", "No dataset")}</option>
+                    {dataset && <option value={dataset.id}>{t("Aktivt genererat dataset", "Active generated dataset")}</option>}
                     {localDatasets.map((item) => (
                       <option key={item.id} value={item.id}>
                         {item.name}
@@ -1875,12 +1891,14 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
                   }}
                 >
                   <option value="">{t("Välj ändrat dataset", "Select changed dataset")}</option>
+                  {dataset && <option value={dataset.id}>{t("Aktivt genererat dataset", "Active generated dataset")}</option>}
                   {localDatasets.map((item) => (
                     <option key={item.id} value={item.id}>
                       {item.name}
                     </option>
                   ))}
                 </select>
+                {changedDatasetId && <p className="w-full text-xs text-muted-foreground">{activeDatasetSnapshot && datasetBaseline ? `${changedDatasetFields.length} schema fields changed${datasetConfigChanged ? " · generator config changed" : ""}.` : t("Ingen baseline-snapshot ännu. Kör aktivt dataset för att skapa en jämförelse.", "No baseline snapshot yet. Run the active dataset to create a comparison.")}</p>}
                 {(changedRequirementId || changedDatasetId) && (
                   <Button
                     variant="outline"
@@ -2115,6 +2133,7 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
                     onChange={(event) => setRunDatasetId(event.target.value)}
                   >
                     <option value="">{t("Inget dataset", "No dataset")}</option>
+                  {dataset && <option value={dataset.id}>{t("Aktivt genererat dataset", "Active generated dataset")}</option>}
                     {localDatasets.map((item) => (
                       <option key={item.id} value={item.id}>
                         {item.name}
