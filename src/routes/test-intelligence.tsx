@@ -15,6 +15,7 @@ import WorkflowTools from "@/components/test-intelligence/WorkflowTools";
 import ArtifactTools from "@/components/test-intelligence/ArtifactTools";
 import AdvancedTestTools from "@/components/test-intelligence/AdvancedTestTools";
 import TestManagementCenter from "@/components/test-intelligence/TestManagementCenter";
+import QAReadinessTools from "@/components/test-intelligence/QAReadinessTools";
 import {
   generateDateBoundaries,
   analyzeDatasetQuality,
@@ -347,6 +348,7 @@ function TestIntelligencePage() {
           <TabsTrigger value="advanced">{t("Testdesign & CI", "Test design & CI")}</TabsTrigger>
           <TabsTrigger value="artifacts">{t("Artefakter", "Artifacts")}</TabsTrigger>
           <TabsTrigger value="management">{t("Testhantering", "Test management")}</TabsTrigger>
+          <TabsTrigger value="readiness">{t("Risk & release", "Risk & release")}</TabsTrigger>
           <TabsTrigger value="seed">{t("Seed", "Seed")}</TabsTrigger>
         </TabsList>
 
@@ -592,6 +594,17 @@ function TestIntelligencePage() {
 
         <TabsContent value="management">
           <TestManagementCenter language={lang} />
+        </TabsContent>
+        <TabsContent value="readiness">
+          <QAReadinessTools
+            language={lang}
+            cases={testCases.map((testCase) => ({
+              id: testCase.id,
+              title: `${testCase.fieldName}: ${testCase.category}`,
+              priority: testCase.severity,
+              status: testCase.expectedValidation === "accept" ? "passed" : "untested",
+            }))}
+          />
         </TabsContent>
       </Tabs>
     </div>
