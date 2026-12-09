@@ -408,6 +408,15 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
           100,
       )
     : 0;
+  const datasetFields = dataset?.tables.flatMap((table) => table.columns.map((column) => ({ table: table.name, ...column }))) ?? [];
+  const coverageSuggestions = datasetFields.flatMap((field) => {
+    const linkedCases = allPlanCases.filter((item) => item.fieldName.toLowerCase() === field.key.toLowerCase());
+    const suggestions: Array<{ key: string; field: string; title: string; reason: string; step: string; expected: string }> = [];
+    if (!linkedCases.length) suggestions.push({ key: `${field.key}-coverage`, field: field.key, title: `${field.key}: ${t("grundläggande täckning", "basic coverage")}`, reason: t("Fältet saknar länkade testfall.", "The field has no linked test cases."), step: t(`Skicka ett giltigt värde för ${field.key}.`, `Submit a valid value for ${field.key}.`), expected: t("Värdet accepteras och sparas korrekt.", "The value is accepted and stored correctly.") });
+    if (field.required && !linkedCases.some((item) => /negative|required|missing|obligator|negativ|saknat/i.test(`${item.title} ${item.tags.join(" ")}`))) suggestions.push({ key: `${field.key}-required`, field: field.key, title: `${field.key}: ${t("saknat obligatoriskt värde", "missing required value")}`, reason: t("Obligatoriskt fält saknar ett explicit negativt scenario.", "Required field has no explicit negative scenario."), step: t(`Utelämna ${field.key} i indata.`, `Omit ${field.key} from the input.`), expected: t("Valideringen avvisar det saknade obligatoriska värdet.", "Validation rejects the missing required value.") });
+    if (["number", "currency", "date"].includes(field.type) && !linkedCases.some((item) => /boundary|gräns|limit|edge/i.test(`${item.title} ${item.tags.join(" ")}`))) suggestions.push({ key: `${field.key}-boundary`, field: field.key, title: `${field.key}: ${t("gränsvärde", "boundary")}`, reason: t("Numeriskt datumfält saknar ett markerat gränsvärdesscenario.", "Numeric/date field has no marked boundary scenario."), step: t(`Testa min-/maxgränser för ${field.key}.`, `Exercise the minimum/maximum boundaries for ${field.key}.`), expected: t("Gränsvärden hanteras enligt fältets specifikation.", "Boundary values are handled according to the field specification.") });
+    return suggestions;
+  });
   const planRuns = state.runs.filter((run) => run.planId === state.activePlanId);
   const activeRun = planRuns.find((run) => run.status === "running");
   const flakyIds = new Set(
