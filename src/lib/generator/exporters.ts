@@ -100,26 +100,77 @@ export function toXml(table: GeneratedTable, selectedColumns?: string[]): string
   return `<?xml version="1.0" encoding="UTF-8"?>\n<dataset name="${escapeXml(filtered.name)}" synthetic="true">\n${items}\n</dataset>`;
 }
 
-function sqlLiteral(val: unknown): string {
-  if (val === null || val === undefined) return "NULL";
-  if (typeof val === "number") return String(val);
-  if (typeof val === "boolean") return val ? "TRUE" : "FALSE";
-  return `'${String(val).replace(/'/g, "''")}'`;
+export type SqlDialect = "sqlserver" | "postgres" | "mysql" | "sqlite";
+
+export interface SqlExportOptions {
+  dialect?: SqlDialect;
+  createTable?: boolean;
+  allTables?: boolean;
 }
 
-function quoteSqlIdentifier(value: string): string {
+function sqlLiteral(val: unknown, dialect: SqlDialect): string {
+  if (val === null || val === undefined) return "NULL";
+  if (typeof val === "number") return String(val);
+  if (typeof val === "boolean") {
+    if (dialect === "sqlserver" || dialect === "mysql" || dialect === "sqlite") return val ? "1" : "0";
+    return val ? "TRUE" : "FALSE";
+  }
+  const escaped = String(val).replace(/'/g, "''");
+  return dialect === "sqlserver" ? `N'${escaped}'` : `'${escaped}'`;
+}
+
+function quoteSqlIdentifier(value: string, dialect: SqlDialect): string {
+  if (dialect === "sqlserver") {
+    const escaped = value.replace(/]/g, "]]" );
+    return `[${escaped}]`;
+  }
+  if (dialect === "mysql") return `\`${value.replace(/`/g, "``")}\``;
   return `"${value.replace(/"/g, '""')}"`;
 }
 
-export function toSql(table: GeneratedTable, selectedColumns?: string[]): string {
+function sqlType(type: GeneratedTable["columns"][number]["type"], dialect: SqlDialect): string {
+  switch (type) {
+    case "number":
+    case "currency":
+      return dialect === "mysql" ? "DECIMAL(18,4)" : dialect === "sqlite" ? "NUMERIC" : "DECIMAL(18,4)";
+    case "date":
+      return dialect === "sqlite" ? "TEXT" : "DATE";
+    case "boolean":
+      return dialect === "sqlserver" ? "BIT" : dialect === "mysql" ? "BOOLEAN" : dialect === "sqlite" ? "INTEGER" : "BOOLEAN";
+    case "json":
+      return dialect === "sqlserver" ? "NVARCHAR(MAX)" : dialect === "mysql" ? "LONGTEXT" : "TEXT";
+    default:
+      return dialect === "sqlserver" ? "NVARCHAR(MAX)" : dialect === "mysql" ? "LONGTEXT" : dialect === "sqlite" ? "TEXT" : "TEXT";
+  }
+}
+
+function sqlTableName(tableName: string, dialect: SqlDialect): string {
+  const name = tableName.replace(/[^a-zA-Z0-9_]/g, "_") || "synthetic_data";
+  if (dialect === "sqlserver") return `[dbo].${quoteSqlIdentifier(name, dialect)}`;
+  if (dialect === "postgres") return `"public".${quoteSqlIdentifier(name, dialect)}`;
+  return quoteSqlIdentifier(name, dialect);
+}
+
+export function toSql(table: GeneratedTable, selectedColumns?: string[], options: SqlExportOptions = {}): string {
   const filtered = filterTable(table, selectedColumns);
-  const safeTable = filtered.name.replace(/[^a-zA-Z0-9_]/g, "_") || "synthetic_data";
-  const colList = filtered.columns.map((c) => quoteSqlIdentifier(c.key)).join(", ");
-  const header = `-- DataForge Synthetic SQL Export (100% fictional test records)\n`;
+  const dialect = options.dialect ?? "sqlserver";
+  const target = sqlTableName(filtered.name, dialect);
+  const colList = filtered.columns.map((c) => quoteSqlIdentifier(c.key, dialect)).join(", ");
+  const header = `-- DataForge synthetic test data; dialect: ${dialect}\n`;
+  const tableColumns = filtered.columns.map((column) => `  ${quoteSqlIdentifier(column.key, dialect)} ${sqlType(column.type, dialect)} NULL`).join(",\n");
+  let create = "";
+  if (options.createTable !== false) {
+    if (dialect === "sqlserver") {
+      const objectName = `dbo.${filtered.name.replace(/[^a-zA-Z0-9_]/g, "_") || "synthetic_data"}`.replace(/'/g, "''");
+      create = `IF OBJECT_ID(N'${objectName}', N'U') IS NULL\nBEGIN\n  CREATE TABLE ${target} (\n${tableColumns}\n  );\nEND;\n\n`;
+    } else {
+      create = `CREATE TABLE IF NOT EXISTS ${target} (\n${tableColumns}\n);\n\n`;
+    }
+  }
   const lines = filtered.rows.map(
-    (row) => `INSERT INTO ${quoteSqlIdentifier(safeTable)} (${colList}) VALUES (${filtered.columns.map((c) => sqlLiteral(row[c.key])).join(", ")});`,
+    (row) => `INSERT INTO ${target} (${colList}) VALUES (${filtered.columns.map((c) => sqlLiteral(row[c.key], dialect)).join(", ")});`,
   );
-  return header + lines.join("\n");
+  return header + create + lines.join("\n");
 }
 
 export function serializeExport(
@@ -127,6 +178,7 @@ export function serializeExport(
   format: Exclude<ExportFormat, "xlsx">,
   tableIndex = 0,
   selectedColumns?: string[],
+  sqlOptions?: SqlExportOptions,
 ): string {
   const table = dataset.tables[tableIndex] ?? dataset.tables[0]!;
   switch (format) {
@@ -139,7 +191,9 @@ export function serializeExport(
     case "xml":
       return toXml(table, selectedColumns);
     case "sql":
-      return toSql(table, selectedColumns);
+      return sqlOptions?.allTables
+        ? dataset.tables.map((item) => toSql(item, undefined, sqlOptions)).join("\n\n")
+        : toSql(table, selectedColumns, sqlOptions);
   }
 }
 
@@ -148,6 +202,7 @@ export function downloadExport(
   format: ExportFormat,
   tableIndex = 0,
   selectedColumns?: string[],
+  sqlOptions?: SqlExportOptions,
 ): void {
   const table = dataset.tables[tableIndex] ?? dataset.tables[0]!;
   const safeBaseTableName = table.name.replace(/[^a-zA-Z0-9_-]/g, "_") || "synthetic_data";
@@ -165,7 +220,7 @@ export function downloadExport(
     return;
   }
 
-  const content = serializeExport(dataset, format, tableIndex, selectedColumns);
+  const content = serializeExport(dataset, format, tableIndex, selectedColumns, sqlOptions);
   const mimeMap: Record<Exclude<ExportFormat, "xlsx">, { mime: string; ext: string }> = {
     csv: { mime: "text/csv;charset=utf-8", ext: "csv" },
     json: { mime: "application/json;charset=utf-8", ext: "json" },

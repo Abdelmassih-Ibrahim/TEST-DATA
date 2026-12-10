@@ -71,7 +71,7 @@ Genererade tabeller kan granskas, sökas och sorteras innan export.
 | JSON | Rå datasetstruktur |
 | API JSON | Dataset med metadata för API-användning |
 | XML | Strukturerade XML-integrationer |
-| SQL | `INSERT INTO`-satser med valfritt tabellnamn |
+| SQL | Körbar SQL-fil med tabellskapande och `INSERT`-satser för SQL Server, PostgreSQL, MySQL eller SQLite |
 | XLSX | Excel-arbetsbok med stöd för flera tabeller |
 
 ### Mallar och dataset
@@ -154,7 +154,7 @@ TEST_BASE_URL=http://127.0.0.1:3000
 2. Välj en generatorprofil eller en mall.
 3. Anpassa fält, mängd, seed och relationsinställningar.
 4. Generera datasetet och kontrollera valideringssammanfattningen.
-5. Förhandsgranska tabellen och exportera i önskat format.
+5. Förhandsgranska tabellen och exportera i önskat format. För SQL väljer du databasdialekt; filen skapar som standard tabellen om den saknas och lägger sedan in raderna.
 6. Spara konfigurationen om den ska återanvändas.
 
 För API- och kontraktstester går du vidare till **Test Intelligence**, importerar

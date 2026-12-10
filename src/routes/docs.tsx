@@ -59,7 +59,7 @@ function DocsPage() {
             <div><strong className="text-foreground">CSV</strong> — {t("Kommaseparerad med RFC 4180-escaping", "Comma-separated with RFC 4180 escaping")}</div>
             <div><strong className="text-foreground">JSON & API JSON</strong> — {t("Rå array eller med synthetic-metadata", "Raw array or wrapped with synthetic metadata")}</div>
             <div><strong className="text-foreground">XML</strong> — {t("UTF-8 XML-dokument med synthetic=\"true\"", "UTF-8 XML document with synthetic=\"true\"")}</div>
-            <div><strong className="text-foreground">SQL</strong> — {t("INSERT INTO-satser med valfritt tabellnamn", "INSERT INTO statements with custom table name")}</div>
+            <div><strong className="text-foreground">SQL</strong> — {t("Körbar fil för SQL Server, PostgreSQL, MySQL eller SQLite; skapar tabellen och lägger in raderna", "Runnable file for SQL Server, PostgreSQL, MySQL, or SQLite; creates the table and inserts rows")}</div>
             <div><strong className="text-foreground">XLSX</strong> — {t("Excel-arbetsbok med stöd för flera relationella blad", "Excel workbook supporting multi-sheet relational tables")}</div>
           </CardContent>
         </Card>

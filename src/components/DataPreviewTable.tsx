@@ -6,9 +6,12 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { downloadExport, serializeExport } from "@/lib/generator/exporters";
+import { downloadExport, serializeExport, type SqlDialect } from "@/lib/generator/exporters";
 import type { ExportFormat, GeneratedDataset } from "@/lib/generator/types";
 import { useAppPrefs } from "@/lib/i18n";
 
@@ -35,6 +38,10 @@ export function DataPreviewTable({ dataset, isStale = false, onExported }: Props
   const [sortAsc, setSortAsc] = useState(true);
   const [page, setPage] = useState(1);
   const [hiddenCols, setHiddenCols] = useState<Record<string, boolean>>({});
+  const [sqlDialogOpen, setSqlDialogOpen] = useState(false);
+  const [sqlDialect, setSqlDialect] = useState<SqlDialect>("sqlserver");
+  const [createSqlTable, setCreateSqlTable] = useState(true);
+  const [exportAllSqlTables, setExportAllSqlTables] = useState(false);
 
   const activeTable = dataset.tables[tableIdx] ?? dataset.tables[0]!;
   const visibleCols = useMemo(
@@ -70,9 +77,9 @@ export function DataPreviewTable({ dataset, isStale = false, onExported }: Props
     }
   };
 
-  const handleDownload = (format: ExportFormat) => {
+  const handleDownload = (format: ExportFormat, sqlOptions?: { dialect: SqlDialect; createTable: boolean; allTables?: boolean }) => {
     try {
-      downloadExport(dataset, format, tableIdx, selectedColKeys);
+      downloadExport(dataset, format, tableIdx, sqlOptions?.allTables ? undefined : selectedColKeys, sqlOptions);
       onExported?.(format);
       toast.success(t(`Exporterade ${format.toUpperCase()}.`, `Exported ${format.toUpperCase()}.`));
     } catch {
@@ -101,6 +108,7 @@ export function DataPreviewTable({ dataset, isStale = false, onExported }: Props
   const { validation } = dataset;
 
   return (
+    <>
     <Card>
       <CardHeader className="space-y-3 pb-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -201,7 +209,7 @@ export function DataPreviewTable({ dataset, isStale = false, onExported }: Props
               {t("Kopiera JSON", "Copy JSON")}
             </Button>
             {EXPORT_FORMATS.map((fmt) => (
-              <Button key={fmt.id} variant="secondary" size="sm" disabled={visibleCols.length === 0} onClick={() => handleDownload(fmt.id)}>
+              <Button key={fmt.id} variant="secondary" size="sm" disabled={visibleCols.length === 0} onClick={() => fmt.id === "sql" ? setSqlDialogOpen(true) : handleDownload(fmt.id)}>
                 <Download className="mr-1 h-3 w-3" />
                 {fmt.label}
               </Button>
@@ -278,5 +286,52 @@ export function DataPreviewTable({ dataset, isStale = false, onExported }: Props
         </div>
       </CardContent>
     </Card>
+      <Dialog open={sqlDialogOpen} onOpenChange={setSqlDialogOpen}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>{t("Förbered SQL-fil", "Prepare SQL file")}</DialogTitle>
+            <DialogDescription>
+              {t("Välj databasen du kör frågan i. SQL Server är förvalt. Filen innehåller instruktioner för att skapa tabellen och lägga in raderna.", "Choose the database where you will run the query. SQL Server is selected by default. The file includes statements to create the table and insert the rows.")}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <div className="space-y-2">
+              <Label htmlFor="sql-dialect">{t("Databas", "Database")}</Label>
+              <Select value={sqlDialect} onValueChange={(value) => setSqlDialect(value as SqlDialect)}>
+                <SelectTrigger id="sql-dialect"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="sqlserver">Microsoft SQL Server / Azure SQL</SelectItem>
+                  <SelectItem value="postgres">PostgreSQL</SelectItem>
+                  <SelectItem value="mysql">MySQL</SelectItem>
+                  <SelectItem value="sqlite">SQLite</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <label className="flex cursor-pointer items-start gap-2 text-sm">
+              <Checkbox checked={createSqlTable} onCheckedChange={(checked) => setCreateSqlTable(checked === true)} />
+              <span>
+                <span className="block font-medium">{t("Skapa tabellen om den saknas", "Create the table if it does not exist")}</span>
+                <span className="mt-0.5 block text-xs text-muted-foreground">{t("Avmarkera om tabellen redan finns med kompatibla kolumner.", "Uncheck if the table already exists with compatible columns.")}</span>
+              </span>
+            </label>
+            {dataset.tables.length > 1 && (
+              <label className="flex cursor-pointer items-start gap-2 text-sm">
+                <Checkbox checked={exportAllSqlTables} onCheckedChange={(checked) => setExportAllSqlTables(checked === true)} />
+                <span>
+                  <span className="block font-medium">{t("Ta med alla relaterade tabeller", "Include all related tables")}</span>
+                  <span className="mt-0.5 block text-xs text-muted-foreground">{t("Annars exporteras bara den valda tabellen.", "Otherwise, only the selected table is exported.")}</span>
+                </span>
+              </label>
+            )}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setSqlDialogOpen(false)}>{t("Avbryt", "Cancel")}</Button>
+            <Button onClick={() => { handleDownload("sql", { dialect: sqlDialect, createTable: createSqlTable, allTables: exportAllSqlTables }); setSqlDialogOpen(false); }}>
+              <Download className="mr-2 h-4 w-4" />{t("Ladda ner SQL", "Download SQL")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }

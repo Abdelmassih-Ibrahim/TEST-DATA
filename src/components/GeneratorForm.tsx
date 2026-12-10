@@ -61,24 +61,25 @@ export function GeneratorForm({ config, onChange, onCategoryChange }: Props) {
         <CardTitle className="font-display text-base">{t("Konfiguration", "Configuration")}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
-          {GENERATOR_CATEGORIES.map((c) => (
-            <Button
-              key={c.id}
-              type="button"
-              size="sm"
-              variant={config.category === c.id ? "default" : "outline"}
-              onClick={() => onCategoryChange(c.id)}
-            >
-              {lang === "sv" ? c.sv : c.en}
-            </Button>
-          ))}
+        <div className="space-y-1.5">
+          <Label htmlFor="generator-category">{t("Vad ska testdatan handla om?", "What should the test data be about?")}</Label>
+          <Select value={config.category} onValueChange={(value) => onCategoryChange(value as GeneratorCategory)}>
+            <SelectTrigger id="generator-category"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {GENERATOR_CATEGORIES.map((category) => (
+                <SelectItem key={category.id} value={category.id}>{lang === "sv" ? category.sv : category.en}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <p className="text-xs text-muted-foreground">
+            {t("Välj ett ämne. Du kan ändra antal och anpassa innehållet efteråt.", "Choose a topic. You can change the amount and customize the content next.")}
+          </p>
         </div>
 
         <Tabs defaultValue="basic">
           <TabsList className="grid w-full grid-cols-3">
-            <TabsTrigger value="basic">{t("Grund", "Basic")}</TabsTrigger>
-            <TabsTrigger value="advanced">{t("Avancerat", "Advanced")}</TabsTrigger>
+            <TabsTrigger value="basic">{t("Snabbstart", "Quick start")}</TabsTrigger>
+            <TabsTrigger value="advanced">{t("Fler inställningar", "More settings")}</TabsTrigger>
             <TabsTrigger value="fields">{t("Fält", "Fields")}</TabsTrigger>
           </TabsList>
 
