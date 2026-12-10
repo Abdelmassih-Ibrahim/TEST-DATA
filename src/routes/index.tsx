@@ -16,6 +16,9 @@ import {
   ShoppingBag,
   Star,
   Users,
+  ClipboardCheck,
+  PlugZap,
+  FolderOpen,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -182,6 +185,48 @@ function DashboardPage() {
         </div>
       </section>
 
+      <section aria-labelledby="start-task-title" className="space-y-3">
+        <div>
+          <h2 id="start-task-title" className="font-display text-xl font-semibold">
+            {t("Vad vill du göra?", "What would you like to do?")}
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            {t("Välj ett mål så öppnar vi rätt arbetsflöde.", "Choose a goal to open the right workflow.")}
+          </p>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <Link to="/generate" className="group rounded-xl border border-border bg-card p-4 transition-colors hover:border-primary/50 hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <Dices className="mb-3 h-5 w-5 text-primary" />
+            <span className="block font-medium">{t("Skapa testdata", "Create test data")}</span>
+            <span className="mt-1 block text-sm text-muted-foreground">{t("Bygg ett dataset från grunden eller en mall.", "Build a dataset from scratch or a template.")}</span>
+          </Link>
+          <Link to="/test-intelligence" className="group rounded-xl border border-border bg-card p-4 transition-colors hover:border-primary/50 hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <ClipboardCheck className="mb-3 h-5 w-5 text-primary" />
+            <span className="block font-medium">{t("Planera eller köra QA", "Plan or run QA")}</span>
+            <span className="mt-1 block text-sm text-muted-foreground">{t("Hantera testplaner, testfall och resultat.", "Manage test plans, cases and results.")}</span>
+          </Link>
+          <Link to="/api" className="group rounded-xl border border-border bg-card p-4 transition-colors hover:border-primary/50 hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <PlugZap className="mb-3 h-5 w-5 text-primary" />
+            <span className="block font-medium">{t("Ansluta via API", "Connect through the API")}</span>
+            <span className="mt-1 block text-sm text-muted-foreground">{t("Hitta API-nycklar och integrationshjälp.", "Find API keys and integration guidance.")}</span>
+          </Link>
+          <Link to="/datasets" className="group rounded-xl border border-border bg-card p-4 transition-colors hover:border-primary/50 hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <FolderOpen className="mb-3 h-5 w-5 text-primary" />
+            <span className="block font-medium">{t("Fortsätta där jag slutade", "Continue where I left off")}</span>
+            <span className="mt-1 block text-sm text-muted-foreground">{t("Öppna sparade dataset och konfigurationer.", "Open saved datasets and configurations.")}</span>
+          </Link>
+        </div>
+      </section>
+
+      <details className="group rounded-xl border border-border bg-card">
+        <summary className="cursor-pointer list-none px-4 py-3 font-medium marker:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <span className="flex items-center justify-between">
+            {t("Visa detaljerad översikt och snabbstart", "Show detailed overview and quick start")}
+            <span aria-hidden="true" className="text-muted-foreground transition-transform group-open:rotate-180">⌄</span>
+          </span>
+        </summary>
+        <div className="space-y-6 border-t border-border p-4">
+
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
@@ -270,6 +315,9 @@ function DashboardPage() {
           </CardContent>
         </Card>
       </div>
+
+        </div>
+      </details>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
