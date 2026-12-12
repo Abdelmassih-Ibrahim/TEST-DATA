@@ -86,6 +86,202 @@ export const SIMULATED_STATUS_CODES = [
   200, 201, 204, 400, 401, 403, 404, 409, 422, 429, 500, 503,
 ] as const;
 
+export type E2ETemplate = "login" | "registration" | "checkout" | "crud" | "custom";
+
+export interface E2EFlowDraft {
+  title: string;
+  description: string;
+  preconditions: string;
+  steps: string[];
+  expectedResults: string;
+}
+
+export function generateE2EFlow(
+  prompt: string,
+  template: E2ETemplate,
+  language: "sv" | "en" = "en",
+): E2EFlowDraft {
+  const cleanPrompt = prompt.trim();
+  const normalized = `${template} ${cleanPrompt}`.toLowerCase();
+  const isSwedish = language === "sv";
+
+  if (normalized.includes("login") || normalized.includes("logga in") || normalized.includes("signin") || template === "login") {
+    return isSwedish
+      ? {
+          title: "E2E: Inloggning",
+          description: "Validerar ett komplett inloggningsflöde med syntetiska kontouppgifter.",
+          preconditions: "Testmiljö är startad. Ett aktivt syntetiskt testkonto finns.",
+          steps: [
+            "Öppna applikationens inloggningssida.",
+            "Ange ett giltigt syntetiskt användarnamn och lösenord.",
+            "Skicka in formuläret.",
+            "Vänta tills sessionen etablerats.",
+            "Öppna en skyddad sida.",
+          ],
+          expectedResults: "Användaren loggas in, landar på rätt startsida och har behörighet till den skyddade sidan.",
+        }
+      : {
+          title: "E2E: Login",
+          description: "Validates a complete login journey using synthetic account credentials.",
+          preconditions: "The test environment is running. An active synthetic test account exists.",
+          steps: [
+            "Open the application's sign-in page.",
+            "Enter a valid synthetic username and password.",
+            "Submit the sign-in form.",
+            "Wait until the session is established.",
+            "Open a protected page.",
+          ],
+          expectedResults: "The user is signed in, lands on the correct start page, and can access the protected page.",
+        };
+  }
+
+  if (normalized.includes("checkout") || normalized.includes("kassa") || normalized.includes("purchase") || template === "checkout") {
+    return isSwedish
+      ? {
+          title: "E2E: Köpflöde",
+          description: "Kontrollerar köp från produktval till bekräftelsesida.",
+          preconditions: "En produkt finns i lager och en syntetisk kund finns tillgänglig.",
+          steps: [
+            "Öppna produktlistan.",
+            "Välj en syntetisk produkt.",
+            "Lägg produkten i kundvagnen.",
+            "Öppna kundvagnen och verifiera totalsumman.",
+            "Fyll i leverans- och betalningsuppgifter med testvärden.",
+            "Bekräfta beställningen.",
+          ],
+          expectedResults: "Beställningen skapas, lagersaldot ändras korrekt och användaren ser en bekräftelse.",
+        }
+      : {
+          title: "E2E: Purchase checkout",
+          description: "Verifies the purchase journey from product selection to confirmation.",
+          preconditions: "A product is in stock and a synthetic customer is available.",
+          steps: [
+            "Open the product catalog.",
+            "Select a synthetic product.",
+            "Add the product to the cart.",
+            "Open the cart and verify the total.",
+            "Enter delivery and payment details using test values.",
+            "Confirm the order.",
+          ],
+          expectedResults: "The order is created, inventory changes correctly, and the user sees a confirmation.",
+        };
+  }
+
+  if (normalized.includes("register") || normalized.includes("registr") || normalized.includes("signup") || template === "registration") {
+    return isSwedish
+      ? {
+          title: "E2E: Registrering",
+          description: "Testar en användares registrering från formulär till inloggat läge.",
+          preconditions: "E-postsystemet kan verifiera syntetiska adresser eller verifieringssteget är avstängt i testmiljön.",
+          steps: [
+            "Öppna registreringssidan.",
+            "Fyll i syntetisk namn-, e-post- och lösenordsinformation.",
+            "Godkänn villkor.",
+            "Skicka registreringsformuläret.",
+            "Verifiera konto och/eller bekräftelsesida.",
+          ],
+          expectedResults: "Kontot skapas utan riktiga personuppgifter och användaren når nästa steg i det avsedda flödet.",
+        }
+      : {
+          title: "E2E: Registration",
+          description: "Tests account registration from the form to the authenticated state.",
+          preconditions: "The mail system can verify synthetic addresses, or verification is disabled in the test environment.",
+          steps: [
+            "Open the registration page.",
+            "Enter synthetic name, email, and password information.",
+            "Accept the terms.",
+            "Submit the registration form.",
+            "Verify the account or confirmation page.",
+          ],
+          expectedResults: "The account is created without real personal data and the user reaches the intended next state.",
+        };
+  }
+
+  if (normalized.includes("crud") || normalized.includes("create") || normalized.includes("skapa") || normalized.includes("delete") || template === "crud") {
+    return isSwedish
+      ? {
+          title: "E2E: Skapa, ändra och ta bort",
+          description: "Validerar hela livscykeln för ett objekt i användargränssnittet.",
+          preconditions: "Användaren har behörighet att skapa, ändra och ta bort testobjekt.",
+          steps: [
+            "Öppna listan över objekt.",
+            "Skapa ett objekt med syntetiska värden.",
+            "Verifiera att objektet visas i listan.",
+            "Öppna objektet och ändra ett synligt fält.",
+            "Spara ändringen och verifiera den.",
+            "Ta bort objektet.",
+            "Verifiera att objektet inte längre finns i listan.",
+          ],
+          expectedResults: "Skapa-, ändra- och borttagningsoperationerna avslutas korrekt och visar konsekvent data.",
+        }
+      : {
+          title: "E2E: Create, update and delete",
+          description: "Validates the complete lifecycle of an object in the user interface.",
+          preconditions: "The user has permission to create, update, and delete test objects.",
+          steps: [
+            "Open the object list.",
+            "Create an object using synthetic values.",
+            "Verify that the object appears in the list.",
+            "Open the object and change a visible field.",
+            "Save the change and verify it.",
+            "Delete the object.",
+            "Verify that the object is no longer in the list.",
+          ],
+          expectedResults: "Create, update, and delete operations complete correctly and present consistent data.",
+        };
+  }
+
+  const lines = cleanPrompt
+    .split(/[\n.!?]+/)
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0)
+    .slice(0, 12);
+  return isSwedish
+    ? {
+        title: "E2E: Anpassat användarflöde",
+        description: cleanPrompt
+          ? `Genererat från behovet: ${cleanPrompt.slice(0, 240)}. Anpassa väljare och data före körning.`
+          : "Genererat från användarens beskrivning. Anpassa väljare och data före körning.",
+        preconditions: "Testmiljö är startad och användaren har nödvändig behörighet.",
+        steps: lines.length >= 2
+          ? lines.map((line) => (/[.!?]$/.test(line) ? line : `${line}.`))
+          : ["Öppna startsidan.", "Gå till flödet som ska verifieras.", "Genomför huvudåtgärden med syntetiska data.", "Verifiera resultatet och navigeringen."],
+        expectedResults: "Flödet slutar i avsedd sida eller status och visar inga oväntade fel.",
+      }
+    : {
+        title: "E2E: Custom user journey",
+        description: cleanPrompt
+          ? `Generated from the requirement: ${cleanPrompt.slice(0, 240)}. Adjust selectors and data before execution.`
+          : "Generated from the user's description. Adjust selectors and data before execution.",
+        preconditions: "The test environment is running and the user has the required permissions.",
+        steps: lines.length >= 2
+          ? lines.map((line) => (/[.!?]$/.test(line) ? line : `${line}.`))
+          : ["Open the start page.", "Navigate to the flow to verify.", "Complete the main action using synthetic data.", "Verify the result and navigation."],
+        expectedResults: "The flow reaches the intended page or status and shows no unexpected errors.",
+      };
+}
+
+export function serializeScenarioAsPlaywright(scenario: TestScenario, baseUrl: string, language: "sv" | "en" = "en"): string {
+  const quote = (value: string) => JSON.stringify(value);
+  const safeUrl = baseUrl.trim().replace(/\/$/, "") || "http://127.0.0.1:3000";
+  const comments = scenario.steps.map((step) => `  // ${step.replace(/\r?\n/g, " ")}`).join("\n");
+  const heading = language === "sv" ? "E2E-flöde" : "E2E journey";
+  return `import { test, expect } from '@playwright/test';
+
+ test.describe(${quote(scenario.title)}, () => {
+  test(${quote(`${heading}: ${scenario.title}`)}, async ({ page }) => {
+    await page.goto(${quote(safeUrl)});
+${comments}
+
+    // TODO: Replace this section with stable locators for the application under test.
+    await expect(page).toHaveURL(/.+/);
+
+    // Expected: ${scenario.expectedResults.replace(/\r?\n/g, " ")}
+  });
+});
+`;
+}
+
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Copy, Download, Play, Plus, Trash2 } from "lucide-react";
+import { Copy, Download, Play, Plus, Sparkles, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -21,6 +21,8 @@ import {
   loadApiFixtures,
   loadBugReports,
   loadScenarios,
+  generateE2EFlow,
+  serializeScenarioAsPlaywright,
   saveApiFixtures,
   saveBugReports,
   saveScenarios,
@@ -33,6 +35,7 @@ import {
   type BugPriority,
   type BugReport,
   type BugStatus,
+  type E2ETemplate,
   type ScenarioStatus,
   type TestScenario,
 } from "@/lib/test-intelligence/workflows";
@@ -99,6 +102,9 @@ function WorkflowTools({ language, config, dataset, runGenerate }: Props) {
   const [scenarioSteps, setScenarioSteps] = useState("");
   const [scenarioExpected, setScenarioExpected] = useState("");
   const [scenarioActual, setScenarioActual] = useState("");
+  const [e2eTemplate, setE2eTemplate] = useState<E2ETemplate>("custom");
+  const [e2ePrompt, setE2ePrompt] = useState("");
+  const [e2eBaseUrl, setE2eBaseUrl] = useState("http://127.0.0.1:3000");
   const [editingBugId, setEditingBugId] = useState<string | null>(null);
   const [bugConfigOverride, setBugConfigOverride] = useState<GeneratorConfig | null>(null);
   const [bugSeedOverride, setBugSeedOverride] = useState<number | null>(null);
@@ -228,6 +234,24 @@ function WorkflowTools({ language, config, dataset, runGenerate }: Props) {
     setApiInput(fixture.input);
     setEditingApiFixtureId(null);
     setApiResult(null);
+  };
+
+  const generateScenarioDraft = () => {
+    const draft = generateE2EFlow(e2ePrompt, e2eTemplate, language);
+    setEditingScenarioId(null);
+    setScenarioTitle(draft.title);
+    setScenarioDescription(
+      e2ePrompt.trim()
+        ? `${draft.description}\n${t("Behov", "Requirement")}: ${e2ePrompt.trim()}`
+        : draft.description,
+    );
+    setScenarioPreconditions(draft.preconditions);
+    setScenarioSteps(draft.steps.join("\n"));
+    setScenarioExpected(draft.expectedResults);
+    setScenarioActual("");
+    toast.success(
+      t("E2E-utkast skapat. Granska och spara det.", "E2E draft created. Review and save it."),
+    );
   };
 
   const addScenario = () => {
@@ -447,6 +471,63 @@ function WorkflowTools({ language, config, dataset, runGenerate }: Props) {
       </TabsList>
 
       <TabsContent value="scenarios" className="space-y-4 pt-4">
+        <Card className="border-primary/30">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <Sparkles className="h-4 w-4 text-primary" />
+              {t("Skapa ett E2E-flöde", "Create an E2E flow")}
+            </CardTitle>
+            <CardDescription>
+              {t(
+                "Välj ett flödesmönster eller beskriv resan. DataForge skapar ett redigerbart scenario och Playwright-underlag.",
+                "Choose a journey pattern or describe the flow. DataForge creates an editable scenario and Playwright handoff.",
+              )}
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label>{t("Flödestyp", "Flow type")}</Label>
+              <Select value={e2eTemplate} onValueChange={(value) => setE2eTemplate(value as E2ETemplate)}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="custom">{t("Anpassat flöde", "Custom flow")}</SelectItem>
+                  <SelectItem value="login">{t("Inloggning", "Login")}</SelectItem>
+                  <SelectItem value="registration">{t("Registrering", "Registration")}</SelectItem>
+                  <SelectItem value="checkout">{t("Köp och kassa", "Checkout and purchase")}</SelectItem>
+                  <SelectItem value="crud">{t("Skapa, ändra, ta bort", "Create, update, delete")}</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <FormField
+              id="e2e-base-url"
+              label={t("Basadress", "Base URL")}
+              value={e2eBaseUrl}
+              onChange={setE2eBaseUrl}
+              placeholder="http://127.0.0.1:3000"
+            />
+            <div className="space-y-1.5 sm:col-span-2">
+              <Label htmlFor="e2e-prompt">{t("Beskriv E2E-flödet", "Describe the E2E flow")}</Label>
+              <Textarea
+                id="e2e-prompt"
+                value={e2ePrompt}
+                onChange={(event) => setE2ePrompt(event.target.value)}
+                placeholder={t(
+                  "Beskriv målflödet, till exempel: användaren loggar in, öppnar sin profil och uppdaterar kontaktuppgifterna.",
+                  "Describe the target journey, for example: the user signs in, opens their profile, and updates their contact details.",
+                )}
+              />
+            </div>
+            <div className="flex flex-wrap gap-2 sm:col-span-2">
+              <Button onClick={generateScenarioDraft}>
+                <Sparkles className="mr-1.5 h-4 w-4" />
+                {t("Generera E2E-utkast", "Generate E2E draft")}
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+
         <Card>
           <CardHeader>
             <CardTitle className="text-base">
@@ -595,7 +676,29 @@ function WorkflowTools({ language, config, dataset, runGenerate }: Props) {
                   <Button
                     size="icon"
                     variant="outline"
-                    aria-label={t("Exportera scenario", "Export scenario")}
+                    aria-label={t("Exportera Playwright", "Export Playwright")}
+                    onClick={() => {
+                      const blob = new Blob(
+                        [serializeScenarioAsPlaywright(scenario, e2eBaseUrl, language)],
+                        { type: "text/typescript;charset=utf-8" },
+                      );
+                      const url = URL.createObjectURL(blob);
+                      const anchor = document.createElement("a");
+                      anchor.href = url;
+                      anchor.download = `${scenario.id}.spec.ts`;
+                      document.body.appendChild(anchor);
+                      anchor.click();
+                      anchor.remove();
+                      URL.revokeObjectURL(url);
+                      toast.success(t("Playwright-test exporterades.", "Playwright test exported."));
+                    }}
+                  >
+                    <Play className="h-4 w-4" />
+                  </Button>
+                  <Button
+                    size="icon"
+                    variant="outline"
+                    aria-label={t("Exportera scenario som JSON", "Export scenario as JSON")}
                     onClick={() => saveDownload(`${scenario.id}.json`, scenario)}
                   >
                     <Download className="h-4 w-4" />

@@ -12,7 +12,7 @@ import {
   serializeTestCases,
   validateRelationships,
 } from "@/lib/test-intelligence/core";
-import { simulateApiResponse } from "@/lib/test-intelligence/workflows";
+import { generateE2EFlow, serializeScenarioAsPlaywright, simulateApiResponse } from "@/lib/test-intelligence/workflows";
 import { compareSnapshots, createEnvironmentPackArchive, type DatasetSnapshot } from "@/lib/test-intelligence/artifacts";
 import { createDefaultConfig } from "@/lib/generator/defaults";
 import { generateDataset } from "@/lib/generator/engine";
@@ -358,6 +358,34 @@ describe("test intelligence core", () => {
     const workflow = generateWorkflowCase("Checkout", ["Create customer", "Place order"], "Order is created");
     expect(workflow.category).toBe("Workflow sequence");
     expect(serializeTestExport("gherkin", [workflow])).toContain("Scenario: workflow - Workflow sequence");
+  });
+
+  it("generates editable E2E drafts and Playwright handoff files", () => {
+    const login = generateE2EFlow("Användaren loggar in och öppnar sin profil", "login", "sv");
+    expect(login.title).toContain("loggar in");
+    expect(login.steps.length).toBeGreaterThanOrEqual(4);
+    expect(login.expectedResults).toContain("loggas in");
+
+    const checkout = generateE2EFlow("Customer completes purchase", "checkout", "en");
+    expect(checkout.steps.some((step) => step.includes("cart") || step.includes("order"))).toBe(true);
+
+    const scenario = {
+      id: "scenario-test",
+      title: "Login journey",
+      description: "A complete login flow",
+      preconditions: "A synthetic user exists",
+      steps: ["Open sign-in", "Enter credentials", "Submit"],
+      expectedResults: "The dashboard is displayed",
+      actualResults: "",
+      status: "draft" as const,
+      datasetId: null,
+      seed: 42,
+      updatedAt: "2026-01-01T00:00:00Z",
+    };
+    const playwright = serializeScenarioAsPlaywright(scenario, "http://127.0.0.1:3000/", "en");
+    expect(playwright).toContain("@playwright/test");
+    expect(playwright).toContain("http://127.0.0.1:3000");
+    expect(playwright).toContain("Open sign-in");
   });
 
   it("exports runnable suites, CI workflow, and JUnit results with quality-gate failures", () => {
