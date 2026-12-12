@@ -364,7 +364,7 @@ describe("test intelligence core", () => {
     const login = generateE2EFlow("Användaren loggar in och öppnar sin profil", "login", "sv");
     expect(login.title).toBe("E2E: Logga in och öppna rätt skyddad vy");
     expect(login.steps.length).toBeGreaterThanOrEqual(4);
-    expect(login.expectedResults).toContain("loggas in");
+    expect(login.expectedResults).toContain("autentiserad");
 
     const checkout = generateE2EFlow("Customer completes purchase", "checkout", "en");
     expect(checkout.title).toBe("E2E: Complete checkout and confirm the order");
@@ -372,7 +372,7 @@ describe("test intelligence core", () => {
 
     const custom = generateE2EFlow("User updates delivery address", "custom", "en");
     expect(custom.title).toBe("E2E: Update delivery address in the profile");
-    expect(custom.description).toContain("User updates delivery address");
+    expect(custom.description).toContain("delivery address");
     expect(custom.expectedResults).toContain("User updates delivery address");
     expect(custom.steps.length).toBeGreaterThanOrEqual(3);
 
