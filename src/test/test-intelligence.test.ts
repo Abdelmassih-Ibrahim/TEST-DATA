@@ -371,7 +371,7 @@ describe("test intelligence core", () => {
     expect(checkout.steps.some((step) => step.includes("cart") || step.includes("order"))).toBe(true);
 
     const custom = generateE2EFlow("User updates delivery address", "custom", "en");
-    expect(custom.title).toBe("E2E: User updates delivery address");
+    expect(custom.title).toBe("E2E: Update delivery address in the profile");
     expect(custom.description).toContain("User updates delivery address");
     expect(custom.expectedResults).toContain("User updates delivery address");
     expect(custom.steps.length).toBeGreaterThanOrEqual(3);
