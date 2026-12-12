@@ -102,10 +102,10 @@ export function generateE2EFlow(
   language: "sv" | "en" = "en",
 ): E2EFlowDraft {
   const cleanPrompt = prompt.trim();
-  const normalized = `${template} ${cleanPrompt}`.toLowerCase();
+  const normalized = cleanPrompt.toLowerCase();
   const isSwedish = language === "sv";
 
-  if (normalized.includes("login") || normalized.includes("logga in") || normalized.includes("signin") || template === "login") {
+  if (template === "login") {
     return isSwedish
       ? {
           title: "E2E: Inloggning",
@@ -135,7 +135,7 @@ export function generateE2EFlow(
         };
   }
 
-  if (normalized.includes("checkout") || normalized.includes("kassa") || normalized.includes("purchase") || template === "checkout") {
+  if (template === "checkout") {
     return isSwedish
       ? {
           title: "E2E: Köpflöde",
@@ -167,7 +167,7 @@ export function generateE2EFlow(
         };
   }
 
-  if (normalized.includes("register") || normalized.includes("registr") || normalized.includes("signup") || template === "registration") {
+  if (template === "registration") {
     return isSwedish
       ? {
           title: "E2E: Registrering",
@@ -197,7 +197,7 @@ export function generateE2EFlow(
         };
   }
 
-  if (normalized.includes("crud") || normalized.includes("create") || normalized.includes("skapa") || normalized.includes("delete") || template === "crud") {
+  if (template === "crud") {
     return isSwedish
       ? {
           title: "E2E: Skapa, ändra och ta bort",
@@ -231,34 +231,69 @@ export function generateE2EFlow(
         };
   }
 
-  const lines = cleanPrompt
-    .split(/[\n.!?]+/)
-    .map((line) => line.trim())
-    .filter((line) => line.length > 0)
-    .slice(0, 12);
-  return isSwedish
-    ? {
-        title: "E2E: Anpassat användarflöde",
-        description: cleanPrompt
-          ? `Genererat från behovet: ${cleanPrompt.slice(0, 240)}. Anpassa väljare och data före körning.`
-          : "Genererat från användarens beskrivning. Anpassa väljare och data före körning.",
-        preconditions: "Testmiljö är startad och användaren har nödvändig behörighet.",
-        steps: lines.length >= 2
-          ? lines.map((line) => (/[.!?]$/.test(line) ? line : `${line}.`))
-          : ["Öppna startsidan.", "Gå till flödet som ska verifieras.", "Genomför huvudåtgärden med syntetiska data.", "Verifiera resultatet och navigeringen."],
-        expectedResults: "Flödet slutar i avsedd sida eller status och visar inga oväntade fel.",
-      }
-    : {
-        title: "E2E: Custom user journey",
-        description: cleanPrompt
-          ? `Generated from the requirement: ${cleanPrompt.slice(0, 240)}. Adjust selectors and data before execution.`
-          : "Generated from the user's description. Adjust selectors and data before execution.",
-        preconditions: "The test environment is running and the user has the required permissions.",
-        steps: lines.length >= 2
-          ? lines.map((line) => (/[.!?]$/.test(line) ? line : `${line}.`))
-          : ["Open the start page.", "Navigate to the flow to verify.", "Complete the main action using synthetic data.", "Verify the result and navigation."],
-        expectedResults: "The flow reaches the intended page or status and shows no unexpected errors.",
-      };
+  const clauses = cleanPrompt
+    ? cleanPrompt
+        .split(/(?:[\n.!?]+|,\s*|;\s*|\s+och\s+|\s+and\s+)/i)
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .slice(0, 8)
+    : [];
+  const stripSubject = (line: string) => line
+    .replace(/^användaren\s+/i, "")
+    .replace(/^användare\s+/i, "")
+    .replace(/^the\s+user\s+/i, "")
+    .replace(/^user\s+/i, "")
+    .trim();
+  const actionSummary = stripSubject(clauses[0] || (isSwedish ? "Anpassat användarflöde" : "Custom user journey"));
+  const titleSummary = actionSummary.charAt(0).toUpperCase() + actionSummary.slice(1);
+
+  if (isSwedish) {
+    return {
+      title: `E2E: ${titleSummary.slice(0, 80)}`,
+      description: cleanPrompt
+        ? `Målbeskrivning: ${cleanPrompt.slice(0, 240)}.`
+        : "Beskriv det användarflöde som ska verifieras.",
+      preconditions: "Testmiljön är startad. Användaren har nödvändig behörighet. Syntetiska testdata finns tillgängliga.",
+      steps: cleanPrompt
+        ? [
+            "Öppna applikationen och navigera till den relevanta startsidan.",
+            ...clauses.map((clause) => `Utför: ${stripSubject(clause).replace(/[.!?]+$/, "") || clause}.`),
+            "Verifiera att hela målet är slutfört och att inga oväntade fel visas.",
+          ]
+        : [
+            "Öppna applikationen.",
+            "Navigera till flödet som ska verifieras.",
+            "Genomför huvudåtgärden med syntetiska data.",
+            "Verifiera resultatet, statusen och navigeringen.",
+          ],
+      expectedResults: cleanPrompt
+        ? `Flödet slutförs enligt målet: "${cleanPrompt.slice(0, 240)}". Användaren ser avsedd data eller status och inga oväntade fel uppstår.`
+        : "Användaren når avsedd sida eller status, ändringen sparas eller åtgärden slutförs, och inga oväntade fel visas.",
+    };
+  }
+
+  return {
+    title: `E2E: ${titleSummary.slice(0, 80)}`,
+    description: cleanPrompt
+      ? `Target requirement: ${cleanPrompt.slice(0, 240)}.`
+      : "Describe the user journey that should be verified.",
+    preconditions: "The test environment is running. The user has the required permissions. Synthetic test data is available.",
+    steps: cleanPrompt
+      ? [
+          "Open the application and navigate to the relevant starting page.",
+          ...clauses.map((clause) => `Perform: ${stripSubject(clause).replace(/[.!?]+$/, "") || clause}.`),
+          "Verify that the complete goal is finished and no unexpected errors are shown.",
+        ]
+      : [
+          "Open the application.",
+          "Navigate to the flow to verify.",
+          "Complete the main action using synthetic data.",
+          "Verify the result, status, and navigation.",
+        ],
+    expectedResults: cleanPrompt
+      ? `The flow completes according to the requirement: "${cleanPrompt.slice(0, 240)}". The user sees the intended data or status and no unexpected errors occur.`
+      : "The user reaches the intended page or status, the change is saved or the action completes, and no unexpected errors are displayed.",
+  };
 }
 
 export function serializeScenarioAsPlaywright(scenario: TestScenario, baseUrl: string, language: "sv" | "en" = "en"): string {

@@ -572,6 +572,22 @@ function WorkflowTools({ language, config, dataset, runGenerate }: Props) {
                 value={scenarioSteps}
                 onChange={(event) => setScenarioSteps(event.target.value)}
               />
+              {scenarioSteps.split(/\r?\n/).map((step) => step.trim()).filter(Boolean).length > 0 && (
+                <ol className="mt-2 space-y-1.5 rounded-md border border-border bg-surface-subtle p-3 text-sm">
+                  {scenarioSteps
+                    .split(/\r?\n/)
+                    .map((step) => step.trim())
+                    .filter(Boolean)
+                    .map((step, index) => (
+                      <li key={`draft-step-${index}`} className="flex gap-2">
+                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-[11px] font-semibold text-primary-foreground">
+                          {index + 1}.
+                        </span>
+                        <span>{step}</span>
+                      </li>
+                    ))}
+                </ol>
+              )}
             </div>
             <div className="space-y-1.5 sm:col-span-2">
               <Label htmlFor="scenario-expected">
@@ -581,7 +597,14 @@ function WorkflowTools({ language, config, dataset, runGenerate }: Props) {
                 id="scenario-expected"
                 value={scenarioExpected}
                 onChange={(event) => setScenarioExpected(event.target.value)}
+                placeholder={t("Beskriv exakt vad som ska vara sant efter flödet.", "Describe exactly what must be true after the flow.")}
               />
+              {scenarioExpected.trim() && (
+                <div className="rounded-md border border-primary/20 bg-primary/5 p-3 text-sm">
+                  <span className="font-medium">{t("Förväntat resultat:", "Expected result:")}</span>{" "}
+                  {scenarioExpected.trim()}
+                </div>
+              )}
             </div>
             <div className="space-y-1.5 sm:col-span-2">
               <Label htmlFor="scenario-actual">
@@ -652,7 +675,7 @@ function WorkflowTools({ language, config, dataset, runGenerate }: Props) {
                       {scenario.steps.map((step, index) => (
                         <li key={`${scenario.id}-step-${index}`} className="flex gap-2">
                           <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
-                            {index + 1}
+                            {index + 1}.
                           </span>
                           <span>{step}</span>
                         </li>
