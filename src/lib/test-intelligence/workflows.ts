@@ -86,7 +86,7 @@ export const SIMULATED_STATUS_CODES = [
   200, 201, 204, 400, 401, 403, 404, 409, 422, 429, 500, 503,
 ] as const;
 
-export type E2ETemplate = "login" | "registration" | "checkout" | "crud" | "custom";
+export type E2ETemplate = "auto" | "login" | "registration" | "checkout" | "crud" | "custom";
 
 export interface E2EFlowDraft {
   title: string;
@@ -250,6 +250,73 @@ export function generateE2EFlow(
   }
 
   return { title, description, preconditions, steps, expectedResults };
+}
+
+export interface LocalAIOptions {
+  enabled: boolean;
+  baseUrl: string;
+  model: string;
+}
+
+export async function generateE2EFlowWithLocalAI(
+  prompt: string,
+  template: E2ETemplate,
+  language: "sv" | "en",
+  options: LocalAIOptions,
+): Promise<E2EFlowDraft> {
+  const fallback = generateE2EFlow(prompt, template, language);
+  if (!options.enabled || !prompt.trim()) return fallback;
+
+  const baseUrl = options.baseUrl.trim().replace(/\/$/, "");
+  if (!baseUrl || !options.model.trim()) return fallback;
+
+  const systemPrompt = language === "sv"
+    ? "Du är en svensk QA-analytiker. Skapa ett komplett, detaljerat E2E-testutkast. Returnera endast giltig JSON med exakt dessa nycklar: title, description, preconditions, steps, expectedResults. Beskriv en realistisk användarresa, använd INTE generiska eller upprepade formuleringar, steg ska vara konkreta användaråtgärder, och förväntat resultat ska vara mycket detaljerat och verifierbart. Använd syntetiska testdata."
+    : "You are a QA analyst. Create a complete, detailed E2E test draft. Return only valid JSON with exactly these keys: title, description, preconditions, steps, expectedResults. Describe a realistic user journey, do not repeat generic phrases, steps must be concrete user actions, and expected results must be highly detailed and verifiable. Use synthetic test data.";
+
+  try {
+    const response = await fetch(`${baseUrl}/api/generate`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: options.model.trim(),
+        prompt: `${systemPrompt}\n\nGoal: ${prompt.trim()}\nFlow type hint: ${template}\nLanguage: ${language === "sv" ? "Swedish" : "English"}`,
+        stream: false,
+        format: "json",
+        options: { temperature: 0.2 },
+      }),
+    });
+    if (!response.ok) throw new Error(`Local AI returned HTTP ${response.status}.`);
+    const result = await response.json() as { response?: string };
+    if (!result.response) throw new Error("Local AI returned no draft.");
+
+    const parsed = JSON.parse(result.response) as Partial<E2EFlowDraft>;
+    if (
+      typeof parsed.title !== "string" ||
+      typeof parsed.description !== "string" ||
+      typeof parsed.preconditions !== "string" ||
+      !Array.isArray(parsed.steps) ||
+      !parsed.steps.every((step) => typeof step === "string") ||
+      typeof parsed.expectedResults !== "string"
+    ) {
+      throw new Error("Local AI returned an invalid draft.");
+    }
+
+    const steps = parsed.steps.map((step) => step.trim()).filter(Boolean).slice(0, 20);
+    if (!parsed.title.trim() || !parsed.description.trim() || steps.length < 2 || !parsed.expectedResults.trim()) {
+      throw new Error("Local AI draft is incomplete.");
+    }
+
+    return {
+      title: parsed.title.trim().slice(0, 120),
+      description: parsed.description.trim().slice(0, 600),
+      preconditions: parsed.preconditions.trim().slice(0, 600),
+      steps,
+      expectedResults: parsed.expectedResults.trim().slice(0, 1200),
+    };
+  } catch {
+    return fallback;
+  }
 }
 
 export function serializeScenarioAsPlaywright(scenario: TestScenario, baseUrl: string, language: "sv" | "en" = "en"): string {
