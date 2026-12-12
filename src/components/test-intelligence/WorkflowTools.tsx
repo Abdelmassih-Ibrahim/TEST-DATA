@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import { Copy, Download, Play, Plus, Sparkles, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -16,13 +17,13 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import type { GeneratedDataset, GeneratorConfig } from "@/lib/generator/types";
+import { generateLocalAIFlowFn } from "@/lib/test-intelligence/local-ai";
 import {
   createWorkItemId,
   loadApiFixtures,
   loadBugReports,
   loadScenarios,
   generateE2EFlow,
-  generateE2EFlowWithLocalAI,
   serializeScenarioAsPlaywright,
   saveApiFixtures,
   saveBugReports,
@@ -92,6 +93,7 @@ function FormField({
 
 function WorkflowTools({ language, config, dataset, runGenerate }: Props) {
   const t = (sv: string, en: string) => (language === "sv" ? sv : en);
+  const generateWithLocalAI = useServerFn(generateLocalAIFlowFn);
   const [scenarios, setScenarios] = useState<TestScenario[]>([]);
   const [bugs, setBugs] = useState<BugReport[]>([]);
   const [apiFixtures, setApiFixtures] = useState<ApiFixture[]>([]);
@@ -110,6 +112,7 @@ function WorkflowTools({ language, config, dataset, runGenerate }: Props) {
   const [ollamaUrl, setOllamaUrl] = useState("http://127.0.0.1:11434");
   const [ollamaModel, setOllamaModel] = useState("llama3.2");
   const [e2eGenerating, setE2eGenerating] = useState(false);
+  const [e2eProviderStatus, setE2eProviderStatus] = useState<"idle" | "ai" | "fallback" | "error">("idle");
   const [editingBugId, setEditingBugId] = useState<string | null>(null);
   const [bugConfigOverride, setBugConfigOverride] = useState<GeneratorConfig | null>(null);
   const [bugSeedOverride, setBugSeedOverride] = useState<number | null>(null);
@@ -247,11 +250,33 @@ function WorkflowTools({ language, config, dataset, runGenerate }: Props) {
       return;
     }
     setE2eGenerating(true);
-    const draft = await generateE2EFlowWithLocalAI(e2ePrompt, e2eTemplate, language, {
-      enabled: localAIEnabled,
-      baseUrl: ollamaUrl,
-      model: ollamaModel,
-    });
+    let draft = generateE2EFlow(e2ePrompt, e2eTemplate, language);
+    if (localAIEnabled) {
+      try {
+        const result = await generateWithLocalAI({
+          data: {
+            prompt: e2ePrompt,
+            template: e2eTemplate,
+            language,
+            baseUrl: ollamaUrl,
+            model: ollamaModel,
+          },
+        });
+        if (result.draft) {
+          draft = result.draft;
+          setE2eProviderStatus("ai");
+          toast.success(t("Lokalt AI-utkast genererat via Ollama.", "Local AI draft generated via Ollama."));
+        } else if (result.error) {
+          setE2eProviderStatus("error");
+          toast.error(`${t("Lokalt AI misslyckades. Regelgeneratorn användes.", "Local AI failed. The rule generator was used.")} ${result.error}`);
+        }
+      } catch (error) {
+        setE2eProviderStatus("error");
+        toast.error(error instanceof Error ? error.message : t("Lokalt AI kunde inte startas.", "Could not start local AI."));
+      }
+    } else {
+      setE2eProviderStatus("fallback");
+    }
     setEditingScenarioId(null);
     setScenarioTitle(draft.title);
     setScenarioDescription(
@@ -552,6 +577,17 @@ function WorkflowTools({ language, config, dataset, runGenerate }: Props) {
                   placeholder="llama3.2"
                 />
               </>
+            )}
+            {e2eProviderStatus !== "idle" && (
+              <div className="sm:col-span-2">
+                <Badge variant={e2eProviderStatus === "ai" ? "secondary" : e2eProviderStatus === "error" ? "destructive" : "outline"}>
+                  {e2eProviderStatus === "ai"
+                    ? t("Senaste utkast: Ollama/lokal AI", "Latest draft: Ollama/local AI")
+                    : e2eProviderStatus === "error"
+                      ? t("Senaste utkast: lokal AI misslyckades, regelgenerator använd", "Latest draft: local AI failed, rule generator used")
+                      : t("Senaste utkast: regelgenerator", "Latest draft: rule generator")}
+                </Badge>
+              </div>
             )}
             <div className="space-y-1.5 sm:col-span-2">
               <Label htmlFor="e2e-prompt">{t("Beskriv E2E-flödet", "Describe the E2E flow")}</Label>

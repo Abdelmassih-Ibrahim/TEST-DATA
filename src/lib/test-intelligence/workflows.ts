@@ -325,7 +325,7 @@ export function serializeScenarioAsPlaywright(scenario: TestScenario, baseUrl: s
   const quote = (value: string) => JSON.stringify(value);
   const safeUrl = baseUrl.trim().replace(/\/$/, "") || "http://127.0.0.1:3000";
   const comments = scenario.steps.map((step) => `  // ${step.replace(/\r?\n/g, " ")}`).join("\n");
-  const heading = language === "sv" ? "E2E-flÃ¶de" : "E2E journey";
+  const heading = language === "sv" ? "E2E-flöde" : "E2E journey";
   return `import { test, expect } from '@playwright/test';
 
  test.describe(${quote(scenario.title)}, () => {
