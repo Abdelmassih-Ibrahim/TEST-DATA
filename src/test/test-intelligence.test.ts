@@ -362,12 +362,12 @@ describe("test intelligence core", () => {
 
   it("generates editable E2E drafts and Playwright handoff files", () => {
     const login = generateE2EFlow("Användaren loggar in och öppnar sin profil", "login", "sv");
-    expect(login.title).toBe("E2E: Inloggning");
+    expect(login.title).toBe("E2E: Logga in och öppna rätt skyddad vy");
     expect(login.steps.length).toBeGreaterThanOrEqual(4);
     expect(login.expectedResults).toContain("loggas in");
 
     const checkout = generateE2EFlow("Customer completes purchase", "checkout", "en");
-    expect(checkout.title).toBe("E2E: Purchase checkout");
+    expect(checkout.title).toBe("E2E: Complete checkout and confirm the order");
     expect(checkout.steps.some((step) => step.includes("cart") || step.includes("order"))).toBe(true);
 
     const custom = generateE2EFlow("User updates delivery address", "custom", "en");
