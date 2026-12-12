@@ -376,6 +376,11 @@ describe("test intelligence core", () => {
     expect(custom.expectedResults).toContain("User updates delivery address");
     expect(custom.steps.length).toBeGreaterThanOrEqual(3);
 
+    const addressWithWrongTemplate = generateE2EFlow("User updates the delivery address in their profile", "login", "en");
+    expect(addressWithWrongTemplate.title).toContain("delivery address");
+    expect(addressWithWrongTemplate.steps.some((step) => step.includes("profile") || step.includes("address"))).toBe(true);
+    expect(addressWithWrongTemplate.expectedResults).toContain("updated synthetic delivery address");
+
     const scenario = {
       id: "scenario-test",
       title: "Login journey",

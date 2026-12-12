@@ -104,8 +104,23 @@ export function generateE2EFlow(
   const cleanPrompt = prompt.trim();
   const normalized = cleanPrompt.toLowerCase();
   const isSwedish = language === "sv";
+  let effectiveTemplate = template;
+  if (cleanPrompt) {
+    const explicitlyLogin = /(logga(?:r)?\s+in|login|sign in|autentiser)/i.test(normalized);
+    const explicitlyRegistration = /(registrera|registrering|sign up|create account)/i.test(normalized);
+    const explicitlyCheckout = /(checkout|kassa|köp|purchase|betala|beställ)/i.test(normalized);
+    const explicitlyCrud = /(skapa|create|ändra|uppdater|update|radera|ta bort|delete|remove)/i.test(normalized);
+    if (
+      (template === "login" && !explicitlyLogin) ||
+      (template === "registration" && !explicitlyRegistration) ||
+      (template === "checkout" && !explicitlyCheckout) ||
+      (template === "crud" && !explicitlyCrud)
+    ) {
+      effectiveTemplate = "custom";
+    }
+  }
 
-  if (template === "login") {
+  if (effectiveTemplate === "login") {
     return isSwedish
       ? {
           title: "E2E: Inloggning",
@@ -135,7 +150,7 @@ export function generateE2EFlow(
         };
   }
 
-  if (template === "checkout") {
+  if (effectiveTemplate === "checkout") {
     return isSwedish
       ? {
           title: "E2E: Köpflöde",
@@ -167,7 +182,7 @@ export function generateE2EFlow(
         };
   }
 
-  if (template === "registration") {
+  if (effectiveTemplate === "registration") {
     return isSwedish
       ? {
           title: "E2E: Registrering",
@@ -197,7 +212,7 @@ export function generateE2EFlow(
         };
   }
 
-  if (template === "crud") {
+  if (effectiveTemplate === "crud") {
     return isSwedish
       ? {
           title: "E2E: Skapa, ändra och ta bort",
@@ -231,69 +246,107 @@ export function generateE2EFlow(
         };
   }
 
-  const clauses = cleanPrompt
-    ? cleanPrompt
-        .split(/(?:[\n.!?]+|,\s*|;\s*|\s+och\s+|\s+and\s+)/i)
-        .map((line) => line.trim())
-        .filter(Boolean)
-        .slice(0, 8)
-    : [];
-  const stripSubject = (line: string) => line
-    .replace(/^användaren\s+/i, "")
-    .replace(/^användare\s+/i, "")
-    .replace(/^the\s+user\s+/i, "")
-    .replace(/^user\s+/i, "")
-    .trim();
-  const actionSummary = stripSubject(clauses[0] || (isSwedish ? "Anpassat användarflöde" : "Custom user journey"));
-  const titleSummary = actionSummary.charAt(0).toUpperCase() + actionSummary.slice(1);
+  const goal = cleanPrompt.replace(/\s+/g, " ").trim();
+  const titleText = goal ? goal.slice(0, 80).replace(/[.!?]+$/, "") : (isSwedish ? "Anpassat användarflöde" : "Custom user journey");
+  const titleSummary = titleText.charAt(0).toUpperCase() + titleText.slice(1);
+
+  const addresses = /(address|adress|leveransuppgift|shipping)/i.test(goal);
+  const profile = /(profil|profile|konto|account|user|använd)/i.test(goal);
+  const login = /(logga in|login|sign in|autentiser)/i.test(goal);
+  const register = /(registrera|registrering|sign up|create account)/i.test(goal);
+  const checkout = /(checkout|kassa|köp|purchase|betala|beställ)/i.test(goal);
+  const deleteGoal = /(radera|ta bort|delete|remove)/i.test(goal);
+  const createGoal = /(skapa|create|lägg till|add)/i.test(goal);
+  const updateGoal = /(ändra|uppdater|update|edit|change)/i.test(goal);
 
   if (isSwedish) {
-    return {
-      title: `E2E: ${titleSummary.slice(0, 80)}`,
-      description: cleanPrompt
-        ? `Målbeskrivning: ${cleanPrompt.slice(0, 240)}.`
-        : "Beskriv det användarflöde som ska verifieras.",
-      preconditions: "Testmiljön är startad. Användaren har nödvändig behörighet. Syntetiska testdata finns tillgängliga.",
-      steps: cleanPrompt
-        ? [
-            "Öppna applikationen och navigera till den relevanta startsidan.",
-            ...clauses.map((clause) => `Utför: ${stripSubject(clause).replace(/[.!?]+$/, "") || clause}.`),
-            "Verifiera att hela målet är slutfört och att inga oväntade fel visas.",
-          ]
-        : [
-            "Öppna applikationen.",
-            "Navigera till flödet som ska verifieras.",
-            "Genomför huvudåtgärden med syntetiska data.",
-            "Verifiera resultatet, statusen och navigeringen.",
-          ],
-      expectedResults: cleanPrompt
-        ? `Flödet slutförs enligt målet: "${cleanPrompt.slice(0, 240)}". Användaren ser avsedd data eller status och inga oväntade fel uppstår.`
-        : "Användaren når avsedd sida eller status, ändringen sparas eller åtgärden slutförs, och inga oväntade fel visas.",
-    };
+    let steps: string[];
+    let preconditions: string;
+    let expectedResults: string;
+
+    if (addresses && profile) {
+      preconditions = "Användaren är inloggad med ett giltigt syntetiskt konto. Ett befintligt konto eller en befintlig profil innehåller data som kan ändras.";
+      steps = [
+        "Öppna applikationen och logga in med syntetiska kontouppgifter.",
+        "Navigera till kontoinställningar eller användarens profilsida.",
+        "Öppna avsnittet för leverans- eller kontaktadress.",
+        "Ersätt den befintliga adressen med syntetiska testvärden.",
+        "Spara ändringen och vänta tills bekräftelsen visas.",
+        "Gå tillbaka till profilsidan eller uppdatera sidan och verifiera den nya adressen.",
+      ];
+      expectedResults = `Målet är att användaren efter flödet har en uppdaterad syntetisk leveransadress. Sparaåtgärden ska lyckas, den nya adressen ska visas i gränssnittet, ingen riktiga personuppgifter får lämnas, och ingen felmeddelande eller sessionavbrott får uppstå. Originalkravet var: "${goal.slice(0, 240)}".`;
+    } else if (login) {
+      preconditions = "Testmiljön är startad och ett aktivt syntetiskt konton finns.";
+      steps = ["Öppna inloggningssidan.", "Ange giltiga syntetiska kontouppgifter.", "Skicka in inloggningsformuläret.", "Vänta tills autentisering och session är klar.", "Öppna målsidan efter inloggningen."];
+      expectedResults = `Målet är att användaren autentiseras och når avsedd skyddad sida. Sessionen ska vara aktiv, rätt användaridentitet ska visas och ingen oväntad felkod ska visas. Originalkravet var: "${goal.slice(0, 240)}".`;
+    } else if (register) {
+      preconditions = "Registreringsfunktion är tillgänglig i testmiljön och syntetiska e-postadresser kan användas.";
+      steps = ["Öppna registreringssidan.", "Fyll i registreringsformuläret med syntetiska uppgifter.", "Godkänn eventuella villkor.", "Skicka formuläret.", "Slutför eventuell e-post- eller bekräftelseåtgärd."];
+      expectedResults = `Målet är att ett nytt syntetiskt konto skapas och användaren når den avsedda bekräftelse- eller startvyn. Kontot ska inte innehålla riktiga personuppgifter, och duplicerade eller ogiltiga värden får inte godtas. Originalkravet var: "${goal.slice(0, 240)}".`;
+    } else if (checkout) {
+      preconditions = "Produkten finns i lager, kundvagnen fungerar och testmiljön har en syntetisk betalningsmetod.";
+      steps = ["Öppna produktlistan.", "Välj rätt produkt.", "Lägg produkten i kundvagnen.", "Verifiera kundvagnens antal och totalsumma.", "Fyll i syntetiska leverans- och betalningsuppgifter.", "Bekräfta beställningen.", "Öppna orderbekräftelsen."];
+      expectedResults = `Målet är att beställningen skapas korrekt från kundvagnen till bekräftelsen. Antal, pris, summa och leveransuppgifter ska vara konsekventa, lagersaldo ska uppdateras när beställningen genomförs och ingen riktiga betalningsuppgifter får användas. Originalkravet var: "${goal.slice(0, 240)}".`;
+    } else if (deleteGoal) {
+      preconditions = "Användaren har behörighet att visa och ta bort objekt i testmiljön.";
+      steps = ["Öppna listan över objekt.", "Välj det syntetiska objekt som ska tas bort.", "Öppna borttagningsåtgärden.", "Bekräfta borttagningen.", "Verifiera att objektet inte längre visas i listan."];
+      expectedResults = `Målet är att det valda objektet tas bort permanent eller enligt avsedd mjukborttagning. Objektet får inte längre visas i den aktuella listan, lagrad eller relationerad data ska vara konsekvent, och inga oväntade fel får uppstå. Originalkravet var: "${goal.slice(0, 240)}".`;
+    } else if (updateGoal) {
+      preconditions = "Användaren har behörighet att ändra objektet och ett syntetiskt objekt finns i testmiljön.";
+      steps = ["Öppna sidan som visar objektet.", "Välj det syntetiska objekt som ska ändras.", "Öppna redigeringsläget.", "Ersätt endast fälten som omfattas av målet med syntetiska värden.", "Spara ändringen.", "Verifiera den nya informationen efter återläsning eller omstart av sidan."];
+      expectedResults = `Målet är att den avsedda informationen ändras utan att andra fält påverkas. Ändringen ska sparas, visas konsekvent efter omladdning och inga valideringsfel eller oväntade dataförändringar får uppstå. Originalkravet var: "${goal.slice(0, 240)}".`;
+    } else if (createGoal) {
+      preconditions = "Användaren har behörighet att skapa objekt och testmiljön är åtkomlig.";
+      steps = ["Öppna sidan för att skapa ett nytt objekt.", "Fyll i endast relevanta fält med syntetiska testvärden.", "Skicka eller spara objektet.", "Verifiera att objektet visas i listan eller detaljvyn.", "Kontrollera att sparad information stämmer med det angivna målet."];
+      expectedResults = `Målet är att ett korrekt objekt skapas med informationen som angavs i behovet. Objektet ska visas i listan eller detaljvyn, data ska vara konsekvent och inga oväntade fel får uppstå. Originalkravet var: "${goal.slice(0, 240)}".`;
+    } else {
+      preconditions = "Testmiljön är startad, användaren har nödvändig behörighet och syntetiska data finns tillgängliga.";
+      steps = ["Öppna applikationen och navigera till startsidan för målet.", `Utför det angivna målet: ${goal.slice(0, 240)}.`, "Kontrollera att systemstatus och användargränssnitt uppdateras.", "Verifiera resultatet genom att ladda om eller återgå till detaljvyn."];
+      expectedResults = `Målet är tydligt: "${goal.slice(0, 240)}". Efter genomförandet ska målhändelsen vara sparad eller synlig i avsedd vy, relaterad data ska vara konsekvent och användaren ska inte möta oväntade fel.`;
+    }
+
+    return { title: `E2E: ${titleSummary}`, description: `Målet har analyserats från behovet: ${goal || "Anpassat användarflöde"}`, preconditions, steps, expectedResults };
   }
 
-  return {
-    title: `E2E: ${titleSummary.slice(0, 80)}`,
-    description: cleanPrompt
-      ? `Target requirement: ${cleanPrompt.slice(0, 240)}.`
-      : "Describe the user journey that should be verified.",
-    preconditions: "The test environment is running. The user has the required permissions. Synthetic test data is available.",
-    steps: cleanPrompt
-      ? [
-          "Open the application and navigate to the relevant starting page.",
-          ...clauses.map((clause) => `Perform: ${stripSubject(clause).replace(/[.!?]+$/, "") || clause}.`),
-          "Verify that the complete goal is finished and no unexpected errors are shown.",
-        ]
-      : [
-          "Open the application.",
-          "Navigate to the flow to verify.",
-          "Complete the main action using synthetic data.",
-          "Verify the result, status, and navigation.",
-        ],
-    expectedResults: cleanPrompt
-      ? `The flow completes according to the requirement: "${cleanPrompt.slice(0, 240)}". The user sees the intended data or status and no unexpected errors occur.`
-      : "The user reaches the intended page or status, the change is saved or the action completes, and no unexpected errors are displayed.",
-  };
+  let steps: string[];
+  let preconditions: string;
+  let expectedResults: string;
+
+  if (addresses && profile) {
+    preconditions = "The user is signed in with a valid synthetic account. An existing account or profile contains data that can be changed.";
+    steps = ["Open the application and sign in with synthetic credentials.", "Navigate to account settings or the user's profile page.", "Open the delivery or contact address section.", "Replace the existing address with synthetic test values.", "Save the change and wait for confirmation.", "Return to or reload the profile and verify the new address."];
+    expectedResults = `The goal is for the user to have an updated synthetic delivery address after the flow. The save must succeed, the new address must be visible in the interface, no real personal data may be used, and no error or session loss may occur. Original requirement: "${goal.slice(0, 240)}".`;
+  } else if (login) {
+    preconditions = "The test environment is running and an active synthetic account exists.";
+    steps = ["Open the sign-in page.", "Enter valid synthetic credentials.", "Submit the sign-in form.", "Wait until authentication and the session are established.", "Open the destination page after login."];
+    expectedResults = `The goal is for the user to authenticate and reach the intended protected page. The session must be active, the correct user identity must be shown, and no unexpected error code may occur. Original requirement: "${goal.slice(0, 240)}".`;
+  } else if (register) {
+    preconditions = "Registration is available in the test environment and synthetic email addresses can be used.";
+    steps = ["Open the registration page.", "Complete the form with synthetic values.", "Accept any terms.", "Submit the form.", "Complete any email or confirmation action."];
+    expectedResults = `The goal is for a new synthetic account to be created and for the user to reach the intended confirmation or start view. The account must not contain real personal data, and duplicate or invalid values must not be accepted. Original requirement: "${goal.slice(0, 240)}".`;
+  } else if (checkout) {
+    preconditions = "The product is in stock, the cart works, and the test environment has a synthetic payment method.";
+    steps = ["Open the product catalog.", "Select the correct product.", "Add the product to the cart.", "Verify the cart quantity and total.", "Enter synthetic delivery and payment details.", "Confirm the order.", "Open the order confirmation."];
+    expectedResults = `The goal is for the order to be created correctly from cart to confirmation. Quantity, price, total, and delivery details must be consistent, inventory must update when the order is completed, and no real payment details may be used. Original requirement: "${goal.slice(0, 240)}".`;
+  } else if (deleteGoal) {
+    preconditions = "The user has permission to view and delete test objects.";
+    steps = ["Open the object list.", "Select the synthetic object to remove.", "Open the deletion action.", "Confirm the deletion.", "Verify that the object is no longer listed."];
+    expectedResults = `The goal is for the selected object to be removed permanently or according to the intended soft-delete behavior. The object must no longer appear in the current list, related stored data must remain consistent, and no unexpected error may occur. Original requirement: "${goal.slice(0, 240)}".`;
+  } else if (updateGoal) {
+    preconditions = "The user has permission to edit the object and a synthetic object exists in the test environment.";
+    steps = ["Open the page that shows the object.", "Select the synthetic object to change.", "Open edit mode.", "Replace only the fields covered by the goal with synthetic values.", "Save the change.", "Reload or reopen the detail view and verify the new information."];
+    expectedResults = `The goal is for the intended information to change without affecting unrelated fields. The change must be saved, remain consistent after reload, and produce no validation error or unexpected data change. Original requirement: "${goal.slice(0, 240)}".`;
+  } else if (createGoal) {
+    preconditions = "The user has permission to create objects and the test environment is accessible.";
+    steps = ["Open the create-object page.", "Complete only relevant fields with synthetic test values.", "Submit or save the object.", "Verify that the object appears in the list or detail view.", "Check that the saved information matches the stated goal."];
+    expectedResults = `The goal is for a correct object to be created with the information stated in the requirement. The object must appear in the list or detail view, data must remain consistent, and no unexpected error may occur. Original requirement: "${goal.slice(0, 240)}".`;
+  } else {
+    preconditions = "The test environment is running, the user has the required permissions, and synthetic data is available.";
+    steps = ["Open the application and navigate to the starting page for the goal.", `Perform the stated goal: ${goal.slice(0, 240)}.`, "Check that the system status and interface update.", "Verify the outcome by refreshing or reopening the detail view."];
+    expectedResults = `The goal is: "${goal.slice(0, 240)}". After completion, the target event or data must be saved or visible in the intended view, related data must remain consistent, and no unexpected error may occur.`;
+  }
+
+  return { title: `E2E: ${titleSummary}`, description: `The goal was analyzed from the requirement: ${goal || "Custom user journey"}`, preconditions, steps, expectedResults };
 }
 
 export function serializeScenarioAsPlaywright(scenario: TestScenario, baseUrl: string, language: "sv" | "en" = "en"): string {
