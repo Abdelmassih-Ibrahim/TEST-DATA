@@ -629,23 +629,48 @@ function WorkflowTools({ language, config, dataset, runGenerate }: Props) {
           {scenarios.map((scenario) => (
             <Card key={scenario.id}>
               <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-start sm:justify-between">
-                <div className="min-w-0 space-y-1">
+                <div className="min-w-0 flex-1 space-y-3">
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="font-medium">{scenario.title}</h3>
                     <Badge variant={scenario.status === "failed" ? "destructive" : "outline"}>
                       {scenario.status}
                     </Badge>
                   </div>
-                  <p className="text-sm text-muted-foreground">
-                    {scenario.description || scenario.expectedResults}
+                  {scenario.description && (
+                    <p className="whitespace-pre-line text-sm text-muted-foreground">
+                      {scenario.description}
+                    </p>
+                  )}
+                  {scenario.preconditions && (
+                    <p className="text-sm">
+                      <span className="font-medium">{t("Förutsättningar", "Preconditions")}:</span>{" "}
+                      {scenario.preconditions}
+                    </p>
+                  )}
+                  {scenario.steps.length > 0 && (
+                    <ol className="space-y-1 text-sm">
+                      {scenario.steps.map((step, index) => (
+                        <li key={`${scenario.id}-step-${index}`} className="flex gap-2">
+                          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
+                            {index + 1}
+                          </span>
+                          <span>{step}</span>
+                        </li>
+                      ))}
+                    </ol>
+                  )}
+                  <p className="rounded-md border border-border bg-surface-subtle p-3 text-sm">
+                    <span className="font-medium">{t("Förväntat resultat", "Expected result")}:</span>{" "}
+                    {scenario.expectedResults}
                   </p>
                   {scenario.actualResults && (
                     <p className="text-sm">
-                      {t("Utfall", "Actual")}: {scenario.actualResults}
+                      <span className="font-medium">{t("Utfall", "Actual")}:</span>{" "}
+                      {scenario.actualResults}
                     </p>
                   )}
                   <p className="text-xs text-muted-foreground">
-                    {scenario.steps.length} {t("steg", "steps")} · seed {scenario.seed}
+                    {scenario.steps.length} {t("numrerade steg", "numbered steps")} · seed {scenario.seed}
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
