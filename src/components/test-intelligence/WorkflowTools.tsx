@@ -22,6 +22,7 @@ import {
   loadBugReports,
   loadScenarios,
   generateE2EFlow,
+  generateE2EFlowWithLocalAI,
   serializeScenarioAsPlaywright,
   saveApiFixtures,
   saveBugReports,
@@ -102,9 +103,13 @@ function WorkflowTools({ language, config, dataset, runGenerate }: Props) {
   const [scenarioSteps, setScenarioSteps] = useState("");
   const [scenarioExpected, setScenarioExpected] = useState("");
   const [scenarioActual, setScenarioActual] = useState("");
-  const [e2eTemplate, setE2eTemplate] = useState<E2ETemplate>("custom");
+  const [e2eTemplate, setE2eTemplate] = useState<E2ETemplate>("auto");
   const [e2ePrompt, setE2ePrompt] = useState("");
   const [e2eBaseUrl, setE2eBaseUrl] = useState("http://127.0.0.1:3000");
+  const [localAIEnabled, setLocalAIEnabled] = useState(false);
+  const [ollamaUrl, setOllamaUrl] = useState("http://127.0.0.1:11434");
+  const [ollamaModel, setOllamaModel] = useState("llama3.2");
+  const [e2eGenerating, setE2eGenerating] = useState(false);
   const [editingBugId, setEditingBugId] = useState<string | null>(null);
   const [bugConfigOverride, setBugConfigOverride] = useState<GeneratorConfig | null>(null);
   const [bugSeedOverride, setBugSeedOverride] = useState<number | null>(null);
@@ -236,8 +241,17 @@ function WorkflowTools({ language, config, dataset, runGenerate }: Props) {
     setApiResult(null);
   };
 
-  const generateScenarioDraft = () => {
-    const draft = generateE2EFlow(e2ePrompt, e2eTemplate, language);
+  const generateScenarioDraft = async () => {
+    if (!e2ePrompt.trim()) {
+      toast.error(t("Beskriv vad användaren ska uppnå.", "Describe what the user should accomplish."));
+      return;
+    }
+    setE2eGenerating(true);
+    const draft = await generateE2EFlowWithLocalAI(e2ePrompt, e2eTemplate, language, {
+      enabled: localAIEnabled,
+      baseUrl: ollamaUrl,
+      model: ollamaModel,
+    });
     setEditingScenarioId(null);
     setScenarioTitle(draft.title);
     setScenarioDescription(
@@ -249,6 +263,7 @@ function WorkflowTools({ language, config, dataset, runGenerate }: Props) {
     setScenarioSteps(draft.steps.join("\n"));
     setScenarioExpected(draft.expectedResults);
     setScenarioActual("");
+    setE2eGenerating(false);
     toast.success(
       t("E2E-utkast skapat. Granska och spara det.", "E2E draft created. Review and save it."),
     );
@@ -479,8 +494,8 @@ function WorkflowTools({ language, config, dataset, runGenerate }: Props) {
             </CardTitle>
             <CardDescription>
               {t(
-                "Välj ett flödesmönster eller beskriv resan. DataForge skapar ett redigerbart scenario och Playwright-underlag.",
-                "Choose a journey pattern or describe the flow. DataForge creates an editable scenario and Playwright handoff.",
+                "Beskriv målet i naturligt språk. AUTO analyserar resan och skapar ett redigerbart scenario. Lokalt AI via Ollama är valbart.",
+                "Describe the goal in natural language. AUTO analyzes the journey and creates an editable scenario. Local AI via Ollama is optional.",
               )}
             </CardDescription>
           </CardHeader>
@@ -492,6 +507,7 @@ function WorkflowTools({ language, config, dataset, runGenerate }: Props) {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
+                  <SelectItem value="auto">{t("AUTO — analysera beskrivningen", "AUTO — analyze the description")}</SelectItem>
                   <SelectItem value="custom">{t("Anpassat flöde", "Custom flow")}</SelectItem>
                   <SelectItem value="login">{t("Inloggning", "Login")}</SelectItem>
                   <SelectItem value="registration">{t("Registrering", "Registration")}</SelectItem>
@@ -507,6 +523,36 @@ function WorkflowTools({ language, config, dataset, runGenerate }: Props) {
               onChange={setE2eBaseUrl}
               placeholder="http://127.0.0.1:3000"
             />
+            <div className="flex items-center gap-2 sm:col-span-2 rounded-md border border-border p-3">
+              <input
+                id="local-ai-enabled"
+                type="checkbox"
+                checked={localAIEnabled}
+                onChange={(event) => setLocalAIEnabled(event.target.checked)}
+                className="h-4 w-4"
+              />
+              <Label htmlFor="local-ai-enabled">
+                {t("Använd gratis lokal AI via Ollama", "Use free local AI via Ollama")}
+              </Label>
+            </div>
+            {localAIEnabled && (
+              <>
+                <FormField
+                  id="ollama-url"
+                  label={t("Ollama-adress", "Ollama URL")}
+                  value={ollamaUrl}
+                  onChange={setOllamaUrl}
+                  placeholder="http://127.0.0.1:11434"
+                />
+                <FormField
+                  id="ollama-model"
+                  label={t("Lokal modell", "Local model")}
+                  value={ollamaModel}
+                  onChange={setOllamaModel}
+                  placeholder="llama3.2"
+                />
+              </>
+            )}
             <div className="space-y-1.5 sm:col-span-2">
               <Label htmlFor="e2e-prompt">{t("Beskriv E2E-flödet", "Describe the E2E flow")}</Label>
               <Textarea
@@ -520,9 +566,11 @@ function WorkflowTools({ language, config, dataset, runGenerate }: Props) {
               />
             </div>
             <div className="flex flex-wrap gap-2 sm:col-span-2">
-              <Button onClick={generateScenarioDraft}>
+              <Button onClick={() => void generateScenarioDraft()} disabled={e2eGenerating}>
                 <Sparkles className="mr-1.5 h-4 w-4" />
-                {t("Generera E2E-utkast", "Generate E2E draft")}
+                {e2eGenerating
+                  ? t("Analyserar målet…", "Analyzing the goal…")
+                  : t("Generera E2E-utkast", "Generate E2E draft")}
               </Button>
             </div>
           </CardContent>
