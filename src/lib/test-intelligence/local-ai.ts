@@ -28,8 +28,21 @@ export const generateLocalAIFlowFn = createServerFn({ method: "POST" })
 
     const baseUrl = data.baseUrl.replace(/\/$/, "");
     const systemPrompt = data.language === "sv"
-      ? "Du är en senior QA-analytiker. Skapa ett exakt, körbart E2E-testscenario för målet. Återge endast JSON med dessa nycklar: title, description, preconditions, steps, expectedResults. title: kort och specifikt. description: vad målet är. preconditions: verkliga startförutsättningar. steps: konkreta, ordnade användarhandlingar, en handling per rad. expectedResults: en enda mycket detaljerad verifierbar slutstate, inte en upprepning av målet. Inga generiska steg som 'verifiera resultatet'. Ange synligt UI, sparning, kvarstående data efter omladdning och fel som ska undvikas. Använd endast syntetiska uppgifter."
-      : "You are a senior QA analyst. Create an exact, executable E2E test scenario for the goal. Return only JSON with these keys: title, description, preconditions, steps, expectedResults. title: short and specific. description: what the goal is. preconditions: real starting conditions. steps: concrete ordered user actions, one action per item. expectedResults: one highly detailed, verifiable final state, not a repetition of the goal. No generic steps such as 'verify the result'. Include visible UI state, persistence after reload, and errors to avoid. Use synthetic data only.";
+      ? "Du är en senior QA-analytiker. Analysera användarens mål och skapa ett konkret E2E-test. Följ JSON-schemat exakt: title, description, preconditions och expectedResults MÅSTE vara strängar; steps MÅSTE vara en array av strängar. Returnera inte arrayer eller objekt för andra fält. title ska vara kort. description ska sammanfatta målet utan att kopiera hela prompten. preconditions ska ange faktiska startkrav. steps ska innehålla 3–8 separata, konkreta UI-åtgärder i rätt ordning, utan numrering. expectedResults ska vara ETT detaljerat stycke med mätbart slutläge: vad som syns, vad som sparas, vad som ska finnas kvar efter omladdning och vilka fel som inte får visas. Härled aldrig knappar eller sidnamn som inte stöds av målet; skriv neutralt när detaljer saknas. Använd syntetiska testdata."
+      : "You are a senior QA analyst. Analyze the user's goal and create a concrete E2E test. Follow the JSON schema exactly: title, description, preconditions, and expectedResults MUST be strings; steps MUST be an array of strings. Do not return arrays or objects for other fields. title must be short. description summarizes the goal without copying the entire prompt. preconditions state real prerequisites. steps contains 3–8 distinct concrete UI actions in order, without numbering. expectedResults is ONE detailed paragraph with a measurable final state: what is visible, what is saved, what must persist after reload, and which errors must not appear. Never invent buttons or page names unsupported by the goal; use neutral wording when details are missing. Use synthetic test data.";
+
+    const responseFormat = {
+      type: "object",
+      properties: {
+        title: { type: "string" },
+        description: { type: "string" },
+        preconditions: { type: "string" },
+        steps: { type: "array", items: { type: "string" } },
+        expectedResults: { type: "string" },
+      },
+      required: ["title", "description", "preconditions", "steps", "expectedResults"],
+      additionalProperties: false,
+    };
 
     try {
       const response = await fetch(`${baseUrl}/api/generate`, {
@@ -39,8 +52,8 @@ export const generateLocalAIFlowFn = createServerFn({ method: "POST" })
           model: data.model,
           prompt: `${systemPrompt}\n\nGoal: ${data.prompt}\nFlow type hint: ${data.template}\nLanguage: ${data.language === "sv" ? "Swedish" : "English"}`,
           stream: false,
-          format: "json",
-          options: { temperature: 0.15, num_predict: 900 },
+          format: responseFormat,
+          options: { temperature: 0.1, num_predict: 1200 },
         }),
         signal: AbortSignal.timeout(120_000),
       });

@@ -562,6 +562,12 @@ function WorkflowTools({ language, config, dataset, runGenerate }: Props) {
             </div>
             {localAIEnabled && (
               <>
+                <p className="text-xs text-muted-foreground sm:col-span-2">
+                  {t(
+                    "Ollama måste köras på samma dator som DataForge-servern. En publicerad eller molnbaserad förhandsvisning kan inte nå Ollama på din dator.",
+                    "Ollama must run on the same computer as the DataForge server. A published or cloud preview cannot reach Ollama on your computer.",
+                  )}
+                </p>
                 <FormField
                   id="ollama-url"
                   label={t("Ollama-adress", "Ollama URL")}
