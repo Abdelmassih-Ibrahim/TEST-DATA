@@ -47,6 +47,7 @@ function SettingsPage() {
   const [organizationDescription, setOrganizationDescription] = useState("");
   const [memberEmail, setMemberEmail] = useState("");
   const [memberRole, setMemberRole] = useState<EnterpriseRole>("tester");
+  const [auditEntries, setAuditEntries] = useState(loadEnterpriseAudit);
 
   useEffect(() => {
     const loaded = loadOrganizations();
@@ -94,6 +95,7 @@ function SettingsPage() {
       targetId: organization.id,
       details: { name, description: organizationDescription },
     });
+    setAuditEntries(loadEnterpriseAudit());
     setOrganizationName("");
     setOrganizationDescription("");
   };
@@ -124,6 +126,7 @@ function SettingsPage() {
       targetId: member.id,
       details: { email, role: memberRole },
     });
+    setAuditEntries(loadEnterpriseAudit());
     setMemberEmail("");
   };
 
@@ -151,6 +154,37 @@ function SettingsPage() {
             </Button>
           </CardContent>
         </Card>
+
+        {activeOrganization && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="font-display text-base">{t("Organisationshistorik", "Organization audit history")}</CardTitle>
+              <CardDescription>
+                {t("Ändringar och administratörsaktivitet för den aktiva organisationen.", "Changes and administrator activity for the active organization.")}
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              {auditEntries.filter((entry) => entry.organizationId === activeOrganization.id).length === 0 ? (
+                <p className="text-sm text-muted-foreground">{t("Ingen historik ännu.", "No history yet.")}</p>
+              ) : (
+                auditEntries
+                  .filter((entry) => entry.organizationId === activeOrganization.id)
+                  .slice(0, 25)
+                  .map((entry) => (
+                    <div key={entry.id} className="flex items-start justify-between gap-3 rounded-md border border-border px-3 py-2 text-sm">
+                      <div>
+                        <div className="font-medium">{entry.action}</div>
+                        <div className="text-xs text-muted-foreground">{entry.actor} · {entry.targetType}</div>
+                      </div>
+                      <time className="shrink-0 text-xs text-muted-foreground">
+                        {new Date(entry.createdAt).toLocaleString(lang === "sv" ? "sv-SE" : "en-US")}
+                      </time>
+                    </div>
+                  ))
+              )}
+            </CardContent>
+          </Card>
+        )}
 
         <Card>
           <CardHeader>
