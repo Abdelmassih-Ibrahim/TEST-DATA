@@ -55,6 +55,8 @@ function SettingsPage() {
   const [memberEmail, setMemberEmail] = useState("");
   const [memberRole, setMemberRole] = useState<EnterpriseRole>("tester");
   const [auditEntries, setAuditEntries] = useState(loadEnterpriseAudit);
+  const [dataPolicies, setDataPolicies] = useState<DataPolicy[]>(loadDataPolicies);
+  const [exportAudit, setExportAudit] = useState<ExportAuditEntry[]>(loadExportAudit);
 
   useEffect(() => {
     const loaded = loadOrganizations();
