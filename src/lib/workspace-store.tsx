@@ -34,6 +34,14 @@ export interface LocalProjectRecord {
   name: string;
   description: string;
   environment: WorkspaceEnvironment;
+  organizationId?: string;
+  status?: "active" | "archived";
+  environments?: Array<{
+    id: string;
+    name: string;
+    key: WorkspaceEnvironment;
+    status: "active" | "locked" | "archived";
+  }>;
   created_at: string;
   updated_at: string;
 }
@@ -67,6 +75,10 @@ interface WorkspaceContextValue {
   createProject: (name: string, description?: string) => LocalProjectRecord;
   setActiveProject: (id: string) => void;
   setActiveEnvironment: (environment: WorkspaceEnvironment) => void;
+  archiveProject: (id: string) => void;
+  restoreProject: (id: string) => void;
+  lockActiveEnvironment: () => void;
+  unlockActiveEnvironment: () => void;
   activityLog: WorkspaceActivity[];
   updateDatasetLifecycle: (id: string, lifecycle: LocalDatasetRecord["lifecycle"]) => void;
 }
@@ -83,6 +95,12 @@ const DEFAULT_PROJECT: LocalProjectRecord = {
   name: "My QA Workspace",
   description: "Default local DataForge workspace",
   environment: "testing",
+  status: "active",
+  environments: [
+    { id: "env-development", name: "Development", key: "development", status: "active" },
+    { id: "env-testing", name: "Testing", key: "testing", status: "active" },
+    { id: "env-staging", name: "Staging", key: "staging", status: "active" },
+  ],
   created_at: "2026-01-01T00:00:00.000Z",
   updated_at: "2026-01-01T00:00:00.000Z",
 };
@@ -245,6 +263,12 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       name: name.trim() || "Untitled project",
       description: description.trim(),
       environment: "testing",
+      status: "active",
+      environments: [
+        { id: `env_${Date.now()}_development`, name: "Development", key: "development", status: "active" },
+        { id: `env_${Date.now()}_testing`, name: "Testing", key: "testing", status: "active" },
+        { id: `env_${Date.now()}_staging`, name: "Staging", key: "staging", status: "active" },
+      ],
       created_at: now,
       updated_at: now,
     };
