@@ -213,6 +213,68 @@ function SettingsPage() {
 
       <Card>
         <CardHeader>
+          <CardTitle className="font-display text-base">{t("Datasäkerhet & exportpolicy", "Data security & export policy")}</CardTitle>
+          <CardDescription>
+            {t(
+              "Blockera riktiga personuppgifter, begränsa länder och registrera alla exporter.",
+              "Block real PII, restrict countries and record every export.",
+            )}
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex flex-wrap gap-2">
+            <Button
+              onClick={() => {
+                const policy: DataPolicy = {
+                  id: `policy_${Date.now()}`,
+                  name: lang === "sv" ? "Standardpolicy för syntetisk data" : "Default synthetic data policy",
+                  enabled: true,
+                  requireSyntheticData: true,
+                  blockRealPii: true,
+                  blockedFields: ["ssn", "national_id", "passport", "credit_card"],
+                  allowedCountries: ["SE", "NO", "DK", "FI", "DE", "GB", "US"],
+                  updatedAt: new Date().toISOString(),
+                };
+                const next = [policy, ...dataPolicies];
+                setDataPolicies(next);
+                saveDataPolicies(next);
+              }}
+              disabled={dataPolicies.length > 0}
+            >
+              {t("Aktivera standardpolicy", "Enable default policy")}
+            </Button>
+          </div>
+          {dataPolicies.map((policy) => (
+            <div key={policy.id} className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border p-3">
+              <div>
+                <div className="font-medium">{policy.name}</div>
+                <div className="text-xs text-muted-foreground">
+                  {t("Syntetisk data", "Synthetic data")}: {policy.requireSyntheticData ? "ON" : "OFF"} · PII: {policy.blockRealPii ? "BLOCK" : "OFF"}
+                </div>
+              </div>
+              <Badge variant={policy.enabled ? "secondary" : "outline"}>
+                {policy.enabled ? t("Aktiv", "Active") : t("Avaktiverad", "Disabled")}
+              </Badge>
+            </div>
+          ))}
+          {exportAudit.length > 0 && (
+            <div className="space-y-2 border-t border-border pt-3">
+              <p className="text-sm font-medium">{t("Senaste exportkontroller", "Recent export audit")}</p>
+              {exportAudit.slice(0, 10).map((entry) => (
+                <div key={entry.id} className="flex items-center justify-between gap-3 rounded-md bg-surface-subtle px-3 py-2 text-sm">
+                  <span>{entry.exportFormat.toUpperCase()} · {entry.recordCount} {t("rader", "rows")} · {entry.environment}</span>
+                  <Badge variant={entry.policyResult === "passed" ? "secondary" : "destructive"}>
+                    {entry.policyResult === "passed" ? t("Godkänd", "Passed") : t("Blockerad", "Blocked")}
+                  </Badge>
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
           <CardTitle className="flex items-center gap-2 font-display text-base">
             <Building2 className="h-4 w-4 text-primary" />
             {t("Organisationer & projektåtkomst", "Organizations & project access")}

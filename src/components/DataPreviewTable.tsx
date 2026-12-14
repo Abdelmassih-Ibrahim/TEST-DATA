@@ -14,6 +14,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { downloadExport, serializeExport, type SqlDialect } from "@/lib/generator/exporters";
 import type { ExportFormat, GeneratedDataset } from "@/lib/generator/types";
 import { useAppPrefs } from "@/lib/i18n";
+import { appendExportAudit, evaluateDataPolicy } from "@/lib/data-governance";
+import { useWorkspace } from "@/lib/workspace-store";
 
 const EXPORT_FORMATS: Array<{ id: ExportFormat; label: string }> = [
   { id: "csv", label: "CSV" },
@@ -32,6 +34,7 @@ interface Props {
 
 export function DataPreviewTable({ dataset, isStale = false, onExported }: Props) {
   const { lang, t } = useAppPrefs();
+  const { activeProject } = useWorkspace();
   const [tableIdx, setTableIdx] = useState(0);
   const [query, setQuery] = useState("");
   const [sortCol, setSortCol] = useState<string | null>(null);
@@ -79,6 +82,29 @@ export function DataPreviewTable({ dataset, isStale = false, onExported }: Props
 
   const handleDownload = (format: ExportFormat, sqlOptions?: { dialect: SqlDialect; createTable: boolean; allTables?: boolean }) => {
     try {
+      const fieldNames = dataset.tables.flatMap((table) => table.columns.map((column) => column.key));
+      const evaluation = evaluateDataPolicy({
+        country: dataset.config.country,
+        fieldNames,
+        containsRealPii: !dataset.validation.syntheticVerified,
+        syntheticOnly: dataset.validation.syntheticVerified,
+      });
+      appendExportAudit({
+        organizationId: null,
+        projectId: activeProject.id,
+        environment: activeProject.environment,
+        actor: "local-user",
+        exportFormat: format,
+        recordCount: dataset.validation.totalRows,
+        seed: dataset.config.seed,
+        configurationHash: `${dataset.id}:${dataset.generatedAt}`,
+        policyResult: evaluation.passed ? "passed" : "blocked",
+        blockedReasons: evaluation.blockedReasons,
+      });
+      if (!evaluation.passed) {
+        toast.error(t(`Export blockerad: ${evaluation.blockedReasons.join(" ")}`, `Export blocked: ${evaluation.blockedReasons.join(" ")}`));
+        return;
+      }
       downloadExport(dataset, format, tableIdx, sqlOptions?.allTables ? undefined : selectedColKeys, sqlOptions);
       onExported?.(format);
       toast.success(t(`Exporterade ${format.toUpperCase()}.`, `Exported ${format.toUpperCase()}.`));
