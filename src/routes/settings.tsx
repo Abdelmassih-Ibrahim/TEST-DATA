@@ -30,6 +30,7 @@ import {
   type DataPolicy,
   type ExportAuditEntry,
 } from "@/lib/data-governance";
+import { DOMAIN_PROFILES } from "@/lib/domain-profiles";
 
 export const Route = createFileRoute("/settings")({
   head: () => ({
@@ -57,6 +58,11 @@ function SettingsPage() {
   const [auditEntries, setAuditEntries] = useState(loadEnterpriseAudit);
   const [dataPolicies, setDataPolicies] = useState<DataPolicy[]>(loadDataPolicies);
   const [exportAudit, setExportAudit] = useState<ExportAuditEntry[]>(loadExportAudit);
+  const [activeDomainProfile, setActiveDomainProfile] = useState(
+    typeof window === "undefined"
+      ? "banking"
+      : window.localStorage.getItem("dataforge:active-domain-profile") ?? "banking",
+  );
 
   useEffect(() => {
     const loaded = loadOrganizations();

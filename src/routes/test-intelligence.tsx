@@ -903,6 +903,10 @@ function TestIntelligencePage() {
           />
         </TabsContent>
 
+        <TabsContent value="advisor" className="pt-4">
+          <AIAdvisor language={lang} dataset={dataset} testCases={testCases} />
+        </TabsContent>
+
           </Tabs>
         </TabsContent>
 
