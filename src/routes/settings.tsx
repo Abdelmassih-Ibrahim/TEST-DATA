@@ -281,6 +281,46 @@ function SettingsPage() {
 
       <Card>
         <CardHeader>
+          <CardTitle className="font-display text-base">{t("Branschprofil", "Industry profile")}</CardTitle>
+          <CardDescription>
+            {t("Välj en mall för relevanta fält, regler och rapporter.", "Choose a template for relevant fields, rules and reports.")}
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+            {DOMAIN_PROFILES.map((profile) => {
+              const active = activeDomainProfile === profile.id;
+              return (
+                <button
+                  key={profile.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => {
+                    setActiveDomainProfile(profile.id);
+                    window.localStorage.setItem("dataforge:active-domain-profile", profile.id);
+                  }}
+                  className={`rounded-lg border p-3 text-left ${active ? "border-primary bg-primary/5" : "border-border hover:bg-accent"}`}
+                >
+                  <span className="block font-medium">{lang === "sv" ? profile.nameSv : profile.nameEn}</span>
+                  <span className="mt-1 block text-xs text-muted-foreground">{profile.fields.slice(0, 3).join(" · ")}</span>
+                </button>
+              );
+            })}
+          </div>
+          {(() => {
+            const profile = DOMAIN_PROFILES.find((item) => item.id === activeDomainProfile) ?? DOMAIN_PROFILES[0];
+            return (
+              <div className="rounded-md bg-surface-subtle p-3 text-sm">
+                <div className="font-medium">{lang === "sv" ? profile.reportTemplate : profile.reportTemplate}</div>
+                <div className="mt-1 text-xs text-muted-foreground">{profile.rules.join(" · ")}</div>
+              </div>
+            );
+          })()}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
           <CardTitle className="flex items-center gap-2 font-display text-base">
             <Building2 className="h-4 w-4 text-primary" />
             {t("Organisationer & projektåtkomst", "Organizations & project access")}
