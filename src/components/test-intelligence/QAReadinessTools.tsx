@@ -133,14 +133,14 @@ export default function QAReadinessTools({ language }: { language: "sv" | "en" }
   return (
     <Tabs defaultValue="readiness" className="space-y-4">
       <TabsList className="flex-wrap">
-        <TabsTrigger value="readiness">{t("Release readiness", "Release readiness")}</TabsTrigger>
+        <TabsTrigger value="readiness">{t("Är vi redo för release?", "Are we ready for release?")}</TabsTrigger>
         <TabsTrigger value="risk">{t("Riskbaserad testning", "Risk-based testing")}</TabsTrigger>
-        <TabsTrigger value="states">{t("State transitions", "State transitions")}</TabsTrigger>
+        <TabsTrigger value="states">{t("Statusövergångar", "Status transitions")}</TabsTrigger>
       </TabsList>
       <TabsContent value="readiness">
         <Card>
           <CardHeader>
-            <CardTitle>{t("Release Readiness", "Release Readiness")}</CardTitle>
+            <CardTitle>{t("Releaseberedskap", "Release readiness")}</CardTitle>
             <CardDescription>
               {t(
                 "Beräknas från sparade krav, körningsresultat och buggrapporter för aktivt projekt och miljö.",
@@ -168,7 +168,7 @@ export default function QAReadinessTools({ language }: { language: "sv" | "en" }
             <div className="flex items-center justify-between rounded-lg bg-surface-subtle p-4">
               <span className="flex items-center gap-2 font-medium">
                 <ShieldCheck className="h-5 w-5 text-primary" />
-                {t("Readiness score", "Readiness score")}
+                {t("Releasepoäng", "Release readiness score")}
               </span>
               <span className="font-display text-2xl font-semibold">{readiness}%</span>
             </div>

@@ -754,7 +754,7 @@ function TestIntelligencePage() {
             <Card>
               <CardHeader>
                 <CardTitle className="text-base">
-                  {t("Data Relationship Validator", "Data Relationship Validator")}
+                  {t("Kontrollera kopplingar mellan data", "Validate relationships between data")}
                 </CardTitle>
                 <CardDescription>
                   {relationships.relationsChecked > 0
@@ -820,7 +820,7 @@ function TestIntelligencePage() {
           <Card>
             <CardHeader>
               <CardTitle className="text-base">
-                {t("Seed Reproducibility", "Seed Reproducibility")}
+                {t("Återskapa samma testdata", "Reproduce the same test data")}
               </CardTitle>
               <CardDescription>
                 {t(

@@ -327,8 +327,8 @@ export default function AdvancedTestTools({ language, testCases, onTestCasesChan
       <TabsContent value="combinations" className="grid gap-4 pt-4 xl:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">{t("Pairwise-kombinationer", "Pairwise combinations")}</CardTitle>
-            <CardDescription>{t("Skapar en kompakt uppsättning som täcker alla par av värden. Max 8 dimensioner, 6 värden per dimension och 10 000 möjliga kombinationer.", "Creates a compact set covering every pair of values. Maximum 8 dimensions, 6 values per dimension, and 10,000 possible combinations.")}</CardDescription>
+            <CardTitle className="text-base">{t("Kombinationsprovning", "Combination testing")}</CardTitle>
+            <CardDescription>{t("Skapar en mindre uppsättning tester som täcker kombinationer av värden. Max 8 grupper, 6 värden per grupp och 10 000 kombinationer.", "Creates a smaller set of tests covering combinations of values. Maximum 8 groups, 6 values per group, and 10,000 combinations.")}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
             <Label htmlFor="pairwise-source">{t("Dimensioner som JSON", "Dimensions as JSON")}</Label>
