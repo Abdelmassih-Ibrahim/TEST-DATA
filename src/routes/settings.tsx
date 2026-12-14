@@ -31,6 +31,9 @@ import {
   type ExportAuditEntry,
 } from "@/lib/data-governance";
 import { DOMAIN_PROFILES } from "@/lib/domain-profiles";
+import { INTEGRATION_DEFINITIONS, loadIntegrations, saveIntegrations, type IntegrationConfig } from "@/lib/integrations";
+import { COMMERCIAL_PLANS } from "@/lib/commercial-plans";
+import { DEFAULT_ENTERPRISE_RUNTIME, type EnterpriseRuntimeConfig } from "@/lib/enterprise-runtime";
 
 export const Route = createFileRoute("/settings")({
   head: () => ({
@@ -63,6 +66,8 @@ function SettingsPage() {
       ? "banking"
       : window.localStorage.getItem("dataforge:active-domain-profile") ?? "banking",
   );
+  const [integrations, setIntegrations] = useState<IntegrationConfig[]>(loadIntegrations);
+  const [enterpriseRuntime, setEnterpriseRuntime] = useState<EnterpriseRuntimeConfig>(DEFAULT_ENTERPRISE_RUNTIME);
 
   useEffect(() => {
     const loaded = loadOrganizations();
