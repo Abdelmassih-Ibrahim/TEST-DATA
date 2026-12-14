@@ -285,9 +285,51 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   };
 
   const setActiveEnvironment = (environment: WorkspaceEnvironment) => {
-    const next = projects.map((project) => project.id === activeProject.id ? { ...project, environment, updated_at: new Date().toISOString() } : project);
+    const next = projects.map((project) => {
+      if (project.id !== activeProject.id) return project;
+      const environments = project.environments ?? [];
+      const existing = environments.find((item) => item.key === environment);
+      return {
+        ...project,
+        environment,
+        environments: existing
+          ? environments
+          : [...environments, { id: `env_${Date.now()}_${environment}`, name: environment, key: environment, status: "active" as const }],
+        updated_at: new Date().toISOString(),
+      };
+    });
     persistProjects(next);
   };
+
+  const archiveProject = (id: string) => {
+    persistProjects(projects.map((project) => project.id === id
+      ? { ...project, status: "archived", updated_at: new Date().toISOString() }
+      : project));
+  };
+
+  const restoreProject = (id: string) => {
+    persistProjects(projects.map((project) => project.id === id
+      ? { ...project, status: "active", updated_at: new Date().toISOString() }
+      : project));
+  };
+
+  const setEnvironmentLock = (locked: boolean) => {
+    persistProjects(projects.map((project) => {
+      if (project.id !== activeProject.id) return project;
+      return {
+        ...project,
+        environments: (project.environments ?? []).map((environment) =>
+          environment.key === project.environment
+            ? { ...environment, status: locked ? "locked" as const : "active" as const }
+            : environment,
+        ),
+        updated_at: new Date().toISOString(),
+      };
+    }));
+  };
+
+  const lockActiveEnvironment = () => setEnvironmentLock(true);
+  const unlockActiveEnvironment = () => setEnvironmentLock(false);
 
   return (
     <WorkspaceContext.Provider
@@ -310,6 +352,10 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         createProject,
         setActiveProject,
         setActiveEnvironment,
+        archiveProject,
+        restoreProject,
+        lockActiveEnvironment,
+        unlockActiveEnvironment,
         activityLog,
         updateDatasetLifecycle,
       }}
