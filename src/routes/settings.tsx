@@ -23,6 +23,13 @@ import {
   type EnterpriseOrganization,
   type EnterpriseRole,
 } from "@/lib/enterprise";
+import {
+  loadDataPolicies,
+  loadExportAudit,
+  saveDataPolicies,
+  type DataPolicy,
+  type ExportAuditEntry,
+} from "@/lib/data-governance";
 
 export const Route = createFileRoute("/settings")({
   head: () => ({

@@ -59,3 +59,30 @@ export const auditLogs = pgTable("audit_logs", {
   details: jsonb("details").notNull().default(sql`'{}'::jsonb`),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+export const dataPolicies = pgTable("data_policies", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  organizationId: uuid("organization_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  blockedFields: jsonb("blocked_fields").notNull().default(sql`'[]'::jsonb`),
+  allowedCountries: jsonb("allowed_countries").notNull().default(sql`'[]'::jsonb`),
+  requireSyntheticData: boolean("require_synthetic_data").notNull().default(true),
+  blockRealPii: boolean("block_real_pii").notNull().default(true),
+  enabled: boolean("enabled").notNull().default(true),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const exportAudit = pgTable("export_audit", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  organizationId: uuid("organization_id").references(() => organizations.id, { onDelete: "cascade" }),
+  projectId: uuid("project_id"),
+  environment: text("environment").notNull(),
+  actorId: uuid("actor_id"),
+  exportFormat: text("export_format").notNull(),
+  recordCount: text("record_count").notNull(),
+  seed: text("seed"),
+  configurationHash: text("configuration_hash").notNull(),
+  policyResult: text("policy_result").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
