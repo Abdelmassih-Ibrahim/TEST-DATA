@@ -456,7 +456,7 @@ function TestIntelligencePage() {
             { value: "test-data", titleSv: "Kontrollera testdata", titleEn: "Check test data", textSv: "Hitta avvikande värden och kvalitetsproblem.", textEn: "Find edge values and quality issues." },
             { value: "create", titleSv: "Skapa testfall", titleEn: "Create test cases", textSv: "Bygg scenarier, rapporter eller CI-underlag.", textEn: "Build scenarios, reports or CI artifacts." },
             { value: "manage", titleSv: "Köra tester", titleEn: "Run tests", textSv: "Hantera planer, körningar och resultat.", textEn: "Manage plans, runs and results." },
-            { value: "release", titleSv: "Förbereda release", titleEn: "Prepare a release", textSv: "Kontrollera risk, automation och readyness.", textEn: "Check risk, automation and readiness." },
+            { value: "release", titleSv: "Förbereda release", titleEn: "Prepare a release", textSv: "Kontrollera risk, automation och releaseberedskap.", textEn: "Check risk, automation and release readiness." },
           ].map((item) => (
             <button
               key={item.value}
@@ -481,6 +481,14 @@ function TestIntelligencePage() {
         </TabsList>
 
         <TabsContent value="test-data" className="pt-4">
+          <div className={`mb-3 flex items-center justify-between gap-3 rounded-lg border p-3 text-sm ${dataset ? "border-success/30 bg-success/5" : "border-warning/30 bg-warning/5"}`}>
+            <span>{dataset ? t("Ett dataset är klart att kontrollera.", "A dataset is ready to check.") : t("Börja med att generera ett dataset.", "Start by generating a dataset.")}</span>
+            {!dataset && (
+              <Button asChild size="sm" variant="outline">
+                <Link to="/generate">{t("Skapa dataset", "Create dataset")}</Link>
+              </Button>
+            )}
+          </div>
           <Tabs defaultValue="edge-cases">
             <TabsList className="grid h-auto w-full grid-cols-2 gap-1 lg:grid-cols-6">
               <TabsTrigger value="edge-cases">{t("Avvikande värden", "Edge cases")}</TabsTrigger>
@@ -495,7 +503,7 @@ function TestIntelligencePage() {
           <Card>
             <CardHeader>
               <CardTitle className="text-base">
-                {t("Smart Edge Case Generator", "Smart Edge Case Generator")}
+                {t("Avvikande testvärden", "Edge test values")}
               </CardTitle>
               <CardDescription>
                 {t(
@@ -564,7 +572,7 @@ function TestIntelligencePage() {
               </div>
               <div className="flex items-end">
                 <Button onClick={handleGenerateEdgeCases} disabled={!casesReady}>
-                  {t("Skapa edge cases", "Generate edge cases")}
+                  {t("Skapa avvikande testfall", "Generate edge test cases")}
                 </Button>
               </div>
             </CardContent>
@@ -577,7 +585,7 @@ function TestIntelligencePage() {
           <Card>
             <CardHeader>
               <CardTitle className="text-base">
-                {t("Boundary Value Analysis", "Boundary Value Analysis")}
+                {t("Testa min- och maxvärden", "Test minimum and maximum values")}
               </CardTitle>
               <CardDescription>
                 {t(
@@ -685,12 +693,12 @@ function TestIntelligencePage() {
           <Card>
             <CardHeader>
               <CardTitle className="text-base">
-                {t("Negative Testing Engine", "Negative Testing Engine")}
+                {t("Testa felaktiga och ogiltiga värden", "Test invalid and rejected values")}
               </CardTitle>
               <CardDescription>
                 {t(
-                  "Filtrera fram testfall som förväntas avvisas. Skapa först edge cases med en datatyp ovan.",
-                  "Filter test cases expected to be rejected. Generate edge cases for a field type first.",
+                  "Visa testfall som förväntas avvisas. Skapa först avvikande testvärden ovan.",
+                  "Show test cases expected to be rejected. Generate edge test values first.",
                 )}
               </CardDescription>
             </CardHeader>
