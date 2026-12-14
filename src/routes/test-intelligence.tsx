@@ -238,6 +238,7 @@ function QualitySummary({
 function TestIntelligencePage() {
   const { lang, t } = useAppPrefs();
   const { config, setConfig, dataset, runGenerate } = useWorkspace();
+  const [activeArea, setActiveArea] = useState("test-data");
   const [fieldName, setFieldName] = useState("test_field");
   const [fieldType, setFieldType] = useState<FieldType>("string");
   const [isRequired, setIsRequired] = useState(true);
@@ -441,21 +442,24 @@ function TestIntelligencePage() {
         </p>
       </header>
 
-      <Tabs defaultValue="edge-cases">
-        <TabsList className="grid h-auto w-full grid-cols-2 gap-1 sm:grid-cols-3 lg:grid-cols-4">
-          <TabsTrigger value="edge-cases">{t("Edge cases", "Edge cases")}</TabsTrigger>
-          <TabsTrigger value="boundaries">{t("Gränsvärden", "Boundaries")}</TabsTrigger>
-          <TabsTrigger value="negative">{t("Negativa tester", "Negative tests")}</TabsTrigger>
-          <TabsTrigger value="quality">{t("Datakvalitet", "Data quality")}</TabsTrigger>
-          <TabsTrigger value="relations">{t("Relationer", "Relationships")}</TabsTrigger>
-          <TabsTrigger value="workflows">{t("Arbetsflöden", "Workflows")}</TabsTrigger>
-          <TabsTrigger value="advanced">{t("Testdesign & CI", "Test design & CI")}</TabsTrigger>
-          <TabsTrigger value="artifacts">{t("Artefakter", "Artifacts")}</TabsTrigger>
-          <TabsTrigger value="management">{t("Testhantering", "Test management")}</TabsTrigger>
-          <TabsTrigger value="readiness">{t("Risk & release", "Risk & release")}</TabsTrigger>
-          <TabsTrigger value="automation">{t("Automation", "Automation")}</TabsTrigger>
-          <TabsTrigger value="seed">{t("Seed", "Seed")}</TabsTrigger>
+      <Tabs defaultValue="test-data">
+        <TabsList className="grid h-auto w-full grid-cols-2 gap-2">
+          <TabsTrigger value="test-data">{t("Testa data", "Test data")}</TabsTrigger>
+          <TabsTrigger value="create">{t("Skapa testfall", "Create test cases")}</TabsTrigger>
+          <TabsTrigger value="manage">{t("Hantera tester", "Manage tests")}</TabsTrigger>
+          <TabsTrigger value="release">{t("Automation & release", "Automation & release")}</TabsTrigger>
         </TabsList>
+
+        <TabsContent value="test-data" className="pt-4">
+          <Tabs defaultValue="edge-cases">
+            <TabsList className="grid h-auto w-full grid-cols-2 gap-1 lg:grid-cols-6">
+              <TabsTrigger value="edge-cases">{t("Avvikande värden", "Edge cases")}</TabsTrigger>
+              <TabsTrigger value="boundaries">{t("Gränsvärden", "Boundaries")}</TabsTrigger>
+              <TabsTrigger value="negative">{t("Negativa tester", "Negative tests")}</TabsTrigger>
+              <TabsTrigger value="quality">{t("Datakvalitet", "Data quality")}</TabsTrigger>
+              <TabsTrigger value="relations">{t("Relationer", "Relationships")}</TabsTrigger>
+              <TabsTrigger value="seed">{t("Återskapa data", "Reproduce data")}</TabsTrigger>
+            </TabsList>
 
         <TabsContent value="edge-cases" className="space-y-4 pt-4">
           <Card>
@@ -819,6 +823,17 @@ function TestIntelligencePage() {
           </Card>
         </TabsContent>
 
+          </Tabs>
+        </TabsContent>
+
+        <TabsContent value="create" className="pt-4">
+          <Tabs defaultValue="workflows">
+            <TabsList className="flex h-auto w-full flex-wrap gap-1">
+              <TabsTrigger value="workflows">{t("Arbetsflöden", "Workflows")}</TabsTrigger>
+              <TabsTrigger value="advanced">{t("Avancerade verktyg", "Advanced tools")}</TabsTrigger>
+              <TabsTrigger value="artifacts">{t("Rapporter & artefakter", "Reports & artifacts")}</TabsTrigger>
+            </TabsList>
+
         <TabsContent value="workflows">
           <WorkflowTools
             language={lang}
@@ -848,14 +863,29 @@ function TestIntelligencePage() {
           />
         </TabsContent>
 
+          </Tabs>
+        </TabsContent>
+
+        <TabsContent value="manage" className="pt-4">
         <TabsContent value="management">
           <TestManagementCenter language={lang} />
         </TabsContent>
+        </TabsContent>
+
+        <TabsContent value="release" className="pt-4">
+          <Tabs defaultValue="readiness">
+            <TabsList className="flex h-auto w-full flex-wrap gap-1">
+              <TabsTrigger value="readiness">{t("Risk & release", "Risk & release")}</TabsTrigger>
+              <TabsTrigger value="automation">{t("Automation", "Automation")}</TabsTrigger>
+            </TabsList>
+
         <TabsContent value="readiness">
           <QAReadinessTools language={lang} />
         </TabsContent>
         <TabsContent value="automation">
           <AutomationCenter language={lang} />
+        </TabsContent>
+          </Tabs>
         </TabsContent>
       </Tabs>
     </div>
