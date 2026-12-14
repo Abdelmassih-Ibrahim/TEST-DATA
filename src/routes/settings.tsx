@@ -15,6 +15,7 @@ import {
   canManageOrganization,
   ENTERPRISE_ROLE_LABELS,
   loadActiveOrganizationId,
+  loadEnterpriseAudit,
   loadOrganizations,
   saveActiveOrganizationId,
   saveOrganizations,
@@ -166,6 +167,132 @@ function SettingsPage() {
           </CardContent>
         </Card>
       </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 font-display text-base">
+            <Building2 className="h-4 w-4 text-primary" />
+            {t("Organisationer & projektåtkomst", "Organizations & project access")}
+          </CardTitle>
+          <CardDescription>
+            {t(
+              "Skapa en organisation, bjud in teammedlemmar och tilldela enterprise-roller.",
+              "Create an organization, invite team members and assign enterprise roles.",
+            )}
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-5">
+          <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
+            <div className="space-y-1.5">
+              <Label htmlFor="organization-name">{t("Organisationsnamn", "Organization name")}</Label>
+              <Input
+                id="organization-name"
+                value={organizationName}
+                onChange={(event) => setOrganizationName(event.target.value)}
+                placeholder={t("Exempel AB QA", "Example Inc QA")}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="organization-description">{t("Beskrivning", "Description")}</Label>
+              <Textarea
+                id="organization-description"
+                value={organizationDescription}
+                onChange={(event) => setOrganizationDescription(event.target.value)}
+                className="min-h-9"
+              />
+            </div>
+            <Button className="md:mt-6" onClick={createOrganization} disabled={!organizationName.trim()}>
+              {t("Skapa organisation", "Create organization")}
+            </Button>
+          </div>
+
+          {organizations.length > 0 && (
+            <div className="space-y-4 border-t border-border pt-4">
+              <div className="grid gap-3 md:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label>{t("Aktiv organisation", "Active organization")}</Label>
+                  <Select
+                    value={activeOrganizationId}
+                    onValueChange={(id) => {
+                      setActiveOrganizationId(id);
+                      saveActiveOrganizationId(id);
+                    }}
+                  >
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {organizations.map((organization) => (
+                        <SelectItem key={organization.id} value={organization.id}>{organization.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                {activeOrganization && (
+                  <div className="flex items-end gap-2 pb-1">
+                    <Badge variant="secondary" className="gap-1">
+                      <ShieldCheck className="h-3.5 w-3.5" />
+                      {lang === "sv" ? ENTERPRISE_ROLE_LABELS[activeOrganization.role].sv : ENTERPRISE_ROLE_LABELS[activeOrganization.role].en}
+                    </Badge>
+                    <span className="text-xs text-muted-foreground">/{activeOrganization.slug}</span>
+                  </div>
+                )}
+              </div>
+
+              {activeOrganization && canManageOrganization(activeOrganization.role) && (
+                <div className="grid gap-3 rounded-lg bg-surface-subtle p-3 md:grid-cols-[minmax(0,1fr)_180px_auto]">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="member-email">{t("E-postadress", "Email address")}</Label>
+                    <Input
+                      id="member-email"
+                      type="email"
+                      value={memberEmail}
+                      onChange={(event) => setMemberEmail(event.target.value)}
+                      placeholder="teammate@example.test"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>{t("Roll", "Role")}</Label>
+                    <Select value={memberRole} onValueChange={(value) => setMemberRole(value as EnterpriseRole)}>
+                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        {(["administrator", "test_lead", "tester", "developer", "viewer"] as EnterpriseRole[]).map((role) => (
+                          <SelectItem key={role} value={role}>
+                            {lang === "sv" ? ENTERPRISE_ROLE_LABELS[role].sv : ENTERPRISE_ROLE_LABELS[role].en}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <Button className="md:mt-6" onClick={inviteMember} disabled={!memberEmail.trim()}>
+                    <UserPlus className="mr-1.5 h-4 w-4" />
+                    {t("Bjud in", "Invite")}
+                  </Button>
+                </div>
+              )}
+
+              {activeOrganization && (
+                <div className="space-y-2">
+                  {activeOrganization.members.map((member) => (
+                    <div key={member.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border px-3 py-2 text-sm">
+                      <div>
+                        <div className="font-medium">{member.name}</div>
+                        <div className="text-xs text-muted-foreground">{member.email}</div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Badge variant={member.status === "active" ? "secondary" : "outline"}>
+                          {t(member.status === "active" ? "Aktiv" : "Inbjuden", member.status === "active" ? "Active" : "Invited")}
+                        </Badge>
+                        <Badge variant="outline">
+                          {lang === "sv" ? ENTERPRISE_ROLE_LABELS[member.role].sv : ENTERPRISE_ROLE_LABELS[member.role].en}
+                        </Badge>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>
