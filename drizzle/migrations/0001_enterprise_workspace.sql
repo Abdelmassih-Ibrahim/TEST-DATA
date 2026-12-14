@@ -37,6 +37,18 @@ CREATE TABLE IF NOT EXISTS public.project_members (
   UNIQUE (project_id, user_id)
 );
 
+CREATE TABLE IF NOT EXISTS public.project_environments (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  project_id uuid NOT NULL REFERENCES public.projects(id) ON DELETE CASCADE,
+  name text NOT NULL,
+  key text NOT NULL,
+  status text NOT NULL DEFAULT 'active' CHECK (status IN ('active','locked','archived')),
+  configuration jsonb NOT NULL DEFAULT '{}'::jsonb,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (project_id, key)
+);
+
 CREATE TABLE IF NOT EXISTS public.audit_logs (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   organization_id uuid NOT NULL REFERENCES public.organizations(id) ON DELETE CASCADE,
@@ -81,6 +93,7 @@ ALTER TABLE public.organizations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.organization_members ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.projects ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.project_members ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.project_environments ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.audit_logs ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY "organization members can read" ON public.organizations
@@ -136,6 +149,29 @@ FOR ALL TO authenticated USING (
   )
 );
 
+CREATE POLICY "project members can read environments" ON public.project_environments
+FOR SELECT TO authenticated USING (
+  EXISTS (
+    SELECT 1 FROM projects p
+    WHERE p.id = project_id AND is_organization_member(p.organization_id)
+  )
+);
+
+CREATE POLICY "authorized roles manage environments" ON public.project_environments
+FOR ALL TO authenticated USING (
+  EXISTS (
+    SELECT 1 FROM projects p
+    WHERE p.id = project_id
+      AND organization_role(p.organization_id) IN ('owner','administrator','test_lead')
+  )
+) WITH CHECK (
+  EXISTS (
+    SELECT 1 FROM projects p
+    WHERE p.id = project_id
+      AND organization_role(p.organization_id) IN ('owner','administrator','test_lead')
+  )
+);
+
 CREATE POLICY "organization members can read audit" ON public.audit_logs
 FOR SELECT TO authenticated USING (is_organization_member(organization_id));
 
@@ -148,4 +184,5 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON public.organizations TO authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.organization_members TO authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.projects TO authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.project_members TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.project_environments TO authenticated;
 GRANT SELECT, INSERT ON public.audit_logs TO authenticated;
