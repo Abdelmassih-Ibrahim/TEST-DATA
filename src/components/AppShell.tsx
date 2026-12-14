@@ -1,12 +1,9 @@
 import { useState, type ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
-  BookOpen,
   ClipboardCheck,
   Database,
   Dices,
-  FileStack,
-  KeyRound,
   LayoutDashboard,
   LogIn,
   LogOut,
@@ -27,13 +24,10 @@ import { useAppPrefs } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 const NAV_ITEMS = [
-  { to: "/", labelSv: "Översikt", labelEn: "Dashboard", icon: LayoutDashboard },
-  { to: "/generate", labelSv: "Generera data", labelEn: "Generate Data", icon: Dices },
-  { to: "/test-intelligence", labelSv: "Test Intelligence", labelEn: "Test Intelligence", icon: ClipboardCheck },
-  { to: "/templates", labelSv: "Mallar", labelEn: "Templates", icon: FileStack },
-  { to: "/datasets", labelSv: "Mina dataset", labelEn: "My Datasets", icon: Database },
-  { to: "/api", labelSv: "API & Integrationer", labelEn: "API & Integrations", icon: KeyRound },
-  { to: "/docs", labelSv: "Dokumentation", labelEn: "Documentation", icon: BookOpen },
+  { to: "/", labelSv: "Hem", labelEn: "Home", icon: LayoutDashboard },
+  { to: "/generate", labelSv: "Skapa data", labelEn: "Create data", icon: Dices },
+  { to: "/test-intelligence", labelSv: "Testa", labelEn: "Test", icon: ClipboardCheck },
+  { to: "/datasets", labelSv: "Mina data", labelEn: "My data", icon: Database },
   { to: "/settings", labelSv: "Inställningar", labelEn: "Settings", icon: Settings },
 ] as const;
 

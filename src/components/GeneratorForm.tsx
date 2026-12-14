@@ -58,7 +58,7 @@ export function GeneratorForm({ config, onChange, onCategoryChange }: Props) {
   return (
     <Card>
       <CardHeader className="pb-3">
-        <CardTitle className="font-display text-base">{t("Konfiguration", "Configuration")}</CardTitle>
+        <CardTitle className="font-display text-base">{t("1. Välj vad datan ska handla om", "1. Choose what the data represents")}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="space-y-1.5">
@@ -78,9 +78,9 @@ export function GeneratorForm({ config, onChange, onCategoryChange }: Props) {
 
         <Tabs defaultValue="basic">
           <TabsList className="grid w-full grid-cols-3">
-            <TabsTrigger value="basic">{t("Snabbstart", "Quick start")}</TabsTrigger>
-            <TabsTrigger value="advanced">{t("Fler inställningar", "More settings")}</TabsTrigger>
-            <TabsTrigger value="fields">{t("Fält", "Fields")}</TabsTrigger>
+            <TabsTrigger value="basic">{t("2. Grundinställningar", "2. Basic settings")}</TabsTrigger>
+            <TabsTrigger value="advanced">{t("Avancerat", "Advanced")}</TabsTrigger>
+            <TabsTrigger value="fields">{t("Egna fält", "Custom fields")}</TabsTrigger>
           </TabsList>
 
           <TabsContent value="basic" className="space-y-3 pt-3">

@@ -138,10 +138,23 @@ function GeneratePage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl font-semibold tracking-tight">{t("Generera syntetisk data", "Generate Synthetic Data")}</h1>
+          <h1 className="font-display text-2xl font-semibold tracking-tight">{t("Skapa ett dataset i tre steg", "Create a dataset in three steps")}</h1>
           <p className="text-sm text-muted-foreground">
-            {t("Anpassa fält, fördelning och relationer och exportera i valfritt format.", "Configure fields, distributions, and relations, then export in any format.")}
+            {t("Du kan börja enkelt: 1) välj typ 2) välj antal 3) tryck generera.", "You can start simply: 1) choose a type 2) choose a quantity 3) click generate.")}
           </p>
+        </div>
+
+        <div className="grid gap-2 sm:grid-cols-3" aria-label={t("Enkel startguide", "Simple start guide")}>
+          {[
+            t("1. Välj vad datan ska handla om", "1. Choose what the data represents"),
+            t("2. Välj antal rader", "2. Choose the number of rows"),
+            t("3. Generera och exportera", "3. Generate and export"),
+          ].map((text, index) => (
+            <div key={text} className="flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-2.5 text-sm">
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">{index + 1}</span>
+              <span>{text.replace(/^\d+\.\s*/, "")}</span>
+            </div>
+          ))}
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={() => setSaveOpen(true)}>
