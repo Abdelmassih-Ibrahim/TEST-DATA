@@ -30,6 +30,7 @@ import AdvancedTestTools from "@/components/test-intelligence/AdvancedTestTools"
 import TestManagementCenter from "@/components/test-intelligence/TestManagementCenter";
 import QAReadinessTools from "@/components/test-intelligence/QAReadinessTools";
 import AutomationCenter from "@/components/test-intelligence/AutomationCenter";
+import AIAdvisor from "@/components/test-intelligence/AIAdvisor";
 import {
   generateDateBoundaries,
   analyzeDatasetQuality,
@@ -870,6 +871,7 @@ function TestIntelligencePage() {
               <TabsTrigger value="workflows">{t("Arbetsflöden", "Workflows")}</TabsTrigger>
               <TabsTrigger value="advanced">{t("Avancerade verktyg", "Advanced tools")}</TabsTrigger>
               <TabsTrigger value="artifacts">{t("Rapporter & artefakter", "Reports & artifacts")}</TabsTrigger>
+              <TabsTrigger value="advisor">{t("AI-förslag", "AI suggestions")}</TabsTrigger>
             </TabsList>
 
         <TabsContent value="workflows">
