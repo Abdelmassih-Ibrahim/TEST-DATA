@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { FolderKanban, Plus } from "lucide-react";
+import { Archive, FolderKanban, Lock, Plus, RotateCcw, Unlock } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,7 +19,17 @@ const ENVIRONMENTS: Array<{ id: WorkspaceEnvironment; sv: string; en: string }> 
 
 export function WorkspaceSwitcher() {
   const { lang, t } = useAppPrefs();
-  const { projects, activeProject, createProject, setActiveProject, setActiveEnvironment } = useWorkspace();
+  const {
+    projects,
+    activeProject,
+    createProject,
+    setActiveProject,
+    setActiveEnvironment,
+    archiveProject,
+    restoreProject,
+    lockActiveEnvironment,
+    unlockActiveEnvironment,
+  } = useWorkspace();
   const [name, setName] = useState("");
 
   const addProject = () => {
