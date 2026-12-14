@@ -1226,6 +1226,27 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
   return (
     <div className="space-y-5">
       <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base">{t("Ditt testflöde", "Your test flow")}</CardTitle>
+          <CardDescription>
+            {t("Följ fyra enkla steg. Du behöver inte använda avancerade detaljer i början.", "Follow four simple steps. You do not need advanced details at the start.")}
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-2 sm:grid-cols-4">
+          {[
+            { label: t("1. Skapa plan", "1. Create plan"), done: state.plans.length > 0 },
+            { label: t("2. Lägg till testfall", "2. Add test cases"), done: allPlanCases.length > 0 },
+            { label: t("3. Kör tester", "3. Run tests"), done: state.runs.some((run) => run.planId === state.activePlanId) },
+            { label: t("4. Granska resultat", "4. Review results"), done: state.runs.some((run) => run.planId === state.activePlanId && run.status === "completed") },
+          ].map((step) => (
+            <div key={step.label} className={`flex items-center gap-2 rounded-md border px-3 py-2 text-sm ${step.done ? "border-success/30 bg-success/5" : "border-border bg-surface-subtle"}`}>
+              {step.done ? <CheckCircle2 className="h-4 w-4 text-success" /> : <CircleDashed className="h-4 w-4 text-muted-foreground" />}
+              <span>{step.label}</span>
+            </div>
+          ))}
+        </CardContent>
+      </Card>
+      <Card>
         <CardHeader>
           <CardTitle>{t("Testplaner", "Test plans")}</CardTitle>
           <CardDescription>
@@ -1419,7 +1440,11 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
                   </select>
                 </div>
               </div>
-              <div className="grid gap-3 md:grid-cols-2">
+              <details className="rounded-lg border border-border p-3">
+                <summary className="cursor-pointer font-medium">
+                  {t("Fler detaljer", "More details")}
+                </summary>
+                <div className="mt-3 grid gap-3 md:grid-cols-2">
                 <Field
                   label={t("Testdata / payload", "Test data / payload")}
                   value={form.testData}
@@ -1467,7 +1492,8 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
                   value={form.seed}
                   onChange={(value) => setForm({ ...form, seed: value })}
                 />
-              </div>
+                </div>
+              </details>
               <div className="flex gap-2">
                 <Button
                   onClick={createCase}
