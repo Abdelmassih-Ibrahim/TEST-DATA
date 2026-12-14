@@ -1,8 +1,27 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { Building2, ShieldCheck, UserPlus } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/lib/auth";
 import { useAppPrefs } from "@/lib/i18n";
+import {
+  appendEnterpriseAudit,
+  canManageOrganization,
+  ENTERPRISE_ROLE_LABELS,
+  loadActiveOrganizationId,
+  loadOrganizations,
+  saveActiveOrganizationId,
+  saveOrganizations,
+  type EnterpriseMember,
+  type EnterpriseOrganization,
+  type EnterpriseRole,
+} from "@/lib/enterprise";
 
 export const Route = createFileRoute("/settings")({
   head: () => ({
@@ -21,6 +40,91 @@ export const Route = createFileRoute("/settings")({
 function SettingsPage() {
   const { lang, setLang, theme, setTheme, t } = useAppPrefs();
   const { user, setAuthModalOpen, signOut } = useAuth();
+  const [organizations, setOrganizations] = useState<EnterpriseOrganization[]>([]);
+  const [activeOrganizationId, setActiveOrganizationId] = useState("");
+  const [organizationName, setOrganizationName] = useState("");
+  const [organizationDescription, setOrganizationDescription] = useState("");
+  const [memberEmail, setMemberEmail] = useState("");
+  const [memberRole, setMemberRole] = useState<EnterpriseRole>("tester");
+
+  useEffect(() => {
+    const loaded = loadOrganizations();
+    setOrganizations(loaded);
+    const active = loadActiveOrganizationId();
+    setActiveOrganizationId(active && loaded.some((item) => item.id === active) ? active : loaded[0]?.id ?? "");
+  }, []);
+
+  const activeOrganization = organizations.find((item) => item.id === activeOrganizationId) ?? null;
+
+  const persistOrganizations = (next: EnterpriseOrganization[], activeId?: string) => {
+    setOrganizations(next);
+    saveOrganizations(next);
+    if (activeId) {
+      setActiveOrganizationId(activeId);
+      saveActiveOrganizationId(activeId);
+    }
+  };
+
+  const createOrganization = () => {
+    const name = organizationName.trim();
+    if (!name) return;
+    const slug = name.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "") || `org-${Date.now()}`;
+    const organization: EnterpriseOrganization = {
+      id: `org_${Date.now()}_${Math.floor(Math.random() * 9999)}`,
+      name,
+      slug,
+      role: "owner",
+      members: [{
+        id: `member_${Date.now()}`,
+        name: user?.email?.split("@")[0] ?? (lang === "sv" ? "Ägare" : "Owner"),
+        email: user?.email ?? "local-owner@example.test",
+        role: "owner",
+        status: "active",
+        addedAt: new Date().toISOString(),
+      }],
+      updatedAt: new Date().toISOString(),
+    };
+    persistOrganizations([organization, ...organizations], organization.id);
+    appendEnterpriseAudit({
+      organizationId: organization.id,
+      actor: user?.email ?? "local-owner",
+      action: "organization_created",
+      targetType: "organization",
+      targetId: organization.id,
+      details: { name, description: organizationDescription },
+    });
+    setOrganizationName("");
+    setOrganizationDescription("");
+  };
+
+  const inviteMember = () => {
+    if (!activeOrganization || !memberEmail.trim() || !canManageOrganization(activeOrganization.role)) return;
+    const email = memberEmail.trim().toLowerCase();
+    if (activeOrganization.members.some((member) => member.email.toLowerCase() === email)) return;
+    const member: EnterpriseMember = {
+      id: `member_${Date.now()}_${Math.floor(Math.random() * 9999)}`,
+      name: email.split("@")[0],
+      email,
+      role: memberRole,
+      status: "invited",
+      addedAt: new Date().toISOString(),
+    };
+    const next = organizations.map((organization) =>
+      organization.id === activeOrganization.id
+        ? { ...organization, members: [...organization.members, member], updatedAt: new Date().toISOString() }
+        : organization,
+    );
+    persistOrganizations(next);
+    appendEnterpriseAudit({
+      organizationId: activeOrganization.id,
+      actor: user?.email ?? "local-owner",
+      action: "member_invited",
+      targetType: "organization_member",
+      targetId: member.id,
+      details: { email, role: memberRole },
+    });
+    setMemberEmail("");
+  };
 
   return (
     <div className="space-y-6">
