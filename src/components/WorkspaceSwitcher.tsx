@@ -56,6 +56,48 @@ export function WorkspaceSwitcher() {
             {ENVIRONMENTS.map((environment) => <SelectItem key={environment.id} value={environment.id}>{lang === "sv" ? environment.sv : environment.en}</SelectItem>)}
           </SelectContent>
         </Select>
+        {activeProject.status === "archived" ? (
+          <Button
+            size="icon"
+            variant="ghost"
+            className="h-7 w-7"
+            onClick={() => restoreProject(activeProject.id)}
+            aria-label={t("Återställ projekt", "Restore project")}
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+          </Button>
+        ) : (
+          <Button
+            size="icon"
+            variant="ghost"
+            className="h-7 w-7"
+            onClick={() => archiveProject(activeProject.id)}
+            aria-label={t("Arkivera projekt", "Archive project")}
+          >
+            <Archive className="h-3.5 w-3.5" />
+          </Button>
+        )}
+        {(activeProject.environments ?? []).find((item) => item.key === activeProject.environment)?.status === "locked" ? (
+          <Button
+            size="icon"
+            variant="ghost"
+            className="h-7 w-7"
+            onClick={unlockActiveEnvironment}
+            aria-label={t("Lås upp miljö", "Unlock environment")}
+          >
+            <Unlock className="h-3.5 w-3.5" />
+          </Button>
+        ) : (
+          <Button
+            size="icon"
+            variant="ghost"
+            className="h-7 w-7"
+            onClick={lockActiveEnvironment}
+            aria-label={t("Lås miljö", "Lock environment")}
+          >
+            <Lock className="h-3.5 w-3.5" />
+          </Button>
+        )}
       </div>
       <div className="flex items-center gap-1">
         <Label htmlFor="new-project" className="sr-only">{t("Nytt projekt", "New project")}</Label>
