@@ -436,13 +436,43 @@ function TestIntelligencePage() {
         </div>
         <p className="max-w-3xl text-sm text-muted-foreground">
           {t(
-            "Skapa konkreta edge cases och gränsvärdestester, och kontrollera dataset som redan genererats.",
-            "Create concrete edge cases and boundary tests, and validate datasets you have generated.",
+            "Börja med ett mål. Du behöver inte förstå alla avancerade verktyg.",
+            "Start with a goal. You do not need to understand all the advanced tools.",
           )}
         </p>
       </header>
 
-      <Tabs defaultValue="test-data">
+      <section className="space-y-3" aria-labelledby="test-start-title">
+        <div>
+          <h2 id="test-start-title" className="font-display text-lg font-semibold">
+            {t("Vad vill du göra?", "What would you like to do?")}
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            {t("Välj en väg så öppnar vi rätt verktyg.", "Choose a path and we will open the right tools.")}
+          </p>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {[
+            { value: "test-data", titleSv: "Kontrollera testdata", titleEn: "Check test data", textSv: "Hitta avvikande värden och kvalitetsproblem.", textEn: "Find edge values and quality issues." },
+            { value: "create", titleSv: "Skapa testfall", titleEn: "Create test cases", textSv: "Bygg scenarier, rapporter eller CI-underlag.", textEn: "Build scenarios, reports or CI artifacts." },
+            { value: "manage", titleSv: "Köra tester", titleEn: "Run tests", textSv: "Hantera planer, körningar och resultat.", textEn: "Manage plans, runs and results." },
+            { value: "release", titleSv: "Förbereda release", titleEn: "Prepare a release", textSv: "Kontrollera risk, automation och readyness.", textEn: "Check risk, automation and readiness." },
+          ].map((item) => (
+            <button
+              key={item.value}
+              type="button"
+              onClick={() => setActiveArea(item.value)}
+              className={`rounded-xl border p-4 text-left transition-colors ${activeArea === item.value ? "border-primary bg-primary/5" : "border-border bg-card hover:border-primary/50 hover:bg-accent/40"}`}
+              aria-pressed={activeArea === item.value}
+            >
+              <span className="block font-medium">{lang === "sv" ? item.titleSv : item.titleEn}</span>
+              <span className="mt-1 block text-sm text-muted-foreground">{lang === "sv" ? item.textSv : item.textEn}</span>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <Tabs value={activeArea} onValueChange={setActiveArea}>
         <TabsList className="grid h-auto w-full grid-cols-2 gap-2">
           <TabsTrigger value="test-data">{t("Testa data", "Test data")}</TabsTrigger>
           <TabsTrigger value="create">{t("Skapa testfall", "Create test cases")}</TabsTrigger>
