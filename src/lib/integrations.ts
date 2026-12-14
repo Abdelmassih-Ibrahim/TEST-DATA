@@ -23,6 +23,7 @@ export const INTEGRATION_DEFINITIONS: Array<{ id: IntegrationType; name: string;
 ];
 
 export function loadIntegrations(): IntegrationConfig[] {
+  if (typeof window === "undefined") return [];
   try {
     const parsed = JSON.parse(window.localStorage.getItem(KEY) ?? "[]") as IntegrationConfig[];
     return Array.isArray(parsed) ? parsed : [];

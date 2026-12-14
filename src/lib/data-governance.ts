@@ -33,6 +33,7 @@ const POLICY_KEY = "dataforge:data-policies";
 const EXPORT_AUDIT_KEY = "dataforge:export-audit";
 
 export function loadDataPolicies(): DataPolicy[] {
+  if (typeof window === "undefined") return [];
   try {
     const parsed = JSON.parse(window.localStorage.getItem(POLICY_KEY) ?? "[]") as DataPolicy[];
     return Array.isArray(parsed) ? parsed : [];
@@ -46,6 +47,7 @@ export function saveDataPolicies(policies: DataPolicy[]) {
 }
 
 export function loadExportAudit(): ExportAuditEntry[] {
+  if (typeof window === "undefined") return [];
   try {
     const parsed = JSON.parse(window.localStorage.getItem(EXPORT_AUDIT_KEY) ?? "[]") as ExportAuditEntry[];
     return Array.isArray(parsed) ? parsed : [];

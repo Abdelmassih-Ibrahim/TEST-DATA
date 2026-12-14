@@ -286,6 +286,94 @@ function SettingsPage() {
 
       <Card>
         <CardHeader>
+          <CardTitle className="font-display text-base">{t("Integrationer", "Integrations")}</CardTitle>
+          <CardDescription>{t("Konfigurera kopplingar till befintliga QA- och samarbetsverktyg.", "Configure connections to existing QA and collaboration tools.")}</CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {INTEGRATION_DEFINITIONS.map((definition) => {
+            const configured = integrations.find((item) => item.id === definition.id);
+            return (
+              <div key={definition.id} className="flex items-center justify-between gap-3 rounded-md border border-border p-3">
+                <div>
+                  <div className="font-medium">{definition.name}</div>
+                  <div className="text-xs text-muted-foreground">{definition.scopes.join(", ")}</div>
+                </div>
+                <Button
+                  size="sm"
+                  variant={configured?.enabled ? "default" : "outline"}
+                  onClick={() => {
+                    const next = integrations.filter((item) => item.id !== definition.id);
+                    next.push({
+                      id: definition.id,
+                      name: definition.name,
+                      enabled: !(configured?.enabled ?? false),
+                      baseUrl: configured?.baseUrl ?? "",
+                      projectKey: configured?.projectKey ?? "",
+                      webhookUrl: configured?.webhookUrl ?? "",
+                      scopes: definition.scopes,
+                      updatedAt: new Date().toISOString(),
+                    });
+                    setIntegrations(next);
+                    saveIntegrations(next);
+                  }}
+                >
+                  {configured?.enabled ? t("Aktiv", "Enabled") : t("Aktivera", "Enable")}
+                </Button>
+              </div>
+            );
+          })}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="font-display text-base">{t("Plan & användningsgränser", "Plan & usage limits")}</CardTitle>
+          <CardDescription>{t("Översikt av kapacitet för individ, team och enterprise.", "Capacity overview for individual, team and enterprise.")}</CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-3 md:grid-cols-3">
+          {COMMERCIAL_PLANS.map((plan) => (
+            <div key={plan.id} className="rounded-lg border border-border p-4">
+              <div className="font-display font-semibold">{plan.name}</div>
+              <div className="mt-2 space-y-1 text-xs text-muted-foreground">
+                <div>{t("Arbetsytor", "Workspaces")}: {plan.workspaces === -1 ? "∞" : plan.workspaces}</div>
+                <div>{t("Användare", "Users")}: {plan.users === -1 ? "∞" : plan.users}</div>
+                <div>{t("Dataset/mån", "Datasets/month")}: {plan.datasetsPerMonth === -1 ? "∞" : plan.datasetsPerMonth}</div>
+                <div>{t("Lagring", "Retention")}: {plan.retentionDays === -1 ? "∞" : `${plan.retentionDays} d`}</div>
+              </div>
+            </div>
+          ))}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="font-display text-base">{t("Enterprise-driftsläge", "Enterprise runtime")}</CardTitle>
+          <CardDescription>{t("Förbered för SSO, SCIM, kundnycklar, regional lagring och isolering.", "Prepare for SSO, SCIM, customer keys, regional storage and isolation.")}</CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {[
+            [t("SSO", "SSO"), enterpriseRuntime.ssoEnabled],
+            [t("SAML", "SAML"), enterpriseRuntime.samlEnabled],
+            [t("SCIM", "SCIM"), enterpriseRuntime.scimEnabled],
+            [t("Kundhanterade nycklar", "Customer-managed keys"), enterpriseRuntime.customerManagedKeys],
+            [t("Backup", "Backup"), enterpriseRuntime.backupEnabled],
+          ].map(([label, enabled]) => (
+            <div key={String(label)} className="flex items-center justify-between rounded-md border border-border p-3 text-sm">
+              <span>{label}</span>
+              <Badge variant={enabled ? "secondary" : "outline"}>{enabled ? "ON" : "OFF"}</Badge>
+            </div>
+          ))}
+          <div className="rounded-md border border-border p-3 text-sm sm:col-span-2">
+            {t("Region", "Region")}: <strong>{enterpriseRuntime.region}</strong>
+          </div>
+          <div className="rounded-md border border-border p-3 text-sm sm:col-span-2">
+            {t("Isolering", "Isolation")}: <strong>{enterpriseRuntime.tenantIsolation}</strong>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
           <CardTitle className="font-display text-base">{t("Branschprofil", "Industry profile")}</CardTitle>
           <CardDescription>
             {t("Välj en mall för relevanta fält, regler och rapporter.", "Choose a template for relevant fields, rules and reports.")}

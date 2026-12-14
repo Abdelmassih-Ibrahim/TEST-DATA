@@ -51,6 +51,7 @@ export const ENTERPRISE_ROLE_LABELS: Record<EnterpriseRole, { sv: string; en: st
 };
 
 export function loadOrganizations(): EnterpriseOrganization[] {
+  if (typeof window === "undefined") return [];
   try {
     const parsed = JSON.parse(window.localStorage.getItem(ORGANIZATIONS_KEY) ?? "[]") as EnterpriseOrganization[];
     return Array.isArray(parsed) ? parsed : [];
@@ -64,6 +65,7 @@ export function saveOrganizations(organizations: EnterpriseOrganization[]) {
 }
 
 export function loadActiveOrganizationId(): string | null {
+  if (typeof window === "undefined") return null;
   return window.localStorage.getItem(ACTIVE_ORGANIZATION_KEY);
 }
 
@@ -72,6 +74,7 @@ export function saveActiveOrganizationId(id: string) {
 }
 
 export function loadEnterpriseAudit(): EnterpriseAuditEntry[] {
+  if (typeof window === "undefined") return [];
   try {
     const parsed = JSON.parse(window.localStorage.getItem(AUDIT_KEY) ?? "[]") as EnterpriseAuditEntry[];
     return Array.isArray(parsed) ? parsed : [];
