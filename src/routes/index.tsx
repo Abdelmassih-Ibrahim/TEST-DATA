@@ -29,6 +29,7 @@ import { getGeneratorCategoryLabel } from "@/lib/generator/types";
 import type { GeneratorCategory, GeneratorConfig } from "@/lib/generator/types";
 import { useAppPrefs } from "@/lib/i18n";
 import { useWorkspace } from "@/lib/workspace-store";
+import { PremiumDashboard } from "@/components/PremiumWorkspace";
 
 export const Route = createFileRoute("/")({
   head: () => ({
