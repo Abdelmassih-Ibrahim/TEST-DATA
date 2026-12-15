@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
   Bell,
@@ -23,6 +23,7 @@ import { WorkspaceSwitcher } from "@/components/WorkspaceSwitcher";
 import { useAuth } from "@/lib/auth";
 import { useAppPrefs } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { loadNotifications, markNotificationsRead } from "@/lib/collaboration";
 
 const NAV_ITEMS = [
   { to: "/", labelSv: "Hem", labelEn: "Home", icon: LayoutDashboard },
