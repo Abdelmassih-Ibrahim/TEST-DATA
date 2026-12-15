@@ -48,6 +48,14 @@ import { DEFAULT_ENTERPRISE_RUNTIME, type EnterpriseRuntimeConfig } from "@/lib/
 import { useServerFn } from "@tanstack/react-start";
 import { createOrganizationFn, listOrganizationsFn } from "@/lib/cloud.functions";
 import { toast } from "sonner";
+import {
+  getUsageCounter,
+  incrementUsage,
+  loadWebhooks,
+  saveWebhooks,
+  testAndSendWebhook,
+  type IntegrationWebhook,
+} from "@/lib/enterprise-platform";
 
 export const Route = createFileRoute("/settings")({
   head: () => ({
@@ -91,6 +99,13 @@ function SettingsPage() {
   const [integrations, setIntegrations] = useState<IntegrationConfig[]>(loadIntegrations);
   const [enterpriseRuntime, setEnterpriseRuntime] = useState<EnterpriseRuntimeConfig>(
     DEFAULT_ENTERPRISE_RUNTIME,
+  );
+  const [webhooks, setWebhooks] = useState<IntegrationWebhook[]>(loadWebhooks);
+  const [selectedPlan, setSelectedPlan] = useState<"individual" | "team" | "enterprise">("team");
+  const [usageCounter, setUsageCounter] = useState(
+    typeof window === "undefined"
+      ? { month: "", datasets: 0, apiRequests: 0, exports: 0, users: 1, storageBytes: 0 }
+      : getUsageCounter("local"),
   );
 
   useEffect(() => {
