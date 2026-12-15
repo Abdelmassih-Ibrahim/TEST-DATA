@@ -38,6 +38,14 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { user, setAuthModalOpen, signOut } = useAuth();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [notifications, setNotifications] = useState(loadNotifications);
+
+  useEffect(() => {
+    const refresh = () => setNotifications(loadNotifications());
+    refresh();
+    window.addEventListener("dataforge:notifications-updated", refresh);
+    return () => window.removeEventListener("dataforge:notifications-updated", refresh);
+  }, []);
 
   const navContent = (
     <div className="flex h-full flex-col bg-sidebar text-sidebar-foreground">
@@ -87,6 +95,12 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex min-h-screen w-full bg-background text-foreground">
+      <a
+        href="#main-content"
+        className="sr-only z-50 rounded-md bg-primary px-3 py-2 text-primary-foreground focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
+      >
+        {t("Hoppa till huvudinnehåll", "Skip to main content")}
+      </a>
       <aside className="hidden w-60 shrink-0 border-r border-sidebar-border lg:block">{navContent}</aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -108,6 +122,25 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="flex items-center gap-2">
             <WorkspaceSwitcher />
             <GlobalCommandPalette />
+            <Button
+              variant="outline"
+              size="icon"
+              className="relative"
+              onClick={() => {
+                markNotificationsRead();
+                setNotifications(loadNotifications());
+                window.dispatchEvent(new Event("dataforge:notifications-updated"));
+              }}
+              aria-label={t("Notiser", "Notifications")}
+              title={notifications.filter((item) => !item.read).length
+                ? t(`${notifications.filter((item) => !item.read).length} olästa notiser`, `${notifications.filter((item) => !item.read).length} unread notifications`)
+                : t("Inga olästa notiser", "No unread notifications")}
+            >
+              <Bell className="h-4 w-4" />
+              {notifications.filter((item) => !item.read).length > 0 && (
+                <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-destructive" />
+              )}
+            </Button>
             <Button asChild size="sm" className="hidden sm:inline-flex">
               <Link to="/generate">
                 <Dices className="mr-1.5 h-3.5 w-3.5" />
@@ -150,7 +183,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6">{children}</main>
+        <main id="main-content" className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6">{children}</main>
       </div>
       <AuthModal />
       <OnboardingDialog />

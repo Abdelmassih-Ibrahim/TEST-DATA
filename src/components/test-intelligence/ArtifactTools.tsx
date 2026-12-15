@@ -26,6 +26,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useWorkspace } from "@/lib/workspace-store";
+import { createReportSnapshot, loadReportSnapshots, signReportSnapshot, type ReportSnapshot } from "@/lib/report-snapshots";
 
 type Props = {
   language: "sv" | "en";
@@ -92,6 +94,7 @@ function ArtifactTools({
   onTestCasesChange,
   runGenerate,
 }: Props) {
+  const { activeProject } = useWorkspace();
   const [snapshots, setSnapshots] = useState<DatasetSnapshot[]>([]);
   const [recipes, setRecipes] = useState<TestRecipe[]>([]);
   const [snapshotName, setSnapshotName] = useState("");
@@ -102,6 +105,8 @@ function ArtifactTools({
   const [editingRecipeId, setEditingRecipeId] = useState<string | null>(null);
   const [privacyConfirmed, setPrivacyConfirmed] = useState(false);
   const [packBusy, setPackBusy] = useState(false);
+  const [reportSnapshots, setReportSnapshots] = useState<ReportSnapshot[]>([]);
+  const [reportName, setReportName] = useState("");
 
   useEffect(() => {
     try {
@@ -109,6 +114,7 @@ function ArtifactTools({
       const savedRecipes = loadRecipes();
       setSnapshots(savedSnapshots);
       setRecipes(savedRecipes);
+      setReportSnapshots(loadReportSnapshots());
       setSelectedSnapshot(savedSnapshots[0]?.id ?? "");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : t(language, "Kunde inte läsa sparade artefakter.", "Could not load saved artifacts."));
@@ -318,11 +324,12 @@ function ArtifactTools({
 
   return (
     <Tabs defaultValue="comparison" className="pt-4">
-      <TabsList className="grid h-auto w-full grid-cols-2 gap-1 sm:grid-cols-4">
+      <TabsList className="grid h-auto w-full grid-cols-2 gap-1 sm:grid-cols-5">
         <TabsTrigger value="comparison">{t(language, "Jämförelse", "Comparison")}</TabsTrigger>
         <TabsTrigger value="coverage">{t(language, "Täckning", "Coverage")}</TabsTrigger>
         <TabsTrigger value="recipes">{t(language, "Recept", "Recipes")}</TabsTrigger>
         <TabsTrigger value="packs">{t(language, "Miljöpaket", "Environment packs")}</TabsTrigger>
+        <TabsTrigger value="reports">{t(language, "Rapportögonblick", "Report snapshots")}</TabsTrigger>
       </TabsList>
 
       <TabsContent value="comparison" className="space-y-4 pt-4">
@@ -505,6 +512,76 @@ function ArtifactTools({
             </Button>
             <p className="text-xs text-muted-foreground">{t(language, "Paket innehåller en README med syntetisk datavarning. ZIP skapas lokalt och exporteras inte till någon server.", "The pack includes a synthetic-data README. The ZIP is created locally and is not uploaded to a server.")}</p>
             {quality && <p className="text-xs text-muted-foreground">{t(language, "Aktivt datasets kvalitetskontroll", "Active dataset quality check")}: {quality.score}/100</p>}
+          </CardContent>
+        </Card>
+      </TabsContent>
+      <TabsContent value="reports" className="space-y-4 pt-4">
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">{t(language, "Granskningsbara rapporter", "Auditable reports")}</CardTitle>
+            <CardDescription>
+              {t(language, "Skapa ett låst ögonblick av teststatus och markera det som granskat.", "Create an immutable project snapshot and mark it as reviewed.")}
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
+              <Input
+                value={reportName}
+                onChange={(event) => setReportName(event.target.value)}
+                placeholder={t(language, "Rapportnamn", "Report name")}
+              />
+              <Button
+                onClick={() => {
+                  if (!reportName.trim()) return;
+                  const report = createReportSnapshot({
+                    name: reportName.trim(),
+                    reportType: "release",
+                    createdBy: "local-user",
+                    projectId: activeProject.id,
+                    environment: activeProject.environment,
+                    data: {
+                      testCases: testCases.length,
+                      datasetRows: dataset?.validation.totalRows ?? 0,
+                      qualityScore: quality?.score ?? 0,
+                      coverage: coverage?.coveredFields ?? 0,
+                    },
+                  });
+                  setReportSnapshots([report, ...loadReportSnapshots()]);
+                  setReportName("");
+                  toast.success(t(language, "Rapportögonblick skapat.", "Report snapshot created."));
+                }}
+                disabled={!reportName.trim()}
+              >
+                <Save className="mr-1.5 h-4 w-4" />
+                {t(language, "Skapa ögonblick", "Create snapshot")}
+              </Button>
+            </div>
+            {reportSnapshots.map((report) => (
+              <div key={report.id} className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border p-3 text-sm">
+                <div>
+                  <div className="font-medium">{report.name}</div>
+                  <div className="text-xs text-muted-foreground">
+                    {report.projectId} · {report.environment} · {new Date(report.createdAt).toLocaleString(language === "sv" ? "sv-SE" : "en-US")}
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Badge variant={report.signed ? "secondary" : "outline"}>
+                    {report.signed ? t(language, "Granskad", "Reviewed") : t(language, "Ej granskad", "Not reviewed")}
+                  </Badge>
+                  {!report.signed && (
+                    <Button size="sm" variant="outline" onClick={() => {
+                      signReportSnapshot(report.id);
+                      setReportSnapshots(loadReportSnapshots());
+                    }}>
+                      {t(language, "Markera som granskad", "Mark reviewed")}
+                    </Button>
+                  )}
+                </div>
+              </div>
+            ))}
+            {reportSnapshots.length === 0 && (
+              <p className="text-sm text-muted-foreground">{t(language, "Inga rapportögonblick ännu.", "No report snapshots yet.")}</p>
+            )}
           </CardContent>
         </Card>
       </TabsContent>

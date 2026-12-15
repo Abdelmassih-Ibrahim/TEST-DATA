@@ -185,6 +185,25 @@ function DashboardPage() {
         </div>
       </section>
 
+      <section aria-labelledby="qa-overview-title" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {[
+          { title: t("QA-dataset", "QA datasets"), value: datasets.length, detail: t("Genererade under projektet", "Generated within project scope") },
+          { title: t("Testdata rader", "Test data rows"), value: totalRows.toLocaleString(), detail: t("Totalt syntetiska rader", "Total synthetic rows") },
+          { title: t("Konfigurationer", "Configurations"), value: configs.length, detail: t("Återanvändbara startval", "Reusable starting configurations") },
+          { title: t("Aktiv projektmiljö", "Active project environment"), value: activeProject.environment, detail: activeProject.name },
+        ].map((metric) => (
+          <Card key={metric.title}>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-xs font-medium text-muted-foreground">{metric.title}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="truncate font-display text-2xl font-semibold">{metric.value}</div>
+              <p className="mt-1 truncate text-xs text-muted-foreground">{metric.detail}</p>
+            </CardContent>
+          </Card>
+        ))}
+      </section>
+
       <section aria-labelledby="start-task-title" className="space-y-3">
         <div>
           <h2 id="start-task-title" className="font-display text-xl font-semibold">
