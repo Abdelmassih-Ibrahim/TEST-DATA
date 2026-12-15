@@ -31,6 +31,7 @@ import TestManagementCenter from "@/components/test-intelligence/TestManagementC
 import QAReadinessTools from "@/components/test-intelligence/QAReadinessTools";
 import AutomationCenter from "@/components/test-intelligence/AutomationCenter";
 import AIAdvisor from "@/components/test-intelligence/AIAdvisor";
+import { PremiumReleasePanel, QATraceMap } from "@/components/PremiumWorkspace";
 import {
   generateDateBoundaries,
   analyzeDatasetQuality,
