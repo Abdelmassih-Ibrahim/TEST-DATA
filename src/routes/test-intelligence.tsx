@@ -444,6 +444,8 @@ function TestIntelligencePage() {
         </p>
       </header>
 
+      <QATraceMap language={lang} />
+
       <section className="space-y-3" aria-labelledby="test-start-title">
         <div>
           <h2 id="test-start-title" className="font-display text-lg font-semibold">
@@ -968,6 +970,9 @@ function TestIntelligencePage() {
         </TabsContent>
 
         <TabsContent value="release" className="pt-4">
+          <div className="mb-4">
+            <PremiumReleasePanel language={lang} />
+          </div>
           <Tabs defaultValue="readiness">
             <TabsList className="flex h-auto w-full flex-wrap gap-1">
               <TabsTrigger value="readiness">{t("Risk & release", "Risk & release")}</TabsTrigger>
