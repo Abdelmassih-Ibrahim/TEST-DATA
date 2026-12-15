@@ -101,22 +101,31 @@ function SettingsPage() {
       active && loaded.some((item) => item.id === active) ? active : (loaded[0]?.id ?? ""),
     );
     if (user) {
-      void listOrganizationsCloud().then((cloudOrganizations) => {
-        if (cloudOrganizations.length === 0) return;
-        const merged = cloudOrganizations.map((item) => ({
-          id: item.id,
-          name: item.name,
-          slug: item.slug,
-          role: "owner" as EnterpriseRole,
-          members: [],
-          updatedAt: item.updated_at,
-        }));
-        persistOrganizations(merged, merged[0]?.id);
-      }).catch((error) => {
-        toast.warning(error instanceof Error ? error.message : t("Molnorganisationer kunde inte laddas.", "Cloud organizations could not be loaded."));
-      });
+      void listOrganizationsCloud()
+        .then((cloudOrganizations) => {
+          if (cloudOrganizations.length === 0) return;
+          const merged = cloudOrganizations.map((item) => ({
+            id: item.id,
+            name: item.name,
+            slug: item.slug,
+            role: "owner" as EnterpriseRole,
+            members: [],
+            updatedAt: item.updated_at,
+          }));
+          persistOrganizations(merged, merged[0]?.id);
+        })
+        .catch((error) => {
+          toast.warning(
+            error instanceof Error
+              ? error.message
+              : t(
+                  "Molnorganisationer kunde inte laddas.",
+                  "Cloud organizations could not be loaded.",
+                ),
+          );
+        });
     }
-  }, [user]);
+  }, [listOrganizationsCloud, t, user]);
 
   const activeOrganization = organizations.find((item) => item.id === activeOrganizationId) ?? null;
 
@@ -144,7 +153,14 @@ function SettingsPage() {
         const created = await createOrganizationCloud({ data: { name, slug } });
         organizationId = created.id;
       } catch (error) {
-        toast.error(error instanceof Error ? error.message : t("Organisationen kunde inte skapas i molnet.", "The organization could not be created in the cloud."));
+        toast.error(
+          error instanceof Error
+            ? error.message
+            : t(
+                "Organisationen kunde inte skapas i molnet.",
+                "The organization could not be created in the cloud.",
+              ),
+        );
         return;
       }
     }
