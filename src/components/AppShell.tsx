@@ -54,7 +54,9 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Database className="h-4 w-4" />
         </div>
         <div className="min-w-0">
-          <div className="truncate font-display text-sm font-semibold tracking-tight">DataForge</div>
+          <div className="truncate font-display text-sm font-semibold tracking-tight">
+            DataForge
+          </div>
           <div className="truncate text-[11px] text-muted-foreground">
             {t("Syntetisk testdata", "Synthetic Test Data")}
           </div>
@@ -87,7 +89,12 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="border-t border-sidebar-border p-3">
         <div className="flex items-start gap-2 rounded-md bg-surface-subtle p-2.5 text-xs text-muted-foreground">
           <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-success" />
-          <span>{t("100 % fiktiv syntetisk testdata. Inga riktiga personuppgifter.", "100% fictional synthetic data. Zero real PII.")}</span>
+          <span>
+            {t(
+              "100 % fiktiv syntetisk testdata. Inga riktiga personuppgifter.",
+              "100% fictional synthetic data. Zero real PII.",
+            )}
+          </span>
         </div>
       </div>
     </div>
@@ -101,14 +108,21 @@ export function AppShell({ children }: { children: ReactNode }) {
       >
         {t("Hoppa till huvudinnehåll", "Skip to main content")}
       </a>
-      <aside className="hidden w-60 shrink-0 border-r border-sidebar-border lg:block">{navContent}</aside>
+      <aside className="hidden w-60 shrink-0 border-r border-sidebar-border lg:block">
+        {navContent}
+      </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-2 border-b border-border bg-background/95 px-4 backdrop-blur">
           <div className="flex items-center gap-2">
             <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
               <SheetTrigger asChild>
-                <Button variant="ghost" size="icon" className="lg:hidden" aria-label={t("Öppna meny", "Open menu")}>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="lg:hidden"
+                  aria-label={t("Öppna meny", "Open menu")}
+                >
                   <Menu className="h-5 w-5" />
                 </Button>
               </SheetTrigger>
@@ -132,9 +146,14 @@ export function AppShell({ children }: { children: ReactNode }) {
                 window.dispatchEvent(new Event("dataforge:notifications-updated"));
               }}
               aria-label={t("Notiser", "Notifications")}
-              title={notifications.filter((item) => !item.read).length
-                ? t(`${notifications.filter((item) => !item.read).length} olästa notiser`, `${notifications.filter((item) => !item.read).length} unread notifications`)
-                : t("Inga olästa notiser", "No unread notifications")}
+              title={
+                notifications.filter((item) => !item.read).length
+                  ? t(
+                      `${notifications.filter((item) => !item.read).length} olästa notiser`,
+                      `${notifications.filter((item) => !item.read).length} unread notifications`,
+                    )
+                  : t("Inga olästa notiser", "No unread notifications")
+              }
             >
               <Bell className="h-4 w-4" />
               {notifications.filter((item) => !item.read).length > 0 && (
@@ -168,7 +187,9 @@ export function AppShell({ children }: { children: ReactNode }) {
 
             {user ? (
               <div className="flex items-center gap-2">
-                <span className="hidden max-w-36 truncate text-xs text-muted-foreground md:inline">{user.email}</span>
+                <span className="hidden max-w-36 truncate text-xs text-muted-foreground md:inline">
+                  {user.email}
+                </span>
                 <Button variant="outline" size="sm" onClick={() => void signOut()}>
                   <LogOut className="mr-1.5 h-3.5 w-3.5" />
                   <span className="hidden sm:inline">{t("Logga ut", "Sign out")}</span>
@@ -183,7 +204,9 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </header>
 
-        <main id="main-content" className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6">{children}</main>
+        <main id="main-content" className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6">
+          {children}
+        </main>
       </div>
       <AuthModal />
       <OnboardingDialog />

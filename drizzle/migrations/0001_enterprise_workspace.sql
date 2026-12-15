@@ -99,6 +99,9 @@ ALTER TABLE public.audit_logs ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "organization members can read" ON public.organizations
 FOR SELECT TO authenticated USING (is_organization_member(id));
 
+CREATE POLICY "users can create organizations" ON public.organizations
+FOR INSERT TO authenticated WITH CHECK (owner_id = auth.uid());
+
 CREATE POLICY "owners and administrators can update organizations" ON public.organizations
 FOR UPDATE TO authenticated USING (
   organization_role(id) IN ('owner','administrator')

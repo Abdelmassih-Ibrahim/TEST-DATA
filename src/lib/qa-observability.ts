@@ -7,7 +7,9 @@ export interface QATrend {
   flakiness: number;
 }
 
-export function summarizeQAResults(runs: Array<{ status: string; results?: Array<{ status: string }> }>): {
+export function summarizeQAResults(
+  runs: Array<{ status: string; results?: Array<{ status: string }> }>,
+): {
   passed: number;
   failed: number;
   blocked: number;

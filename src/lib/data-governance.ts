@@ -49,7 +49,9 @@ export function saveDataPolicies(policies: DataPolicy[]) {
 export function loadExportAudit(): ExportAuditEntry[] {
   if (typeof window === "undefined") return [];
   try {
-    const parsed = JSON.parse(window.localStorage.getItem(EXPORT_AUDIT_KEY) ?? "[]") as ExportAuditEntry[];
+    const parsed = JSON.parse(
+      window.localStorage.getItem(EXPORT_AUDIT_KEY) ?? "[]",
+    ) as ExportAuditEntry[];
     return Array.isArray(parsed) ? parsed : [];
   } catch {
     return [];
@@ -62,7 +64,10 @@ export function appendExportAudit(entry: Omit<ExportAuditEntry, "id" | "createdA
     id: `export_${Date.now()}_${Math.floor(Math.random() * 9999)}`,
     createdAt: new Date().toISOString(),
   };
-  window.localStorage.setItem(EXPORT_AUDIT_KEY, JSON.stringify([next, ...loadExportAudit()].slice(0, 200)));
+  window.localStorage.setItem(
+    EXPORT_AUDIT_KEY,
+    JSON.stringify([next, ...loadExportAudit()].slice(0, 200)),
+  );
   return next;
 }
 
@@ -91,5 +96,8 @@ export function evaluateDataPolicy(input: {
       blockedReasons.push(`Field ${blockedField} is blocked by policy.`);
     }
   }
-  return { passed: blockedReasons.length === 0, blockedReasons: Array.from(new Set(blockedReasons)) };
+  return {
+    passed: blockedReasons.length === 0,
+    blockedReasons: Array.from(new Set(blockedReasons)),
+  };
 }

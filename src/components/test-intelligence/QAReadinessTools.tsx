@@ -53,8 +53,16 @@ export default function QAReadinessTools({ language }: { language: "sv" | "en" }
       } catch {
         setQa(null);
       }
-      try { setOpenBugs(loadBugReports().filter((bug) => bug.status === "open" || bug.status === "in_progress" || bug.status === "retest").length); }
-      catch { setOpenBugs(0); }
+      try {
+        setOpenBugs(
+          loadBugReports().filter(
+            (bug) =>
+              bug.status === "open" || bug.status === "in_progress" || bug.status === "retest",
+          ).length,
+        );
+      } catch {
+        setOpenBugs(0);
+      }
     };
     refresh();
     window.addEventListener("dataforge:qa-updated", refresh);
@@ -133,7 +141,9 @@ export default function QAReadinessTools({ language }: { language: "sv" | "en" }
   return (
     <Tabs defaultValue="readiness" className="space-y-4">
       <TabsList className="flex-wrap">
-        <TabsTrigger value="readiness">{t("Är vi redo för release?", "Are we ready for release?")}</TabsTrigger>
+        <TabsTrigger value="readiness">
+          {t("Är vi redo för release?", "Are we ready for release?")}
+        </TabsTrigger>
         <TabsTrigger value="risk">{t("Riskbaserad testning", "Risk-based testing")}</TabsTrigger>
         <TabsTrigger value="states">{t("Statusövergångar", "Status transitions")}</TabsTrigger>
       </TabsList>

@@ -23,7 +23,9 @@ export function loadReportSnapshots(): ReportSnapshot[] {
   }
 }
 
-export function createReportSnapshot(input: Omit<ReportSnapshot, "id" | "createdAt" | "contentHash" | "signed">): ReportSnapshot {
+export function createReportSnapshot(
+  input: Omit<ReportSnapshot, "id" | "createdAt" | "contentHash" | "signed">,
+): ReportSnapshot {
   const snapshot: ReportSnapshot = {
     ...input,
     id: `report_${Date.now()}_${Math.floor(Math.random() * 9999)}`,

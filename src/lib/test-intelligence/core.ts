@@ -133,7 +133,16 @@ export function generateEdgeCases(options: EdgeCaseOptions): TestCase[] {
     expectedValidation: ExpectedValidation,
     severity: TestSeverity = "medium",
     omitted = false,
-  ) => cases.push({ fieldName, value, category, description, expectedValidation, severity, ...(omitted ? { omitted: true } : {}) });
+  ) =>
+    cases.push({
+      fieldName,
+      value,
+      category,
+      description,
+      expectedValidation,
+      severity,
+      ...(omitted ? { omitted: true } : {}),
+    });
   const missingExpectation: ExpectedValidation = required ? "reject" : "review";
 
   add(null, "Missing", "Omit the field from the request.", missingExpectation, "high", true);
@@ -142,24 +151,77 @@ export function generateEdgeCases(options: EdgeCaseOptions): TestCase[] {
   if (fieldType === "string" || fieldType === "id" || fieldType === "phone") {
     add("", "Empty", "Send an empty string.", missingExpectation);
     add(" ".repeat(3), "Whitespace", "Send whitespace without visible characters.", "review");
-    add("x".repeat(maxLength + 1), "Length", `Send ${maxLength + 1} characters.`, options.maxLength ? "reject" : "review", "high");
+    add(
+      "x".repeat(maxLength + 1),
+      "Length",
+      `Send ${maxLength + 1} characters.`,
+      options.maxLength ? "reject" : "review",
+      "high",
+    );
     add("Åäö 漢字 مرحبا 🙂", "Unicode", "Mix scripts, diacritics, and emoji.", "review");
-    add(`!?@#$%^&*()[]{};:'",.<>/?`, "Punctuation", "Send common punctuation and delimiters.", "review");
-    if (unique) add("DUPLICATE-TEST-VALUE", "Duplicate", "Reuse a value that should be unique.", "reject", "high");
+    add(
+      `!?@#$%^&*()[]{};:'",.<>/?`,
+      "Punctuation",
+      "Send common punctuation and delimiters.",
+      "review",
+    );
+    if (unique)
+      add(
+        "DUPLICATE-TEST-VALUE",
+        "Duplicate",
+        "Reuse a value that should be unique.",
+        "reject",
+        "high",
+      );
   } else if (fieldType === "email") {
     add("", "Empty", "Send an empty email value.", missingExpectation);
-    add("qa.user@example.test", "Reserved email", "Use a reserved test-domain address.", "accept", "low");
-    add("missing-at-sign.example.test", "Malformed email", "Omit the @ separator.", "reject", "high");
+    add(
+      "qa.user@example.test",
+      "Reserved email",
+      "Use a reserved test-domain address.",
+      "accept",
+      "low",
+    );
+    add(
+      "missing-at-sign.example.test",
+      "Malformed email",
+      "Omit the @ separator.",
+      "reject",
+      "high",
+    );
     add("qa@@example.test", "Malformed email", "Use repeated @ separators.", "reject", "high");
-    add("qa.user@invalid-domain", "Malformed email", "Use a domain without a suffix separator.", "reject");
+    add(
+      "qa.user@invalid-domain",
+      "Malformed email",
+      "Use a domain without a suffix separator.",
+      "reject",
+    );
     add("tést.user@example.test", "Unicode email", "Use a non-ASCII local part.", "review");
   } else if (fieldType === "number" || fieldType === "currency") {
-    add(-1, "Negative", "Send a negative number.", min !== undefined && min >= 0 ? "reject" : "review", "high");
+    add(
+      -1,
+      "Negative",
+      "Send a negative number.",
+      min !== undefined && min >= 0 ? "reject" : "review",
+      "high",
+    );
     add(0, "Zero", "Send zero.", min !== undefined && min > 0 ? "reject" : "review");
-    add(Number.MAX_SAFE_INTEGER, "Large number", "Send the largest safely representable integer.", max !== undefined ? "reject" : "review", "high");
+    add(
+      Number.MAX_SAFE_INTEGER,
+      "Large number",
+      "Send the largest safely representable integer.",
+      max !== undefined ? "reject" : "review",
+      "high",
+    );
     add(0.12345678901234568, "Precision", "Send a high-precision decimal.", "review");
     add("not-a-number", "Wrong type", "Send text where a number is expected.", "reject", "high");
-    add("NaN", "Non-finite", "Send a non-finite numeric value representation.", "reject", "critical");
+    add(
+      "NaN",
+      "Non-finite",
+      "Send a non-finite numeric value representation.",
+      "reject",
+      "critical",
+    );
   } else if (fieldType === "date") {
     add("", "Empty", "Send an empty date.", missingExpectation);
     add("1900-01-01", "Historical date", "Use a date far in the past.", "review");
@@ -197,15 +259,26 @@ export function generateNumericBoundaries(fieldName: string, min: number, max: n
   }
   const step = Number.isInteger(min) && Number.isInteger(max) ? 1 : 0.01;
   const rawMidpoint = (min + max) / 2;
-  const midpoint = Number((Number.isInteger(min) && Number.isInteger(max) ? Math.floor(rawMidpoint) : rawMidpoint).toFixed(8));
-  const values = Array.from(new Set([min - step, min, min + step, midpoint, max - step, max, max + step]));
+  const midpoint = Number(
+    (Number.isInteger(min) && Number.isInteger(max)
+      ? Math.floor(rawMidpoint)
+      : rawMidpoint
+    ).toFixed(8),
+  );
+  const values = Array.from(
+    new Set([min - step, min, min + step, midpoint, max - step, max, max + step]),
+  );
 
   return values.map((value, index) =>
     makeCase(
       index,
       fieldName,
       Number(value.toFixed(8)),
-      value < min || value > max ? "Outside boundary" : value === min || value === max ? "Exact boundary" : "Inside boundary",
+      value < min || value > max
+        ? "Outside boundary"
+        : value === min || value === max
+          ? "Exact boundary"
+          : "Inside boundary",
       `Value ${value} against inclusive range ${min}–${max}.`,
       value >= min && value <= max ? "accept" : "reject",
       value < min || value > max ? "high" : "medium",
@@ -223,7 +296,11 @@ export function generateLengthBoundaries(fieldName: string, maxLength: number): 
       index,
       fieldName,
       "x".repeat(length),
-      length > maxLength ? "Above maximum length" : length === maxLength ? "Exact maximum length" : "Within length",
+      length > maxLength
+        ? "Above maximum length"
+        : length === maxLength
+          ? "Exact maximum length"
+          : "Within length",
       `String length ${length} against maximum ${maxLength}.`,
       length <= maxLength ? "accept" : "reject",
       length > maxLength ? "high" : "medium",
@@ -244,28 +321,40 @@ function isoDate(date: Date): string {
   return date.toISOString().slice(0, 10);
 }
 
-export function generateDateBoundaries(fieldName: string, startDate: string, endDate: string): TestCase[] {
+export function generateDateBoundaries(
+  fieldName: string,
+  startDate: string,
+  endDate: string,
+): TestCase[] {
   const start = parseIsoDate(startDate);
   const end = parseIsoDate(endDate);
   if (start > end) throw new Error("Start date must be on or before end date.");
   const day = 86_400_000;
-  const midpoint = new Date(start.getTime() + Math.floor((end.getTime() - start.getTime()) / (2 * day)) * day);
-  const values = Array.from(new Set([
-    isoDate(new Date(start.getTime() - day)),
-    isoDate(start),
-    isoDate(new Date(start.getTime() + day)),
-    isoDate(midpoint),
-    isoDate(new Date(end.getTime() - day)),
-    isoDate(end),
-    isoDate(new Date(end.getTime() + day)),
-  ]));
+  const midpoint = new Date(
+    start.getTime() + Math.floor((end.getTime() - start.getTime()) / (2 * day)) * day,
+  );
+  const values = Array.from(
+    new Set([
+      isoDate(new Date(start.getTime() - day)),
+      isoDate(start),
+      isoDate(new Date(start.getTime() + day)),
+      isoDate(midpoint),
+      isoDate(new Date(end.getTime() - day)),
+      isoDate(end),
+      isoDate(new Date(end.getTime() + day)),
+    ]),
+  );
   return values.map((value, index) => {
     const accepted = value >= startDate && value <= endDate;
     return makeCase(
       index,
       fieldName,
       value,
-      accepted ? value === startDate || value === endDate ? "Exact date boundary" : "Inside date range" : "Outside date range",
+      accepted
+        ? value === startDate || value === endDate
+          ? "Exact date boundary"
+          : "Inside date range"
+        : "Outside date range",
       `Date ${value} against inclusive range ${startDate}–${endDate}.`,
       accepted ? "accept" : "reject",
       accepted ? "medium" : "high",
@@ -273,7 +362,10 @@ export function generateDateBoundaries(fieldName: string, startDate: string, end
   });
 }
 
-export function analyzeTestCoverage(tables: GeneratedTable[], cases: TestCase[]): TestCoverageReport {
+export function analyzeTestCoverage(
+  tables: GeneratedTable[],
+  cases: TestCase[],
+): TestCoverageReport {
   const counts = new Map<string, number>();
   for (const testCase of cases) {
     counts.set(testCase.fieldName, (counts.get(testCase.fieldName) ?? 0) + 1);
@@ -295,17 +387,27 @@ export function analyzeTestCoverage(tables: GeneratedTable[], cases: TestCase[])
   };
 }
 
-function rowFingerprint(table: GeneratedTable, row: Record<string, unknown>, keys = table.columns.map((column) => column.key)): string {
+function rowFingerprint(
+  table: GeneratedTable,
+  row: Record<string, unknown>,
+  keys = table.columns.map((column) => column.key),
+): string {
   return JSON.stringify(keys.map((key) => row[key] ?? null));
 }
 
 function getStableKeyColumn(table: GeneratedTable): string | null {
-  const candidates = table.columns.filter((column) => column.key === "id" || column.key.endsWith("_id"));
-  return candidates.find((column) => {
-    const values = table.rows.map((row) => row[column.key]);
-    return values.every((value) => value !== null && value !== undefined && value !== "") &&
-      new Set(values.map((value) => `${typeof value}:${String(value)}`)).size === values.length;
-  })?.key ?? null;
+  const candidates = table.columns.filter(
+    (column) => column.key === "id" || column.key.endsWith("_id"),
+  );
+  return (
+    candidates.find((column) => {
+      const values = table.rows.map((row) => row[column.key]);
+      return (
+        values.every((value) => value !== null && value !== undefined && value !== "") &&
+        new Set(values.map((value) => `${typeof value}:${String(value)}`)).size === values.length
+      );
+    })?.key ?? null
+  );
 }
 
 function compareTableRows(before: GeneratedTable, after: GeneratedTable, commonFields: string[]) {
@@ -325,13 +427,19 @@ function compareTableRows(before: GeneratedTable, after: GeneratedTable, commonF
     }
     let rowsAdded = 0;
     let rowsRemoved = 0;
-    for (const [key, count] of afterCounts) rowsAdded += Math.max(0, count - (beforeCounts.get(key) ?? 0));
-    for (const [key, count] of beforeCounts) rowsRemoved += Math.max(0, count - (afterCounts.get(key) ?? 0));
+    for (const [key, count] of afterCounts)
+      rowsAdded += Math.max(0, count - (beforeCounts.get(key) ?? 0));
+    for (const [key, count] of beforeCounts)
+      rowsRemoved += Math.max(0, count - (afterCounts.get(key) ?? 0));
     return { rowsAdded, rowsRemoved, rowsChanged: 0, changedFields: [] as string[] };
   }
 
-  const beforeRows = new Map(before.rows.map((row) => [`${typeof row[keyField]}:${String(row[keyField])}`, row]));
-  const afterRows = new Map(after.rows.map((row) => [`${typeof row[keyField]}:${String(row[keyField])}`, row]));
+  const beforeRows = new Map(
+    before.rows.map((row) => [`${typeof row[keyField]}:${String(row[keyField])}`, row]),
+  );
+  const afterRows = new Map(
+    after.rows.map((row) => [`${typeof row[keyField]}:${String(row[keyField])}`, row]),
+  );
   let rowsAdded = 0;
   let rowsRemoved = 0;
   let rowsChanged = 0;
@@ -352,7 +460,10 @@ function compareTableRows(before: GeneratedTable, after: GeneratedTable, commonF
   return { rowsAdded, rowsRemoved, rowsChanged, changedFields: Array.from(changedFields).sort() };
 }
 
-export function compareDatasets(beforeTables: GeneratedTable[], afterTables: GeneratedTable[]): DatasetDiffReport {
+export function compareDatasets(
+  beforeTables: GeneratedTable[],
+  afterTables: GeneratedTable[],
+): DatasetDiffReport {
   const beforeByName = new Map(beforeTables.map((table) => [table.name, table]));
   const afterByName = new Map(afterTables.map((table) => [table.name, table]));
   const names = Array.from(new Set([...beforeByName.keys(), ...afterByName.keys()])).sort();
@@ -421,7 +532,8 @@ export function compareDatasets(beforeTables: GeneratedTable[], afterTables: Gen
 }
 
 function isValidValue(type: FieldType, value: unknown): boolean {
-  if (type === "number" || type === "currency") return typeof value === "number" && Number.isFinite(value);
+  if (type === "number" || type === "currency")
+    return typeof value === "number" && Number.isFinite(value);
   if (type === "boolean") return typeof value === "boolean";
   if (type === "date") {
     if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}(?:T.*)?$/.test(value)) return false;
@@ -449,11 +561,17 @@ function isValidValue(type: FieldType, value: unknown): boolean {
 }
 
 function normalizeTableName(name: string): string {
-  return name.toLowerCase().replace(/^synthetic_/, "").replace(/[^a-z0-9]/g, "");
+  return name
+    .toLowerCase()
+    .replace(/^synthetic_/, "")
+    .replace(/[^a-z0-9]/g, "");
 }
 
 function relationTargetName(field: string): string {
-  return field.toLowerCase().replace(/_id$/, "").replace(/[^a-z0-9]/g, "");
+  return field
+    .toLowerCase()
+    .replace(/_id$/, "")
+    .replace(/[^a-z0-9]/g, "");
 }
 
 export function validateRelationships(tables: GeneratedTable[]): RelationshipReport {
@@ -477,7 +595,9 @@ export function validateRelationships(tables: GeneratedTable[]): RelationshipRep
       const targetValues = new Set(
         target.rows
           .map((row) => row[column.key])
-          .filter((value): value is string | number | boolean => value !== null && value !== undefined),
+          .filter(
+            (value): value is string | number | boolean => value !== null && value !== undefined,
+          ),
       );
       relationsChecked++;
 
@@ -595,7 +715,10 @@ export function analyzeDatasetQuality(tables: GeneratedTable[]): DatasetQualityR
   const score =
     scoredDimensions.length === 0
       ? 0
-      : Math.round(scoredDimensions.reduce((sum, dimension) => sum + dimension.score!, 0) / scoredDimensions.length);
+      : Math.round(
+          scoredDimensions.reduce((sum, dimension) => sum + dimension.score!, 0) /
+            scoredDimensions.length,
+        );
 
   return { score, dimensions, issues, rowsChecked: totalRows };
 }
@@ -603,7 +726,15 @@ export function analyzeDatasetQuality(tables: GeneratedTable[]): DatasetQualityR
 export function serializeTestCases(cases: TestCase[], format: "csv" | "json"): string {
   if (format === "json") return JSON.stringify(cases, null, 2);
 
-  const headers = ["id", "fieldName", "value", "category", "description", "expectedValidation", "severity"];
+  const headers = [
+    "id",
+    "fieldName",
+    "value",
+    "category",
+    "description",
+    "expectedValidation",
+    "severity",
+  ];
   const escapeCell = (value: unknown) => {
     let text = value === null || value === undefined ? "" : String(value);
     if (typeof value === "string" && /^[=+\-@]/.test(text)) text = `'${text}`;

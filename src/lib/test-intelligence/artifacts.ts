@@ -1,8 +1,18 @@
 import { strToU8, zipSync } from "fflate";
-import { GENERATOR_CATEGORY_IDS, type FieldType, type GeneratedDataset, type GeneratedTable, type GeneratorConfig } from "@/lib/generator/types";
+import {
+  GENERATOR_CATEGORY_IDS,
+  type FieldType,
+  type GeneratedDataset,
+  type GeneratedTable,
+  type GeneratorConfig,
+} from "@/lib/generator/types";
 import type { TestCase, TestSeverity, ExpectedValidation } from "@/lib/test-intelligence/core";
 import { isGeneratorConfig } from "@/lib/test-intelligence/workflows";
-import { analyzeDatasetQuality, serializeTestCases, validateRelationships } from "@/lib/test-intelligence/core";
+import {
+  analyzeDatasetQuality,
+  serializeTestCases,
+  validateRelationships,
+} from "@/lib/test-intelligence/core";
 
 export interface TestRecipe {
   id: string;
@@ -76,9 +86,14 @@ function isTestCase(value: unknown): value is TestCase {
     typeof value["fieldName"] === "string" &&
     (value["value"] === null || ["string", "number", "boolean"].includes(typeof value["value"])) &&
     (value["payload"] === undefined ||
-      (isObject(value["payload"]) && Object.values(value["payload"]).every((item) => item === null || ["string", "number", "boolean"].includes(typeof item)))) &&
+      (isObject(value["payload"]) &&
+        Object.values(value["payload"]).every(
+          (item) => item === null || ["string", "number", "boolean"].includes(typeof item),
+        ))) &&
     (value["http"] === undefined ||
-      (isObject(value["http"]) && typeof value["http"]["method"] === "string" && typeof value["http"]["path"] === "string")) &&
+      (isObject(value["http"]) &&
+        typeof value["http"]["method"] === "string" &&
+        typeof value["http"]["path"] === "string")) &&
     typeof value["category"] === "string" &&
     typeof value["description"] === "string" &&
     ["accept", "reject", "review"].includes(String(value["expectedValidation"])) &&
@@ -88,7 +103,17 @@ function isTestCase(value: unknown): value is TestCase {
 }
 
 function isFieldType(value: unknown): value is FieldType {
-  return ["string", "number", "date", "boolean", "email", "phone", "currency", "id", "json"].includes(String(value));
+  return [
+    "string",
+    "number",
+    "date",
+    "boolean",
+    "email",
+    "phone",
+    "currency",
+    "id",
+    "json",
+  ].includes(String(value));
 }
 
 function isColumn(value: unknown): value is GeneratedTable["columns"][number] {
@@ -110,15 +135,19 @@ function isSnapshot(value: unknown): value is DatasetSnapshot {
     GENERATOR_CATEGORY_IDS.includes(value["category"] as GeneratedDataset["category"]) &&
     typeof value["seed"] === "number" &&
     Array.isArray(value["tables"]) &&
-    value["tables"].every((table) =>
-      isObject(table) &&
-      typeof table["name"] === "string" &&
-      Array.isArray(table["columns"]) &&
-      table["columns"].every(isColumn) &&
-      Array.isArray(table["rows"]) &&
-      table["rows"].every((row) =>
-        isObject(row) && typeof row["identity"] === "string" && typeof row["fingerprint"] === "string",
-      ),
+    value["tables"].every(
+      (table) =>
+        isObject(table) &&
+        typeof table["name"] === "string" &&
+        Array.isArray(table["columns"]) &&
+        table["columns"].every(isColumn) &&
+        Array.isArray(table["rows"]) &&
+        table["rows"].every(
+          (row) =>
+            isObject(row) &&
+            typeof row["identity"] === "string" &&
+            typeof row["fingerprint"] === "string",
+        ),
     )
   );
 }
@@ -129,10 +158,13 @@ function readList<T>(key: string, validate: (value: unknown) => value is T): T[]
     const raw = window.localStorage.getItem(key);
     if (!raw) return [];
     const parsed: unknown = JSON.parse(raw);
-    if (!Array.isArray(parsed) || !parsed.every(validate)) throw new Error("Saved artifact data is invalid.");
+    if (!Array.isArray(parsed) || !parsed.every(validate))
+      throw new Error("Saved artifact data is invalid.");
     return parsed;
   } catch (error) {
-    throw new Error(`Could not load Test Intelligence artifacts: ${error instanceof Error ? error.message : "storage error"}`);
+    throw new Error(
+      `Could not load Test Intelligence artifacts: ${error instanceof Error ? error.message : "storage error"}`,
+    );
   }
 }
 
@@ -140,7 +172,9 @@ function writeList<T>(key: string, items: T[]): void {
   try {
     window.localStorage.setItem(key, JSON.stringify(items));
   } catch (error) {
-    throw new Error(`Could not save Test Intelligence artifacts: ${error instanceof Error ? error.message : "browser storage is unavailable"}`);
+    throw new Error(
+      `Could not save Test Intelligence artifacts: ${error instanceof Error ? error.message : "browser storage is unavailable"}`,
+    );
   }
 }
 
@@ -184,34 +218,48 @@ export function saveDatasetSnapshots(snapshots: DatasetSnapshot[]): void {
   }
   const encoded = JSON.stringify(snapshots);
   if (new TextEncoder().encode(encoded).byteLength > 3_000_000) {
-    throw new Error("Comparison snapshots exceed the 3 MB local-storage limit. Delete older baselines.");
+    throw new Error(
+      "Comparison snapshots exceed the 3 MB local-storage limit. Delete older baselines.",
+    );
   }
   writeList(SNAPSHOTS_KEY, snapshots);
 }
 
 function stableKeyColumn(table: GeneratedTable): string | null {
-  const candidates = table.columns.filter((column) => column.key === "id" || column.key.endsWith("_id"));
-  return candidates.find((column) => {
-    const values = table.rows.map((row) => row[column.key]);
-    return values.every((value) => value !== null && value !== undefined && value !== "") &&
-      new Set(values.map((value) => `${typeof value}:${String(value)}`)).size === values.length;
-  })?.key ?? null;
+  const candidates = table.columns.filter(
+    (column) => column.key === "id" || column.key.endsWith("_id"),
+  );
+  return (
+    candidates.find((column) => {
+      const values = table.rows.map((row) => row[column.key]);
+      return (
+        values.every((value) => value !== null && value !== undefined && value !== "") &&
+        new Set(values.map((value) => `${typeof value}:${String(value)}`)).size === values.length
+      );
+    })?.key ?? null
+  );
 }
 
 async function sha256(value: string): Promise<string> {
-  if (!globalThis.crypto?.subtle) throw new Error("Secure browser hashing is unavailable; dataset snapshot was not saved.");
+  if (!globalThis.crypto?.subtle)
+    throw new Error("Secure browser hashing is unavailable; dataset snapshot was not saved.");
   const digest = await globalThis.crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
-export async function createDatasetSnapshot(name: string, dataset: GeneratedDataset): Promise<DatasetSnapshot> {
+export async function createDatasetSnapshot(
+  name: string,
+  dataset: GeneratedDataset,
+): Promise<DatasetSnapshot> {
   const snapshotTables: DatasetSnapshotTable[] = [];
   for (const table of dataset.tables) {
     const keyField = stableKeyColumn(table);
     const duplicateKeys = new Map<string, number>();
     const rows: DatasetSnapshotRow[] = [];
     for (const row of table.rows) {
-      const fingerprint = await sha256(JSON.stringify(table.columns.map((column) => [column.key, row[column.key] ?? null])));
+      const fingerprint = await sha256(
+        JSON.stringify(table.columns.map((column) => [column.key, row[column.key] ?? null])),
+      );
       const rawIdentity = keyField
         ? `${typeof row[keyField]}:${String(row[keyField])}`
         : `row:${fingerprint}`;
@@ -243,18 +291,28 @@ export function compareSnapshots(before: DatasetSnapshot, after: DatasetSnapshot
     const newTable = afterTables.get(name);
     if (!oldTable) {
       return {
-        name, added: true, removed: false,
+        name,
+        added: true,
+        removed: false,
         addedColumns: newTable!.columns.map((column) => column.key),
-        removedColumns: [], changedColumnTypes: [],
-        rowsAdded: newTable!.rows.length, rowsRemoved: 0, rowsChanged: 0,
+        removedColumns: [],
+        changedColumnTypes: [],
+        rowsAdded: newTable!.rows.length,
+        rowsRemoved: 0,
+        rowsChanged: 0,
       };
     }
     if (!newTable) {
       return {
-        name, added: false, removed: true,
-        addedColumns: [], removedColumns: oldTable.columns.map((column) => column.key),
+        name,
+        added: false,
+        removed: true,
+        addedColumns: [],
+        removedColumns: oldTable.columns.map((column) => column.key),
         changedColumnTypes: [],
-        rowsAdded: 0, rowsRemoved: oldTable.rows.length, rowsChanged: 0,
+        rowsAdded: 0,
+        rowsRemoved: oldTable.rows.length,
+        rowsChanged: 0,
       };
     }
     const oldColumns = new Map(oldTable.columns.map((column) => [column.key, column]));
@@ -270,7 +328,9 @@ export function compareSnapshots(before: DatasetSnapshot, after: DatasetSnapshot
     }
     for (const identity of oldRows.keys()) if (!newRows.has(identity)) rowsRemoved++;
     return {
-      name, added: false, removed: false,
+      name,
+      added: false,
+      removed: false,
       addedColumns: Array.from(newColumns.keys()).filter((key) => !oldColumns.has(key)),
       removedColumns: Array.from(oldColumns.keys()).filter((key) => !newColumns.has(key)),
       changedColumnTypes: Array.from(oldColumns.keys()).flatMap((key) => {
@@ -280,7 +340,9 @@ export function compareSnapshots(before: DatasetSnapshot, after: DatasetSnapshot
           ? [{ field: key, before: oldColumn.type, after: newColumn.type }]
           : [];
       }),
-      rowsAdded, rowsRemoved, rowsChanged,
+      rowsAdded,
+      rowsRemoved,
+      rowsChanged,
     };
   });
   return {
@@ -298,26 +360,44 @@ export function compareSnapshots(before: DatasetSnapshot, after: DatasetSnapshot
   };
 }
 
-export function createEnvironmentPackArchive(dataset: GeneratedDataset, cases: TestCase[]): Uint8Array {
+export function createEnvironmentPackArchive(
+  dataset: GeneratedDataset,
+  cases: TestCase[],
+): Uint8Array {
   const files: Record<string, string> = {
-    "manifest.json": JSON.stringify({
-      product: "DataForge",
-      kind: "synthetic-qa-environment",
-      synthetic: true,
-      generatedAt: dataset.generatedAt,
-      datasetId: dataset.id,
-      category: dataset.category,
-      seed: dataset.config.seed,
-      recordCount: dataset.validation.totalRows,
-      fileList: ["dataset.json", "test-cases.json", "test-cases.csv", "quality-report.json", "relationship-report.json", "README.txt"],
-    }, null, 2),
-    "dataset.json": JSON.stringify({
-      category: dataset.category,
-      generatedAt: dataset.generatedAt,
-      validation: dataset.validation,
-      config: dataset.config,
-      tables: dataset.tables,
-    }, null, 2),
+    "manifest.json": JSON.stringify(
+      {
+        product: "DataForge",
+        kind: "synthetic-qa-environment",
+        synthetic: true,
+        generatedAt: dataset.generatedAt,
+        datasetId: dataset.id,
+        category: dataset.category,
+        seed: dataset.config.seed,
+        recordCount: dataset.validation.totalRows,
+        fileList: [
+          "dataset.json",
+          "test-cases.json",
+          "test-cases.csv",
+          "quality-report.json",
+          "relationship-report.json",
+          "README.txt",
+        ],
+      },
+      null,
+      2,
+    ),
+    "dataset.json": JSON.stringify(
+      {
+        category: dataset.category,
+        generatedAt: dataset.generatedAt,
+        validation: dataset.validation,
+        config: dataset.config,
+        tables: dataset.tables,
+      },
+      null,
+      2,
+    ),
     "test-cases.json": serializeTestCases(cases, "json"),
     "test-cases.csv": serializeTestCases(cases, "csv"),
     "quality-report.json": JSON.stringify(analyzeDatasetQuality(dataset.tables), null, 2),
@@ -331,8 +411,14 @@ export function createEnvironmentPackArchive(dataset: GeneratedDataset, cases: T
       `Generator seed: ${dataset.config.seed}`,
     ].join("\n"),
   };
-  const totalBytes = Object.values(files).reduce((sum, content) => sum + new TextEncoder().encode(content).byteLength, 0);
-  if (totalBytes > 25_000_000) throw new Error("Environment pack exceeds the 25 MB safety limit. Reduce the generated record count.");
+  const totalBytes = Object.values(files).reduce(
+    (sum, content) => sum + new TextEncoder().encode(content).byteLength,
+    0,
+  );
+  if (totalBytes > 25_000_000)
+    throw new Error(
+      "Environment pack exceeds the 25 MB safety limit. Reduce the generated record count.",
+    );
   return zipSync(
     Object.fromEntries(Object.entries(files).map(([name, content]) => [name, strToU8(content)])),
     { level: 4 },

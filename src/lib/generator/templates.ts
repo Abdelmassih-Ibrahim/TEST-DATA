@@ -5,18 +5,28 @@ export const PRESET_TEMPLATES: PresetTemplate[] = [
     id: "se-customer-db",
     nameSv: "Svensk kunddatabas",
     nameEn: "Swedish customer database",
-    descriptionSv: "Fiktiva svenska kunder med reserverade e-postdomäner, testtelefonnummer och svensk adressstruktur.",
-    descriptionEn: "Fictional Swedish customers with reserved email domains, test phone numbers, and Swedish addresses.",
+    descriptionSv:
+      "Fiktiva svenska kunder med reserverade e-postdomäner, testtelefonnummer och svensk adressstruktur.",
+    descriptionEn:
+      "Fictional Swedish customers with reserved email domains, test phone numbers, and Swedish addresses.",
     category: "personal",
     tags: ["SE", "CRM", "GDPR-medveten"],
-    config: { count: 100, country: "SE", language: "sv", tableName: "synthetic_se_customers", nullPercentage: 5 },
+    config: {
+      count: 100,
+      country: "SE",
+      language: "sv",
+      tableName: "synthetic_se_customers",
+      nullPercentage: 5,
+    },
   },
   {
     id: "ecommerce-sandbox",
     nameSv: "E-handelsmiljö (relationell)",
     nameEn: "E-commerce test environment",
-    descriptionSv: "Genererar kopplade kunder, ordrar och transaktioner med bibehållen referensintegritet.",
-    descriptionEn: "Generates linked customers, orders, and transactions with full referential integrity.",
+    descriptionSv:
+      "Genererar kopplade kunder, ordrar och transaktioner med bibehållen referensintegritet.",
+    descriptionEn:
+      "Generates linked customers, orders, and transactions with full referential integrity.",
     category: "ecommerce",
     tags: ["Relationell", "Ordrar", "Staging"],
     config: {
@@ -31,28 +41,48 @@ export const PRESET_TEMPLATES: PresetTemplate[] = [
     id: "banking-transactions",
     nameSv: "Banktransaktioner (test)",
     nameEn: "Banking transaction dataset",
-    descriptionSv: "Artificiella kontoidentifierare, fakturanummer, betalstatus och syntetisk kreditrisk.",
-    descriptionEn: "Artificial account test identifiers, invoice numbers, payment statuses, and synthetic credit risk.",
+    descriptionSv:
+      "Artificiella kontoidentifierare, fakturanummer, betalstatus och syntetisk kreditrisk.",
+    descriptionEn:
+      "Artificial account test identifiers, invoice numbers, payment statuses, and synthetic credit risk.",
     category: "financial",
     tags: ["FinTech", "SEK", "Testkonton"],
-    config: { count: 150, country: "SE", language: "sv", numMin: 150, numMax: 75000, tableName: "synthetic_bank_txns" },
+    config: {
+      count: 150,
+      country: "SE",
+      language: "sv",
+      numMin: 150,
+      numMax: 75000,
+      tableName: "synthetic_bank_txns",
+    },
   },
   {
     id: "hr-employee-db",
     nameSv: "HR-personaldatabas",
     nameEn: "HR employee database",
-    descriptionSv: "Anställda, avdelningar, löneintervall, chefer och organisationsnivåer för HR-systemtest.",
-    descriptionEn: "Employees, departments, salary bands, managers, and organizational levels for HR testing.",
+    descriptionSv:
+      "Anställda, avdelningar, löneintervall, chefer och organisationsnivåer för HR-systemtest.",
+    descriptionEn:
+      "Employees, departments, salary bands, managers, and organizational levels for HR testing.",
     category: "hr",
     tags: ["HR", "Löner", "Hierarki"],
-    config: { count: 80, country: "SE", language: "sv", numMin: 32000, numMax: 78000, tableName: "synthetic_hr_employees" },
+    config: {
+      count: 80,
+      country: "SE",
+      language: "sv",
+      numMin: 32000,
+      numMax: 78000,
+      tableName: "synthetic_hr_employees",
+    },
   },
   {
     id: "crm-b2b-records",
     nameSv: "CRM-företagsposter",
     nameEn: "CRM customer records",
-    descriptionSv: "B2B-företag med syntetiska organisations-ID, branscher, årsomsättning och kontaktpersoner.",
-    descriptionEn: "B2B companies with synthetic org IDs, industries, annual revenue, and fictional contacts.",
+    descriptionSv:
+      "B2B-företag med syntetiska organisations-ID, branscher, årsomsättning och kontaktpersoner.",
+    descriptionEn:
+      "B2B companies with synthetic org IDs, industries, annual revenue, and fictional contacts.",
     category: "company",
     tags: ["B2B", "CRM", "Nordic"],
     config: { count: 75, country: "SE", language: "sv", tableName: "synthetic_crm_companies" },
@@ -61,8 +91,10 @@ export const PRESET_TEMPLATES: PresetTemplate[] = [
     id: "healthcare-admin",
     nameSv: "Vårdadministration (ej patientdata)",
     nameEn: "Healthcare administration test data",
-    descriptionSv: "Endast administrativ testdata för mottagningsplanering – inga riktiga patientuppgifter.",
-    descriptionEn: "Administrative scheduling test data only — zero real patient or clinical records.",
+    descriptionSv:
+      "Endast administrativ testdata för mottagningsplanering – inga riktiga patientuppgifter.",
+    descriptionEn:
+      "Administrative scheduling test data only — zero real patient or clinical records.",
     category: "healthcare",
     tags: ["Admin", "Schemaläggning", "Säker"],
     config: {
@@ -70,7 +102,13 @@ export const PRESET_TEMPLATES: PresetTemplate[] = [
       country: "SE",
       language: "sv",
       tableName: "synthetic_healthcare_admin",
-      customFields: [{ id: "clinic", name: "clinic_unit", values: ["Mottagning Nord", "Mottagning Syd", "Admin Center"] }],
+      customFields: [
+        {
+          id: "clinic",
+          name: "clinic_unit",
+          values: ["Mottagning Nord", "Mottagning Syd", "Admin Center"],
+        },
+      ],
     },
   },
   {
@@ -78,7 +116,8 @@ export const PRESET_TEMPLATES: PresetTemplate[] = [
     nameSv: "Försäkringsärenden",
     nameEn: "Insurance claims",
     descriptionSv: "Syntetiska skadeärenden med belopp, utbetalningsstatus och riskklassning.",
-    descriptionEn: "Synthetic claims records with amounts, payout statuses, and risk classification.",
+    descriptionEn:
+      "Synthetic claims records with amounts, payout statuses, and risk classification.",
     category: "insurance",
     tags: ["Försäkring", "Ärenden", "QA"],
     config: {
@@ -88,7 +127,9 @@ export const PRESET_TEMPLATES: PresetTemplate[] = [
       numMin: 500,
       numMax: 45000,
       tableName: "synthetic_insurance_claims",
-      customFields: [{ id: "claim_type", name: "claim_type", values: ["Hem", "Fordon", "Resa", "Företag"] }],
+      customFields: [
+        { id: "claim_type", name: "claim_type", values: ["Hem", "Fordon", "Resa", "Företag"] },
+      ],
     },
   },
   {
@@ -96,7 +137,8 @@ export const PRESET_TEMPLATES: PresetTemplate[] = [
     nameSv: "SaaS-prenumerationer",
     nameEn: "SaaS subscription records",
     descriptionSv: "B2B-konton med plan-nivå, MRR-belopp och förnyelsestatus för faktureringstest.",
-    descriptionEn: "B2B accounts with plan tier, MRR amounts, and renewal status for billing tests.",
+    descriptionEn:
+      "B2B accounts with plan tier, MRR amounts, and renewal status for billing tests.",
     category: "saas",
     tags: ["SaaS", "Billing", "API"],
     config: {
@@ -104,7 +146,13 @@ export const PRESET_TEMPLATES: PresetTemplate[] = [
       country: "SE",
       language: "en",
       tableName: "synthetic_saas_subscriptions",
-      customFields: [{ id: "plan", name: "subscription_plan", values: ["Starter", "Pro", "Scale", "Enterprise"] }],
+      customFields: [
+        {
+          id: "plan",
+          name: "subscription_plan",
+          values: ["Starter", "Pro", "Scale", "Enterprise"],
+        },
+      ],
     },
   },
   {
@@ -112,7 +160,8 @@ export const PRESET_TEMPLATES: PresetTemplate[] = [
     nameSv: "Detaljhandelsförsäljning",
     nameEn: "Retail sales data",
     descriptionSv: "Köp, produktkategorier, betalmetoder och returer för BI och kassasystem.",
-    descriptionEn: "Purchases, product categories, payment methods, and returns for BI and POS testing.",
+    descriptionEn:
+      "Purchases, product categories, payment methods, and returns for BI and POS testing.",
     category: "ecommerce",
     tags: ["Retail", "BI", "POS"],
     config: {
@@ -136,7 +185,13 @@ export const PRESET_TEMPLATES: PresetTemplate[] = [
       country: "SE",
       language: "en",
       tableName: "synthetic_logistics_events",
-      customFields: [{ id: "carrier", name: "carrier_test", values: ["NordicPost Test", "FjordFreight Test", "CityCourier Test"] }],
+      customFields: [
+        {
+          id: "carrier",
+          name: "carrier_test",
+          values: ["NordicPost Test", "FjordFreight Test", "CityCourier Test"],
+        },
+      ],
     },
   },
   {
@@ -144,7 +199,8 @@ export const PRESET_TEMPLATES: PresetTemplate[] = [
     nameSv: "Supportkö & SLA-test",
     nameEn: "Support queue and SLA testing",
     descriptionSv: "Fiktiva supportärenden med prioritet, svarstid, team och SLA-utfall.",
-    descriptionEn: "Fictional support tickets with priority, response time, team, and SLA outcomes.",
+    descriptionEn:
+      "Fictional support tickets with priority, response time, team, and SLA outcomes.",
     category: "support",
     tags: ["Support", "SLA", "QA"],
     config: { count: 120, language: "sv", tableName: "synthetic_support_tickets" },
@@ -163,8 +219,10 @@ export const PRESET_TEMPLATES: PresetTemplate[] = [
     id: "security-audit-log",
     nameSv: "Säkerhets- & auditlogg",
     nameEn: "Security and audit log",
-    descriptionSv: "Syntetiska inloggningar, MFA-utmaningar och behörighetsändringar med dokumentations-IP.",
-    descriptionEn: "Synthetic sign-ins, MFA challenges, and permission changes using documentation-only IP ranges.",
+    descriptionSv:
+      "Syntetiska inloggningar, MFA-utmaningar och behörighetsändringar med dokumentations-IP.",
+    descriptionEn:
+      "Synthetic sign-ins, MFA challenges, and permission changes using documentation-only IP ranges.",
     category: "security",
     tags: ["Security", "Audit", "MFA"],
     config: { count: 200, language: "sv", tableName: "synthetic_security_audit" },
@@ -187,6 +245,12 @@ export const PRESET_TEMPLATES: PresetTemplate[] = [
     descriptionEn: "Person records using fruit for first names and flowers for last names.",
     category: "personal",
     tags: ["Integritet", "Testidentiteter", "Namnmaskering"],
-    config: { count: 100, country: "SE", language: "sv", nameStyle: "fruit-flower", tableName: "synthetic_fruit_flower_people" },
+    config: {
+      count: 100,
+      country: "SE",
+      language: "sv",
+      nameStyle: "fruit-flower",
+      tableName: "synthetic_fruit_flower_people",
+    },
   },
 ];

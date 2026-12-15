@@ -16,14 +16,32 @@ export default function AIAdvisor({ language, dataset, testCases }: Props) {
   const missingCases = testCases.length === 0;
   const suggestions = [
     missingDataset
-      ? t("Generera ett syntetiskt dataset innan du analyserar datakvalitet.", "Generate a synthetic dataset before analyzing data quality.")
-      : t("Kontrollera datakvalitet och identifiera avvikande rader.", "Check data quality and identify anomalous rows."),
+      ? t(
+          "Generera ett syntetiskt dataset innan du analyserar datakvalitet.",
+          "Generate a synthetic dataset before analyzing data quality.",
+        )
+      : t(
+          "Kontrollera datakvalitet och identifiera avvikande rader.",
+          "Check data quality and identify anomalous rows.",
+        ),
     missingCases
-      ? t("Skapa avvikande, gräns- och negativa testfall.", "Create edge, boundary and negative test cases.")
-      : t(`${testCases.length} testfall finns. Kontrollera täckning mot viktiga fält.`, `${testCases.length} test cases exist. Check coverage against important fields.`),
+      ? t(
+          "Skapa avvikande, gräns- och negativa testfall.",
+          "Create edge, boundary and negative test cases.",
+        )
+      : t(
+          `${testCases.length} testfall finns. Kontrollera täckning mot viktiga fält.`,
+          `${testCases.length} test cases exist. Check coverage against important fields.`,
+        ),
     dataset
-      ? t("Skapa ett körningspaket för att bevara testdata, seed och bevis.", "Create a run package to preserve test data, seed and evidence.")
-      : t("Jämför resultaten först när ett dataset och testfall är på plats.", "Compare results after a dataset and test cases are in place."),
+      ? t(
+          "Skapa ett körningspaket för att bevara testdata, seed och bevis.",
+          "Create a run package to preserve test data, seed and evidence.",
+        )
+      : t(
+          "Jämför resultaten först när ett dataset och testfall är på plats.",
+          "Compare results after a dataset and test cases are in place.",
+        ),
   ];
 
   return (
@@ -43,7 +61,10 @@ export default function AIAdvisor({ language, dataset, testCases }: Props) {
         </CardHeader>
         <CardContent className="space-y-2">
           {suggestions.map((suggestion, index) => (
-            <div key={suggestion} className="flex items-start gap-2 rounded-md border border-border p-3 text-sm">
+            <div
+              key={suggestion}
+              className="flex items-start gap-2 rounded-md border border-border p-3 text-sm"
+            >
               {index === 0 && missingDataset ? (
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
               ) : (

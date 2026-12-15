@@ -75,7 +75,8 @@ describe("synthetic data generator", () => {
   });
 
   it("keeps insurance report dates on or after incident dates", () => {
-    const rows = generateDataset({ ...createDefaultConfig("insurance"), count: 100 }).tables[0]!.rows;
+    const rows = generateDataset({ ...createDefaultConfig("insurance"), count: 100 }).tables[0]!
+      .rows;
 
     expect(rows.every((row) => String(row.reported_date) >= String(row.incident_date))).toBe(true);
   });

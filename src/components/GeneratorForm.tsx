@@ -5,11 +5,24 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { GENERATOR_CATEGORIES } from "@/lib/generator/types";
-import type { CountryCode, DataComplexity, GeneratorCategory, GeneratorConfig, GenderMode, RandomizationLevel } from "@/lib/generator/types";
+import type {
+  CountryCode,
+  DataComplexity,
+  GeneratorCategory,
+  GeneratorConfig,
+  GenderMode,
+  RandomizationLevel,
+} from "@/lib/generator/types";
 import { useAppPrefs } from "@/lib/i18n";
 
 const COUNTRIES: Array<{ code: CountryCode; label: string }> = [
@@ -53,32 +66,50 @@ export function GeneratorForm({ config, onChange, onCategoryChange }: Props) {
     setNewFieldName("");
     setNewFieldVals("");
   };
-  const supportsPersonNames = ["personal", "company", "ecommerce", "hr", "support"].includes(config.category);
+  const supportsPersonNames = ["personal", "company", "ecommerce", "hr", "support"].includes(
+    config.category,
+  );
 
   return (
     <Card>
       <CardHeader className="pb-3">
-        <CardTitle className="font-display text-base">{t("1. Välj vad datan ska handla om", "1. Choose what the data represents")}</CardTitle>
+        <CardTitle className="font-display text-base">
+          {t("1. Välj vad datan ska handla om", "1. Choose what the data represents")}
+        </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="space-y-1.5">
-          <Label htmlFor="generator-category">{t("Vad ska testdatan handla om?", "What should the test data be about?")}</Label>
-          <Select value={config.category} onValueChange={(value) => onCategoryChange(value as GeneratorCategory)}>
-            <SelectTrigger id="generator-category"><SelectValue /></SelectTrigger>
+          <Label htmlFor="generator-category">
+            {t("Vad ska testdatan handla om?", "What should the test data be about?")}
+          </Label>
+          <Select
+            value={config.category}
+            onValueChange={(value) => onCategoryChange(value as GeneratorCategory)}
+          >
+            <SelectTrigger id="generator-category">
+              <SelectValue />
+            </SelectTrigger>
             <SelectContent>
               {GENERATOR_CATEGORIES.map((category) => (
-                <SelectItem key={category.id} value={category.id}>{lang === "sv" ? category.sv : category.en}</SelectItem>
+                <SelectItem key={category.id} value={category.id}>
+                  {lang === "sv" ? category.sv : category.en}
+                </SelectItem>
               ))}
             </SelectContent>
           </Select>
           <p className="text-xs text-muted-foreground">
-            {t("Välj ett ämne. Du kan ändra antal och anpassa innehållet efteråt.", "Choose a topic. You can change the amount and customize the content next.")}
+            {t(
+              "Välj ett ämne. Du kan ändra antal och anpassa innehållet efteråt.",
+              "Choose a topic. You can change the amount and customize the content next.",
+            )}
           </p>
         </div>
 
         <Tabs defaultValue="basic">
           <TabsList className="grid w-full grid-cols-3">
-            <TabsTrigger value="basic">{t("2. Grundinställningar", "2. Basic settings")}</TabsTrigger>
+            <TabsTrigger value="basic">
+              {t("2. Grundinställningar", "2. Basic settings")}
+            </TabsTrigger>
             <TabsTrigger value="advanced">{t("Avancerat", "Advanced")}</TabsTrigger>
             <TabsTrigger value="fields">{t("Egna fält", "Custom fields")}</TabsTrigger>
           </TabsList>
@@ -86,18 +117,24 @@ export function GeneratorForm({ config, onChange, onCategoryChange }: Props) {
           <TabsContent value="basic" className="space-y-3 pt-3">
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1">
-                <Label htmlFor="gen-count">{t("Antal rader (1–5000)", "Record count (1–5000)")}</Label>
+                <Label htmlFor="gen-count">
+                  {t("Antal rader (1–5000)", "Record count (1–5000)")}
+                </Label>
                 <Input
                   id="gen-count"
                   type="number"
                   min={1}
                   max={5000}
                   value={config.count}
-                  onChange={(e) => onChange((p) => ({ ...p, count: clampInt(e.target.value, 1, 5000, 50) }))}
+                  onChange={(e) =>
+                    onChange((p) => ({ ...p, count: clampInt(e.target.value, 1, 5000, 50) }))
+                  }
                 />
               </div>
               <div className="space-y-1">
-                <Label htmlFor="gen-table">{t("Tabellnamn (SQL/XLSX)", "Table name (SQL/XLSX)")}</Label>
+                <Label htmlFor="gen-table">
+                  {t("Tabellnamn (SQL/XLSX)", "Table name (SQL/XLSX)")}
+                </Label>
                 <Input
                   id="gen-table"
                   value={config.tableName}
@@ -109,7 +146,10 @@ export function GeneratorForm({ config, onChange, onCategoryChange }: Props) {
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1">
                 <Label>{t("Land", "Country")}</Label>
-                <Select value={config.country} onValueChange={(v) => onChange((p) => ({ ...p, country: v as CountryCode }))}>
+                <Select
+                  value={config.country}
+                  onValueChange={(v) => onChange((p) => ({ ...p, country: v as CountryCode }))}
+                >
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
@@ -155,8 +195,15 @@ export function GeneratorForm({ config, onChange, onCategoryChange }: Props) {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="standard">{t("Fiktiva förnamn och efternamn", "Fictional first and last names")}</SelectItem>
-                    <SelectItem value="fruit-flower">{t("Frukt som förnamn · blomma som efternamn", "Fruit first name · flower last name")}</SelectItem>
+                    <SelectItem value="standard">
+                      {t("Fiktiva förnamn och efternamn", "Fictional first and last names")}
+                    </SelectItem>
+                    <SelectItem value="fruit-flower">
+                      {t(
+                        "Frukt som förnamn · blomma som efternamn",
+                        "Fruit first name · flower last name",
+                      )}
+                    </SelectItem>
                   </SelectContent>
                 </Select>
                 <p className="text-xs text-muted-foreground">
@@ -171,7 +218,12 @@ export function GeneratorForm({ config, onChange, onCategoryChange }: Props) {
             {(config.category === "ecommerce" || config.category === "personal") && (
               <div className="space-y-2 rounded-md border border-border bg-surface-subtle p-3">
                 <div className="flex items-center justify-between">
-                  <Label htmlFor="rel-switch">{t("Relationellt dataset (Kunder → Ordrar → Transaktioner)", "Relational dataset (Customers → Orders → Transactions)")}</Label>
+                  <Label htmlFor="rel-switch">
+                    {t(
+                      "Relationellt dataset (Kunder → Ordrar → Transaktioner)",
+                      "Relational dataset (Customers → Orders → Transactions)",
+                    )}
+                  </Label>
                   <Switch
                     id="rel-switch"
                     checked={config.relational.enabled}
@@ -192,13 +244,18 @@ export function GeneratorForm({ config, onChange, onCategoryChange }: Props) {
                         onChange={(e) =>
                           onChange((p) => ({
                             ...p,
-                            relational: { ...p.relational, ordersPerCustomer: clampInt(e.target.value, 1, 10, 2) },
+                            relational: {
+                              ...p.relational,
+                              ordersPerCustomer: clampInt(e.target.value, 1, 10, 2),
+                            },
                           }))
                         }
                       />
                     </div>
                     <div className="space-y-1">
-                      <Label className="text-xs">{t("Transaktioner / order", "Txns / order")}</Label>
+                      <Label className="text-xs">
+                        {t("Transaktioner / order", "Txns / order")}
+                      </Label>
                       <Input
                         type="number"
                         min={1}
@@ -207,7 +264,10 @@ export function GeneratorForm({ config, onChange, onCategoryChange }: Props) {
                         onChange={(e) =>
                           onChange((p) => ({
                             ...p,
-                            relational: { ...p.relational, transactionsPerOrder: clampInt(e.target.value, 1, 5, 1) },
+                            relational: {
+                              ...p.relational,
+                              transactionsPerOrder: clampInt(e.target.value, 1, 5, 1),
+                            },
                           }))
                         }
                       />
@@ -234,7 +294,8 @@ export function GeneratorForm({ config, onChange, onCategoryChange }: Props) {
                         enabled: complexity === "basic" ? field.required : true,
                       })),
                       relational:
-                        complexity === "enterprise" && (p.category === "personal" || p.category === "ecommerce")
+                        complexity === "enterprise" &&
+                        (p.category === "personal" || p.category === "ecommerce")
                           ? { ...p.relational, enabled: true }
                           : p.relational,
                     }));
@@ -244,15 +305,24 @@ export function GeneratorForm({ config, onChange, onCategoryChange }: Props) {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="basic">{t("Basic — endast obligatoriska fält", "Basic — required fields only")}</SelectItem>
-                    <SelectItem value="standard">{t("Standard — alla fält", "Standard — all fields")}</SelectItem>
-                    <SelectItem value="enterprise">{t("Enterprise — fält och relationer", "Enterprise — fields and relations")}</SelectItem>
+                    <SelectItem value="basic">
+                      {t("Basic — endast obligatoriska fält", "Basic — required fields only")}
+                    </SelectItem>
+                    <SelectItem value="standard">
+                      {t("Standard — alla fält", "Standard — all fields")}
+                    </SelectItem>
+                    <SelectItem value="enterprise">
+                      {t("Enterprise — fält och relationer", "Enterprise — fields and relations")}
+                    </SelectItem>
                   </SelectContent>
                 </Select>
               </div>
               <div className="space-y-1">
                 <Label>{t("Könsfördelning", "Gender mode")}</Label>
-                <Select value={config.genderMode} onValueChange={(v) => onChange((p) => ({ ...p, genderMode: v as GenderMode }))}>
+                <Select
+                  value={config.genderMode}
+                  onValueChange={(v) => onChange((p) => ({ ...p, genderMode: v as GenderMode }))}
+                >
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
@@ -261,7 +331,9 @@ export function GeneratorForm({ config, onChange, onCategoryChange }: Props) {
                     <SelectItem value="random">{t("Slumpad", "Random")}</SelectItem>
                     <SelectItem value="female">{t("Endast kvinna", "Female only")}</SelectItem>
                     <SelectItem value="male">{t("Endast man", "Male only")}</SelectItem>
-                    <SelectItem value="nonbinary">{t("Endast icke-binär", "Non-binary only")}</SelectItem>
+                    <SelectItem value="nonbinary">
+                      {t("Endast icke-binär", "Non-binary only")}
+                    </SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -269,14 +341,18 @@ export function GeneratorForm({ config, onChange, onCategoryChange }: Props) {
                 <Label>{t("Slumpningsläge", "Randomization")}</Label>
                 <Select
                   value={config.randomization}
-                  onValueChange={(v) => onChange((p) => ({ ...p, randomization: v as RandomizationLevel }))}
+                  onValueChange={(v) =>
+                    onChange((p) => ({ ...p, randomization: v as RandomizationLevel }))
+                  }
                 >
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="balanced">{t("Balanserad", "Balanced")}</SelectItem>
-                    <SelectItem value="deterministic">{t("Deterministisk (seed)", "Deterministic (seed)")}</SelectItem>
+                    <SelectItem value="deterministic">
+                      {t("Deterministisk (seed)", "Deterministic (seed)")}
+                    </SelectItem>
                     <SelectItem value="high">{t("Hög variation", "High variation")}</SelectItem>
                   </SelectContent>
                 </Select>
@@ -288,7 +364,11 @@ export function GeneratorForm({ config, onChange, onCategoryChange }: Props) {
                 {(["female", "male", "nonbinary"] as const).map((g) => (
                   <div key={g} className="space-y-1">
                     <Label className="text-xs">
-                      {g === "female" ? t("Kvinna %", "Female %") : g === "male" ? t("Man %", "Male %") : t("Icke-binär %", "Non-binary %")}
+                      {g === "female"
+                        ? t("Kvinna %", "Female %")
+                        : g === "male"
+                          ? t("Man %", "Male %")
+                          : t("Icke-binär %", "Non-binary %")}
                     </Label>
                     <Input
                       type="number"
@@ -298,7 +378,10 @@ export function GeneratorForm({ config, onChange, onCategoryChange }: Props) {
                       onChange={(e) =>
                         onChange((p) => ({
                           ...p,
-                          genderDistribution: { ...p.genderDistribution, [g]: clampInt(e.target.value, 0, 100, 0) },
+                          genderDistribution: {
+                            ...p.genderDistribution,
+                            [g]: clampInt(e.target.value, 0, 100, 0),
+                          },
                         }))
                       }
                     />
@@ -315,7 +398,9 @@ export function GeneratorForm({ config, onChange, onCategoryChange }: Props) {
                   min={0}
                   max={100}
                   value={config.ageMin}
-                  onChange={(e) => onChange((p) => ({ ...p, ageMin: clampInt(e.target.value, 0, 100, 18) }))}
+                  onChange={(e) =>
+                    onChange((p) => ({ ...p, ageMin: clampInt(e.target.value, 0, 100, 18) }))
+                  }
                 />
               </div>
               <div className="space-y-1">
@@ -325,7 +410,9 @@ export function GeneratorForm({ config, onChange, onCategoryChange }: Props) {
                   min={0}
                   max={110}
                   value={config.ageMax}
-                  onChange={(e) => onChange((p) => ({ ...p, ageMax: clampInt(e.target.value, 0, 110, 70) }))}
+                  onChange={(e) =>
+                    onChange((p) => ({ ...p, ageMax: clampInt(e.target.value, 0, 110, 70) }))
+                  }
                 />
               </div>
               <div className="space-y-1">
@@ -335,7 +422,9 @@ export function GeneratorForm({ config, onChange, onCategoryChange }: Props) {
                   min={0}
                   max={80}
                   value={config.nullPercentage}
-                  onChange={(e) => onChange((p) => ({ ...p, nullPercentage: clampInt(e.target.value, 0, 80, 0) }))}
+                  onChange={(e) =>
+                    onChange((p) => ({ ...p, nullPercentage: clampInt(e.target.value, 0, 80, 0) }))
+                  }
                 />
               </div>
               <div className="space-y-1">
@@ -345,7 +434,12 @@ export function GeneratorForm({ config, onChange, onCategoryChange }: Props) {
                   min={0}
                   max={50}
                   value={config.duplicatePercentage}
-                  onChange={(e) => onChange((p) => ({ ...p, duplicatePercentage: clampInt(e.target.value, 0, 50, 0) }))}
+                  onChange={(e) =>
+                    onChange((p) => ({
+                      ...p,
+                      duplicatePercentage: clampInt(e.target.value, 0, 50, 0),
+                    }))
+                  }
                 />
               </div>
             </div>
@@ -353,11 +447,19 @@ export function GeneratorForm({ config, onChange, onCategoryChange }: Props) {
             <div className="grid grid-cols-2 gap-2">
               <div className="space-y-1">
                 <Label className="text-xs">{t("Startdatum", "Start date")}</Label>
-                <Input type="date" value={config.dateStart} onChange={(e) => onChange((p) => ({ ...p, dateStart: e.target.value }))} />
+                <Input
+                  type="date"
+                  value={config.dateStart}
+                  onChange={(e) => onChange((p) => ({ ...p, dateStart: e.target.value }))}
+                />
               </div>
               <div className="space-y-1">
                 <Label className="text-xs">{t("Slutdatum", "End date")}</Label>
-                <Input type="date" value={config.dateEnd} onChange={(e) => onChange((p) => ({ ...p, dateEnd: e.target.value }))} />
+                <Input
+                  type="date"
+                  value={config.dateEnd}
+                  onChange={(e) => onChange((p) => ({ ...p, dateEnd: e.target.value }))}
+                />
               </div>
             </div>
 
@@ -367,7 +469,9 @@ export function GeneratorForm({ config, onChange, onCategoryChange }: Props) {
                 <Input
                   type="number"
                   value={config.numMin}
-                  onChange={(e) => onChange((p) => ({ ...p, numMin: clampInt(e.target.value, 0, 10000000, 0) }))}
+                  onChange={(e) =>
+                    onChange((p) => ({ ...p, numMin: clampInt(e.target.value, 0, 10000000, 0) }))
+                  }
                 />
               </div>
               <div className="space-y-1">
@@ -375,7 +479,12 @@ export function GeneratorForm({ config, onChange, onCategoryChange }: Props) {
                 <Input
                   type="number"
                   value={config.numMax}
-                  onChange={(e) => onChange((p) => ({ ...p, numMax: clampInt(e.target.value, 1, 10000000, 50000) }))}
+                  onChange={(e) =>
+                    onChange((p) => ({
+                      ...p,
+                      numMax: clampInt(e.target.value, 1, 10000000, 50000),
+                    }))
+                  }
                 />
               </div>
               <div className="space-y-1">
@@ -383,7 +492,9 @@ export function GeneratorForm({ config, onChange, onCategoryChange }: Props) {
                 <Input
                   type="number"
                   value={config.seed}
-                  onChange={(e) => onChange((p) => ({ ...p, seed: clampInt(e.target.value, 1, 99999999, 202601) }))}
+                  onChange={(e) =>
+                    onChange((p) => ({ ...p, seed: clampInt(e.target.value, 1, 99999999, 202601) }))
+                  }
                 />
               </div>
             </div>
@@ -392,14 +503,19 @@ export function GeneratorForm({ config, onChange, onCategoryChange }: Props) {
           <TabsContent value="fields" className="space-y-3 pt-3">
             <div className="max-h-60 space-y-1.5 overflow-y-auto pr-1">
               {config.fields.map((field, idx) => (
-                <div key={field.key} className="flex items-center gap-2 rounded border border-border px-2.5 py-1.5">
+                <div
+                  key={field.key}
+                  className="flex items-center gap-2 rounded border border-border px-2.5 py-1.5"
+                >
                   <Checkbox
                     aria-label={t(`Visa fältet ${field.key}`, `Include field ${field.key}`)}
                     checked={field.enabled}
                     onCheckedChange={(checked) =>
                       onChange((p) => ({
                         ...p,
-                        fields: p.fields.map((f, i) => (i === idx ? { ...f, enabled: checked === true } : f)),
+                        fields: p.fields.map((f, i) =>
+                          i === idx ? { ...f, enabled: checked === true } : f,
+                        ),
                       }))
                     }
                   />
@@ -408,7 +524,9 @@ export function GeneratorForm({ config, onChange, onCategoryChange }: Props) {
                     onChange={(e) =>
                       onChange((p) => ({
                         ...p,
-                        fields: p.fields.map((f, i) => (i === idx ? { ...f, customName: e.target.value } : f)),
+                        fields: p.fields.map((f, i) =>
+                          i === idx ? { ...f, customName: e.target.value } : f,
+                        ),
                       }))
                     }
                     className="h-7 font-mono text-xs"
@@ -418,12 +536,20 @@ export function GeneratorForm({ config, onChange, onCategoryChange }: Props) {
                     variant="ghost"
                     size="sm"
                     className="h-7 shrink-0 px-1.5 text-[10px]"
-                    aria-label={t(`Ändra obligatorisk status för ${field.key}`, `Change required status for ${field.key}`)}
-                    title={t("Avgör om fältet kan innehålla NULL", "Controls whether this field can contain NULL")}
+                    aria-label={t(
+                      `Ändra obligatorisk status för ${field.key}`,
+                      `Change required status for ${field.key}`,
+                    )}
+                    title={t(
+                      "Avgör om fältet kan innehålla NULL",
+                      "Controls whether this field can contain NULL",
+                    )}
                     onClick={() =>
                       onChange((p) => ({
                         ...p,
-                        fields: p.fields.map((f, i) => (i === idx ? { ...f, required: !f.required } : f)),
+                        fields: p.fields.map((f, i) =>
+                          i === idx ? { ...f, required: !f.required } : f,
+                        ),
                       }))
                     }
                   >
@@ -437,7 +563,10 @@ export function GeneratorForm({ config, onChange, onCategoryChange }: Props) {
             <div className="space-y-2 border-t border-border pt-3">
               <Label className="text-xs">{t("Egna fält", "Custom fields")}</Label>
               {config.customFields.map((cf) => (
-                <div key={cf.id} className="flex items-center justify-between gap-2 rounded bg-surface-subtle px-2.5 py-1.5 text-xs">
+                <div
+                  key={cf.id}
+                  className="flex items-center justify-between gap-2 rounded bg-surface-subtle px-2.5 py-1.5 text-xs"
+                >
                   <span className="truncate font-mono">
                     {cf.name}: {cf.values.join(", ") || "SYN-VAL"}
                   </span>
@@ -448,7 +577,10 @@ export function GeneratorForm({ config, onChange, onCategoryChange }: Props) {
                     className="h-6 w-6"
                     aria-label={t(`Ta bort fältet ${cf.name}`, `Remove field ${cf.name}`)}
                     onClick={() =>
-                      onChange((p) => ({ ...p, customFields: p.customFields.filter((x) => x.id !== cf.id) }))
+                      onChange((p) => ({
+                        ...p,
+                        customFields: p.customFields.filter((x) => x.id !== cf.id),
+                      }))
                     }
                   >
                     <Trash2 className="h-3.5 w-3.5" />

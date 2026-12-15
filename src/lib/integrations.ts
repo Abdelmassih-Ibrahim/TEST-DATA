@@ -13,7 +13,11 @@ export interface IntegrationConfig {
 
 const KEY = "dataforge:integrations";
 
-export const INTEGRATION_DEFINITIONS: Array<{ id: IntegrationType; name: string; scopes: string[] }> = [
+export const INTEGRATION_DEFINITIONS: Array<{
+  id: IntegrationType;
+  name: string;
+  scopes: string[];
+}> = [
   { id: "jira", name: "Jira", scopes: ["issues:read", "issues:write"] },
   { id: "github", name: "GitHub", scopes: ["issues:read", "issues:write", "checks:write"] },
   { id: "azure-devops", name: "Azure DevOps", scopes: ["work-items:read", "work-items:write"] },

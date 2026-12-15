@@ -73,7 +73,14 @@ const QUICK_CATS: Array<{
 function DashboardPage() {
   const { lang, t } = useAppPrefs();
   const { user } = useAuth();
-  const { applyCategory, loadPartialConfig, localDatasets, localConfigs, activityLog, activeProject } = useWorkspace();
+  const {
+    applyCategory,
+    loadPartialConfig,
+    localDatasets,
+    localConfigs,
+    activityLog,
+    activeProject,
+  } = useWorkspace();
   const navigate = useNavigate();
 
   const cloudQuery = useQuery({
@@ -185,16 +192,37 @@ function DashboardPage() {
         </div>
       </section>
 
-      <section aria-labelledby="qa-overview-title" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <section
+        aria-labelledby="qa-overview-title"
+        className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
+      >
         {[
-          { title: t("QA-dataset", "QA datasets"), value: datasets.length, detail: t("Genererade under projektet", "Generated within project scope") },
-          { title: t("Testdata rader", "Test data rows"), value: totalRows.toLocaleString(), detail: t("Totalt syntetiska rader", "Total synthetic rows") },
-          { title: t("Konfigurationer", "Configurations"), value: configs.length, detail: t("Återanvändbara startval", "Reusable starting configurations") },
-          { title: t("Aktiv projektmiljö", "Active project environment"), value: activeProject.environment, detail: activeProject.name },
+          {
+            title: t("QA-dataset", "QA datasets"),
+            value: datasets.length,
+            detail: t("Genererade under projektet", "Generated within project scope"),
+          },
+          {
+            title: t("Testdata rader", "Test data rows"),
+            value: totalRows.toLocaleString(),
+            detail: t("Totalt syntetiska rader", "Total synthetic rows"),
+          },
+          {
+            title: t("Konfigurationer", "Configurations"),
+            value: configs.length,
+            detail: t("Återanvändbara startval", "Reusable starting configurations"),
+          },
+          {
+            title: t("Aktiv projektmiljö", "Active project environment"),
+            value: activeProject.environment,
+            detail: activeProject.name,
+          },
         ].map((metric) => (
           <Card key={metric.title}>
             <CardHeader className="pb-2">
-              <CardTitle className="text-xs font-medium text-muted-foreground">{metric.title}</CardTitle>
+              <CardTitle className="text-xs font-medium text-muted-foreground">
+                {metric.title}
+              </CardTitle>
             </CardHeader>
             <CardContent>
               <div className="truncate font-display text-2xl font-semibold">{metric.value}</div>
@@ -210,29 +238,70 @@ function DashboardPage() {
             {t("Vad vill du göra?", "What would you like to do?")}
           </h2>
           <p className="text-sm text-muted-foreground">
-            {t("Välj ett mål så öppnar vi rätt arbetsflöde.", "Choose a goal to open the right workflow.")}
+            {t(
+              "Välj ett mål så öppnar vi rätt arbetsflöde.",
+              "Choose a goal to open the right workflow.",
+            )}
           </p>
         </div>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <Link to="/generate" className="group rounded-xl border border-border bg-card p-4 transition-colors hover:border-primary/50 hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <Link
+            to="/generate"
+            className="group rounded-xl border border-border bg-card p-4 transition-colors hover:border-primary/50 hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
             <Dices className="mb-3 h-5 w-5 text-primary" />
             <span className="block font-medium">{t("Skapa testdata", "Create test data")}</span>
-            <span className="mt-1 block text-sm text-muted-foreground">{t("Bygg ett dataset från grunden eller en mall.", "Build a dataset from scratch or a template.")}</span>
+            <span className="mt-1 block text-sm text-muted-foreground">
+              {t(
+                "Bygg ett dataset från grunden eller en mall.",
+                "Build a dataset from scratch or a template.",
+              )}
+            </span>
           </Link>
-          <Link to="/test-intelligence" className="group rounded-xl border border-border bg-card p-4 transition-colors hover:border-primary/50 hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <Link
+            to="/test-intelligence"
+            className="group rounded-xl border border-border bg-card p-4 transition-colors hover:border-primary/50 hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
             <ClipboardCheck className="mb-3 h-5 w-5 text-primary" />
-            <span className="block font-medium">{t("Planera eller köra QA", "Plan or run QA")}</span>
-            <span className="mt-1 block text-sm text-muted-foreground">{t("Hantera testplaner, testfall och resultat.", "Manage test plans, cases and results.")}</span>
+            <span className="block font-medium">
+              {t("Planera eller köra QA", "Plan or run QA")}
+            </span>
+            <span className="mt-1 block text-sm text-muted-foreground">
+              {t(
+                "Hantera testplaner, testfall och resultat.",
+                "Manage test plans, cases and results.",
+              )}
+            </span>
           </Link>
-          <Link to="/api" className="group rounded-xl border border-border bg-card p-4 transition-colors hover:border-primary/50 hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <Link
+            to="/api"
+            className="group rounded-xl border border-border bg-card p-4 transition-colors hover:border-primary/50 hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
             <PlugZap className="mb-3 h-5 w-5 text-primary" />
-            <span className="block font-medium">{t("Ansluta via API", "Connect through the API")}</span>
-            <span className="mt-1 block text-sm text-muted-foreground">{t("Hitta API-nycklar och integrationshjälp.", "Find API keys and integration guidance.")}</span>
+            <span className="block font-medium">
+              {t("Ansluta via API", "Connect through the API")}
+            </span>
+            <span className="mt-1 block text-sm text-muted-foreground">
+              {t(
+                "Hitta API-nycklar och integrationshjälp.",
+                "Find API keys and integration guidance.",
+              )}
+            </span>
           </Link>
-          <Link to="/datasets" className="group rounded-xl border border-border bg-card p-4 transition-colors hover:border-primary/50 hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <Link
+            to="/datasets"
+            className="group rounded-xl border border-border bg-card p-4 transition-colors hover:border-primary/50 hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
             <FolderOpen className="mb-3 h-5 w-5 text-primary" />
-            <span className="block font-medium">{t("Fortsätta där jag slutade", "Continue where I left off")}</span>
-            <span className="mt-1 block text-sm text-muted-foreground">{t("Öppna sparade dataset och konfigurationer.", "Open saved datasets and configurations.")}</span>
+            <span className="block font-medium">
+              {t("Fortsätta där jag slutade", "Continue where I left off")}
+            </span>
+            <span className="mt-1 block text-sm text-muted-foreground">
+              {t(
+                "Öppna sparade dataset och konfigurationer.",
+                "Open saved datasets and configurations.",
+              )}
+            </span>
           </Link>
         </div>
       </section>
@@ -241,100 +310,112 @@ function DashboardPage() {
         <summary className="cursor-pointer list-none px-4 py-3 font-medium marker:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
           <span className="flex items-center justify-between">
             {t("Visa detaljerad översikt och snabbstart", "Show detailed overview and quick start")}
-            <span aria-hidden="true" className="text-muted-foreground transition-transform group-open:rotate-180">⌄</span>
+            <span
+              aria-hidden="true"
+              className="text-muted-foreground transition-transform group-open:rotate-180"
+            >
+              ⌄
+            </span>
           </span>
         </summary>
         <div className="space-y-6 border-t border-border p-4">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between pb-2">
+                <CardTitle className="text-xs font-medium text-muted-foreground">
+                  {t("Genererade dataset", "Generated datasets")}
+                </CardTitle>
+                <Database className="h-4 w-4 text-primary" />
+              </CardHeader>
+              <CardContent>
+                <div className="font-display text-2xl font-semibold">{datasets.length}</div>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between pb-2">
+                <CardTitle className="text-xs font-medium text-muted-foreground">
+                  {t("Syntetiska rader", "Synthetic records")}
+                </CardTitle>
+                <Layers className="h-4 w-4 text-primary" />
+              </CardHeader>
+              <CardContent>
+                <div className="font-display text-2xl font-semibold">
+                  {totalRows.toLocaleString()}
+                </div>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between pb-2">
+                <CardTitle className="text-xs font-medium text-muted-foreground">
+                  {t("Sparade konfigurationer", "Saved configs")}
+                </CardTitle>
+                <Star className="h-4 w-4 text-warning" />
+              </CardHeader>
+              <CardContent>
+                <div className="font-display text-2xl font-semibold">{configs.length}</div>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between pb-2">
+                <CardTitle className="text-xs font-medium text-muted-foreground">
+                  {t("Aktiva API-nycklar", "Active API keys")}
+                </CardTitle>
+                <KeyRound className="h-4 w-4 text-success" />
+              </CardHeader>
+              <CardContent>
+                <div className="font-display text-2xl font-semibold">{apiKeysCount}</div>
+              </CardContent>
+            </Card>
+          </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-xs font-medium text-muted-foreground">
-              {t("Genererade dataset", "Generated datasets")}
-            </CardTitle>
-            <Database className="h-4 w-4 text-primary" />
-          </CardHeader>
-          <CardContent>
-            <div className="font-display text-2xl font-semibold">{datasets.length}</div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-xs font-medium text-muted-foreground">
-              {t("Syntetiska rader", "Synthetic records")}
-            </CardTitle>
-            <Layers className="h-4 w-4 text-primary" />
-          </CardHeader>
-          <CardContent>
-            <div className="font-display text-2xl font-semibold">{totalRows.toLocaleString()}</div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-xs font-medium text-muted-foreground">
-              {t("Sparade konfigurationer", "Saved configs")}
-            </CardTitle>
-            <Star className="h-4 w-4 text-warning" />
-          </CardHeader>
-          <CardContent>
-            <div className="font-display text-2xl font-semibold">{configs.length}</div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-xs font-medium text-muted-foreground">
-              {t("Aktiva API-nycklar", "Active API keys")}
-            </CardTitle>
-            <KeyRound className="h-4 w-4 text-success" />
-          </CardHeader>
-          <CardContent>
-            <div className="font-display text-2xl font-semibold">{apiKeysCount}</div>
-          </CardContent>
-        </Card>
-      </div>
+          <div className="grid gap-6 lg:grid-cols-3">
+            <Card className="lg:col-span-2">
+              <CardHeader className="pb-2">
+                <CardTitle className="font-display text-base">
+                  {t("Dataset per kategori", "Datasets by category")}
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="h-64">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={chartData}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+                    <XAxis
+                      dataKey="name"
+                      tick={{ fontSize: 10 }}
+                      interval={0}
+                      angle={-25}
+                      textAnchor="end"
+                      height={56}
+                    />
+                    <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
+                    <Tooltip />
+                    <Bar dataKey="datasets" fill="var(--chart-1)" radius={[4, 4, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </CardContent>
+            </Card>
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
-          <CardHeader className="pb-2">
-            <CardTitle className="font-display text-base">
-              {t("Dataset per kategori", "Datasets by category")}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="h-64">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={chartData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-                <XAxis dataKey="name" tick={{ fontSize: 10 }} interval={0} angle={-25} textAnchor="end" height={56} />
-                <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
-                <Tooltip />
-                <Bar dataKey="datasets" fill="var(--chart-1)" radius={[4, 4, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="font-display text-base">
-              {t("Snabbstarta kategori", "Quick launch")}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="grid grid-cols-2 gap-2">
-            {QUICK_CATS.map((cat) => (
-              <Button
-                key={cat.id}
-                variant="outline"
-                className="justify-start"
-                onClick={() => launchCategory(cat.id)}
-              >
-                <cat.icon className="mr-2 h-4 w-4 text-primary" />
-                {lang === "sv" ? cat.sv : cat.en}
-              </Button>
-            ))}
-          </CardContent>
-        </Card>
-      </div>
-
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="font-display text-base">
+                  {t("Snabbstarta kategori", "Quick launch")}
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="grid grid-cols-2 gap-2">
+                {QUICK_CATS.map((cat) => (
+                  <Button
+                    key={cat.id}
+                    variant="outline"
+                    className="justify-start"
+                    onClick={() => launchCategory(cat.id)}
+                  >
+                    <cat.icon className="mr-2 h-4 w-4 text-primary" />
+                    {lang === "sv" ? cat.sv : cat.en}
+                  </Button>
+                ))}
+              </CardContent>
+            </Card>
+          </div>
         </div>
       </details>
 
@@ -400,7 +481,9 @@ function DashboardPage() {
                 >
                   <div className="min-w-0">
                     <div className="truncate font-medium">{cfg.name}</div>
-                    <div className="text-xs text-muted-foreground">{getGeneratorCategoryLabel(cfg.category, lang)}</div>
+                    <div className="text-xs text-muted-foreground">
+                      {getGeneratorCategoryLabel(cfg.category, lang)}
+                    </div>
                   </div>
                   <Button
                     size="sm"
@@ -423,21 +506,47 @@ function DashboardPage() {
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="font-display text-base">{t("Senaste aktivitet", "Recent activity")}</CardTitle>
+            <CardTitle className="font-display text-base">
+              {t("Senaste aktivitet", "Recent activity")}
+            </CardTitle>
             <Clock3 className="h-4 w-4 text-primary" />
           </CardHeader>
           <CardContent className="space-y-2">
             <div className="mb-3 rounded-md bg-surface-subtle px-3 py-2 text-xs text-muted-foreground">
-              {t("Projekt", "Project")}: <span className="font-medium text-foreground">{activeProject.name}</span> · {activeProject.environment}
+              {t("Projekt", "Project")}:{" "}
+              <span className="font-medium text-foreground">{activeProject.name}</span> ·{" "}
+              {activeProject.environment}
             </div>
             {activityLog.length === 0 ? (
-              <p className="py-2 text-sm text-muted-foreground">{t("Aktiviteter visas när du börjar arbeta.", "Activity appears as you work.")}</p>
-            ) : activityLog.slice(0, 5).map((activity) => (
-              <div key={activity.id} className="flex items-start justify-between gap-3 rounded-md border border-border px-3 py-2 text-sm">
-                <div className="min-w-0"><div className="truncate font-medium">{t(activity.type === "dataset_generated" ? "Dataset genererat" : "Dataset uppdaterat", activity.title)}</div><div className="truncate text-xs text-muted-foreground">{activity.detail}</div></div>
-                <time className="shrink-0 text-[11px] text-muted-foreground" dateTime={activity.created_at}>{new Date(activity.created_at).toLocaleDateString()}</time>
-              </div>
-            ))}
+              <p className="py-2 text-sm text-muted-foreground">
+                {t("Aktiviteter visas när du börjar arbeta.", "Activity appears as you work.")}
+              </p>
+            ) : (
+              activityLog.slice(0, 5).map((activity) => (
+                <div
+                  key={activity.id}
+                  className="flex items-start justify-between gap-3 rounded-md border border-border px-3 py-2 text-sm"
+                >
+                  <div className="min-w-0">
+                    <div className="truncate font-medium">
+                      {t(
+                        activity.type === "dataset_generated"
+                          ? "Dataset genererat"
+                          : "Dataset uppdaterat",
+                        activity.title,
+                      )}
+                    </div>
+                    <div className="truncate text-xs text-muted-foreground">{activity.detail}</div>
+                  </div>
+                  <time
+                    className="shrink-0 text-[11px] text-muted-foreground"
+                    dateTime={activity.created_at}
+                  >
+                    {new Date(activity.created_at).toLocaleDateString()}
+                  </time>
+                </div>
+              ))
+            )}
           </CardContent>
         </Card>
       </div>

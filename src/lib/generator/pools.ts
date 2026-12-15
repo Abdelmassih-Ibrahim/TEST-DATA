@@ -348,11 +348,55 @@ export const EMPLOYMENT_STATUS = {
 };
 
 export const FRUIT_NAMES = {
-  sv: ["Äpple", "Päron", "Plommon", "Körsbär", "Mango", "Kiwi", "Citron", "Blåbär", "Hallon", "Persika"],
-  en: ["Apple", "Pear", "Plum", "Cherry", "Mango", "Kiwi", "Lemon", "Blueberry", "Raspberry", "Peach"],
+  sv: [
+    "Äpple",
+    "Päron",
+    "Plommon",
+    "Körsbär",
+    "Mango",
+    "Kiwi",
+    "Citron",
+    "Blåbär",
+    "Hallon",
+    "Persika",
+  ],
+  en: [
+    "Apple",
+    "Pear",
+    "Plum",
+    "Cherry",
+    "Mango",
+    "Kiwi",
+    "Lemon",
+    "Blueberry",
+    "Raspberry",
+    "Peach",
+  ],
 };
 
 export const FLOWER_NAMES = {
-  sv: ["Tulpan", "Ros", "Lilja", "Orkidé", "Blåklocka", "Lavendel", "Pion", "Dahlia", "Krokus", "Solros"],
-  en: ["Tulip", "Rose", "Lily", "Orchid", "Bluebell", "Lavender", "Peony", "Dahlia", "Crocus", "Sunflower"],
+  sv: [
+    "Tulpan",
+    "Ros",
+    "Lilja",
+    "Orkidé",
+    "Blåklocka",
+    "Lavendel",
+    "Pion",
+    "Dahlia",
+    "Krokus",
+    "Solros",
+  ],
+  en: [
+    "Tulip",
+    "Rose",
+    "Lily",
+    "Orchid",
+    "Bluebell",
+    "Lavender",
+    "Peony",
+    "Dahlia",
+    "Crocus",
+    "Sunflower",
+  ],
 };

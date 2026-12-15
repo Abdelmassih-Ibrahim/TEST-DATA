@@ -1,6 +1,12 @@
 import { useState } from "react";
 import { toast } from "sonner";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -21,7 +27,12 @@ export function AuthModal() {
   const handleEmailAuth = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim() || password.length < 6) {
-      toast.error(t("Ange en giltig e-post och lösenord (minst 6 tecken).", "Enter a valid email and password (min 6 chars)."));
+      toast.error(
+        t(
+          "Ange en giltig e-post och lösenord (minst 6 tecken).",
+          "Enter a valid email and password (min 6 chars).",
+        ),
+      );
       return;
     }
     setBusy(true);
@@ -35,12 +46,19 @@ export function AuthModal() {
         const { error } = await supabase.auth.signUp({ email: email.trim(), password });
         if (error) throw error;
         toast.success(
-          t("Konto skapat! Kontrollera din e-post för bekräftelselänk.", "Account created! Check your email to confirm."),
+          t(
+            "Konto skapat! Kontrollera din e-post för bekräftelselänk.",
+            "Account created! Check your email to confirm.",
+          ),
         );
         setAuthModalOpen(false);
       }
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : t("Inloggningen misslyckades.", "Authentication failed."));
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : t("Inloggningen misslyckades.", "Authentication failed."),
+      );
     } finally {
       setBusy(false);
     }
@@ -49,11 +67,17 @@ export function AuthModal() {
   const handleOAuth = async (provider: "google") => {
     setBusy(true);
     try {
-      const res = await lovable.auth.signInWithOAuth(provider, { redirect_uri: window.location.origin });
+      const res = await lovable.auth.signInWithOAuth(provider, {
+        redirect_uri: window.location.origin,
+      });
       if (res.error) throw res.error;
       if (!res.redirected) setAuthModalOpen(false);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : t("Social inloggning misslyckades.", "Social sign-in failed."));
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : t("Social inloggning misslyckades.", "Social sign-in failed."),
+      );
     } finally {
       setBusy(false);
     }
@@ -64,7 +88,9 @@ export function AuthModal() {
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>
-            {mode === "signin" ? t("Logga in på DataForge", "Sign in to DataForge") : t("Skapa konto", "Create account")}
+            {mode === "signin"
+              ? t("Logga in på DataForge", "Sign in to DataForge")
+              : t("Skapa konto", "Create account")}
           </DialogTitle>
           <DialogDescription>
             {t(
@@ -75,21 +101,34 @@ export function AuthModal() {
         </DialogHeader>
 
         <div className="grid gap-2">
-          <Button type="button" variant="outline" disabled={busy} onClick={() => handleOAuth("google")}>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={busy}
+            onClick={() => handleOAuth("google")}
+          >
             {t("Fortsätt med Google", "Continue with Google")}
           </Button>
         </div>
 
         <div className="relative my-1 flex items-center">
           <Separator className="flex-1" />
-          <span className="px-2 text-xs text-muted-foreground">{t("eller e-post", "or email")}</span>
+          <span className="px-2 text-xs text-muted-foreground">
+            {t("eller e-post", "or email")}
+          </span>
           <Separator className="flex-1" />
         </div>
 
         <form onSubmit={handleEmailAuth} className="space-y-3">
           <div className="space-y-1.5">
             <Label htmlFor="auth-email">{t("E-post", "Email")}</Label>
-            <Input id="auth-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+            <Input
+              id="auth-email"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="auth-password">{t("Lösenord", "Password")}</Label>
@@ -108,7 +147,9 @@ export function AuthModal() {
         </form>
 
         <p className="text-center text-xs text-muted-foreground">
-          {mode === "signin" ? t("Saknar du konto?", "No account yet?") : t("Har du redan konto?", "Already have an account?")}{" "}
+          {mode === "signin"
+            ? t("Saknar du konto?", "No account yet?")
+            : t("Har du redan konto?", "Already have an account?")}{" "}
           <button
             type="button"
             className="font-medium text-primary underline-offset-4 hover:underline"

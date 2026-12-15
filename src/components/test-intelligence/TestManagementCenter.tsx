@@ -25,7 +25,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useWorkspace } from "@/lib/workspace-store";
-import { loadApiFixtures, loadBugReports, saveBugReports, type BugReport } from "@/lib/test-intelligence/workflows";
+import {
+  loadApiFixtures,
+  loadBugReports,
+  saveBugReports,
+  type BugReport,
+} from "@/lib/test-intelligence/workflows";
 
 type Status =
   "draft" | "ready" | "untested" | "passed" | "failed" | "blocked" | "skipped" | "deprecated";
@@ -143,7 +148,11 @@ function csvCell(value: string) {
   return `"${value.replaceAll('"', '""')}"`;
 }
 function safeLoadBugReports(): BugReport[] {
-  try { return loadBugReports(); } catch { return []; }
+  try {
+    return loadBugReports();
+  } catch {
+    return [];
+  }
 }
 function parseRequirements(
   text: string,
@@ -389,14 +398,43 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
   const activePlan = state.plans.find((plan) => plan.id === state.activePlanId);
   const activeSuite = state.suites.find((suiteItem) => suiteItem.id === activeSuiteId);
   const selectedRunDataset = localDatasets.find((item) => item.id === runDatasetId);
-  const apiFixtureCount = (() => { try { return loadApiFixtures().length; } catch { return 0; } })();
-  const selectedRunCases = state.cases.filter((item) => item.planId === state.activePlanId && (runSuiteIds.length ? runSuiteIds.includes(item.suiteId) : item.suiteId === activeSuiteId) && item.status !== "draft" && item.status !== "deprecated");
+  const apiFixtureCount = (() => {
+    try {
+      return loadApiFixtures().length;
+    } catch {
+      return 0;
+    }
+  })();
+  const selectedRunCases = state.cases.filter(
+    (item) =>
+      item.planId === state.activePlanId &&
+      (runSuiteIds.length ? runSuiteIds.includes(item.suiteId) : item.suiteId === activeSuiteId) &&
+      item.status !== "draft" &&
+      item.status !== "deprecated",
+  );
   const preflightChecks = [
-    { label: t("Testfall finns i vald svit", "Cases exist in selected suites"), ok: selectedRunCases.length > 0 },
-    { label: t("Projektmiljö vald", "Project environment selected"), ok: Boolean(activeProject.environment) },
-    { label: t("Datasetkopplingar för testfall uppfyllda", "Case dataset links are satisfied"), ok: selectedRunCases.every((item) => !item.datasetId || item.datasetId === runDatasetId) },
-    { label: t("Valt dataset är validerat", "Selected dataset is validated"), ok: !runDatasetId || ["validated", "assigned", "used"].includes(selectedRunDataset?.lifecycle ?? "generated") },
-    { label: t("API-fixture finns när datasetet kräver det", "API fixture exists when required"), ok: selectedRunDataset?.category !== "api_events" || apiFixtureCount > 0 },
+    {
+      label: t("Testfall finns i vald svit", "Cases exist in selected suites"),
+      ok: selectedRunCases.length > 0,
+    },
+    {
+      label: t("Projektmiljö vald", "Project environment selected"),
+      ok: Boolean(activeProject.environment),
+    },
+    {
+      label: t("Datasetkopplingar för testfall uppfyllda", "Case dataset links are satisfied"),
+      ok: selectedRunCases.every((item) => !item.datasetId || item.datasetId === runDatasetId),
+    },
+    {
+      label: t("Valt dataset är validerat", "Selected dataset is validated"),
+      ok:
+        !runDatasetId ||
+        ["validated", "assigned", "used"].includes(selectedRunDataset?.lifecycle ?? "generated"),
+    },
+    {
+      label: t("API-fixture finns när datasetet kräver det", "API fixture exists when required"),
+      ok: selectedRunDataset?.category !== "api_events" || apiFixtureCount > 0,
+    },
   ];
   const allPlanCases = state.cases.filter((item) => item.planId === state.activePlanId);
   const planCases = useMemo(
@@ -941,20 +979,23 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
   };
   const readEvidenceFiles = async (files: File[]): Promise<Evidence[]> => {
     const accepted = files.filter((file) => file.size <= MAX_FILE_BYTES);
-    if (accepted.length !== files.length) toast.warning(t("Bilagor begränsas till 1,5 MB styck.", "Attachments are limited to 1.5 MB each."));
+    if (accepted.length !== files.length)
+      toast.warning(
+        t("Bilagor begränsas till 1,5 MB styck.", "Attachments are limited to 1.5 MB each."),
+      );
     return Promise.all(
       accepted.map(async (file) => ({
-          id: makeId("FILE"),
-          name: file.name,
-          mimeType: file.type || "application/octet-stream",
-          size: file.size,
-          dataUrl: await new Promise<string>((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onload = () => resolve(String(reader.result));
-            reader.onerror = () => reject(reader.error);
-            reader.readAsDataURL(file);
-          }),
-          addedAt: new Date().toISOString(),
+        id: makeId("FILE"),
+        name: file.name,
+        mimeType: file.type || "application/octet-stream",
+        size: file.size,
+        dataUrl: await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result));
+          reader.onerror = () => reject(reader.error);
+          reader.readAsDataURL(file);
+        }),
+        addedAt: new Date().toISOString(),
       })),
     );
   };
@@ -1047,9 +1088,36 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
   ) => {
     caseScope = caseScope.filter((item) => item.status !== "draft" && item.status !== "deprecated");
     if (!activePlan || !caseScope.length || activeRun) return;
-    if (caseScope.some((item) => item.datasetId && item.datasetId !== runDatasetId)) { toast.error(t("Välj samma dataset som är kopplat till testfallen.", "Select the dataset linked to these test cases.")); return; }
-    if (runDatasetId && !["validated", "assigned", "used"].includes(selectedRunDataset?.lifecycle ?? "generated")) { toast.error(t("Validera datasetet innan testkörningen startas.", "Validate the dataset before starting the test run.")); return; }
-    if (selectedRunDataset?.category === "api_events" && apiFixtureCount === 0) { toast.error(t("Lägg till en API-fixture innan körningen startas.", "Add an API fixture before starting the run.")); return; }
+    if (caseScope.some((item) => item.datasetId && item.datasetId !== runDatasetId)) {
+      toast.error(
+        t(
+          "Välj samma dataset som är kopplat till testfallen.",
+          "Select the dataset linked to these test cases.",
+        ),
+      );
+      return;
+    }
+    if (
+      runDatasetId &&
+      !["validated", "assigned", "used"].includes(selectedRunDataset?.lifecycle ?? "generated")
+    ) {
+      toast.error(
+        t(
+          "Validera datasetet innan testkörningen startas.",
+          "Validate the dataset before starting the test run.",
+        ),
+      );
+      return;
+    }
+    if (selectedRunDataset?.category === "api_events" && apiFixtureCount === 0) {
+      toast.error(
+        t(
+          "Lägg till en API-fixture innan körningen startas.",
+          "Add an API fixture before starting the run.",
+        ),
+      );
+      return;
+    }
     const run: TestRun = {
       id: makeId("RUN"),
       planId: activePlan.id,
@@ -1062,11 +1130,27 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
       status: "running",
       createdAt: new Date().toISOString(),
       evidence: [],
-      datasetSnapshot: runDatasetId ? {
-        datasetId: runDatasetId,
-        configSignature: JSON.stringify(dataset?.id === runDatasetId ? dataset.config : selectedRunDataset?.config ?? config),
-        fields: dataset?.id === runDatasetId ? dataset.tables.flatMap((table) => table.columns.map((column) => ({ table: table.name, field: column.key, type: column.type, required: column.required }))) : [],
-      } : undefined,
+      datasetSnapshot: runDatasetId
+        ? {
+            datasetId: runDatasetId,
+            configSignature: JSON.stringify(
+              dataset?.id === runDatasetId
+                ? dataset.config
+                : (selectedRunDataset?.config ?? config),
+            ),
+            fields:
+              dataset?.id === runDatasetId
+                ? dataset.tables.flatMap((table) =>
+                    table.columns.map((column) => ({
+                      table: table.name,
+                      field: column.key,
+                      type: column.type,
+                      required: column.required,
+                    })),
+                  )
+                : [],
+          }
+        : undefined,
       results: caseScope.map((item) => ({
         caseId: item.id,
         status: "untested",
@@ -1229,18 +1313,39 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
         <CardHeader className="pb-3">
           <CardTitle className="text-base">{t("Ditt testflöde", "Your test flow")}</CardTitle>
           <CardDescription>
-            {t("Följ fyra enkla steg. Du behöver inte använda avancerade detaljer i början.", "Follow four simple steps. You do not need advanced details at the start.")}
+            {t(
+              "Följ fyra enkla steg. Du behöver inte använda avancerade detaljer i början.",
+              "Follow four simple steps. You do not need advanced details at the start.",
+            )}
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-2 sm:grid-cols-4">
           {[
             { label: t("1. Skapa plan", "1. Create plan"), done: state.plans.length > 0 },
-            { label: t("2. Lägg till testfall", "2. Add test cases"), done: allPlanCases.length > 0 },
-            { label: t("3. Kör tester", "3. Run tests"), done: state.runs.some((run) => run.planId === state.activePlanId) },
-            { label: t("4. Granska resultat", "4. Review results"), done: state.runs.some((run) => run.planId === state.activePlanId && run.status === "completed") },
+            {
+              label: t("2. Lägg till testfall", "2. Add test cases"),
+              done: allPlanCases.length > 0,
+            },
+            {
+              label: t("3. Kör tester", "3. Run tests"),
+              done: state.runs.some((run) => run.planId === state.activePlanId),
+            },
+            {
+              label: t("4. Granska resultat", "4. Review results"),
+              done: state.runs.some(
+                (run) => run.planId === state.activePlanId && run.status === "completed",
+              ),
+            },
           ].map((step) => (
-            <div key={step.label} className={`flex items-center gap-2 rounded-md border px-3 py-2 text-sm ${step.done ? "border-success/30 bg-success/5" : "border-border bg-surface-subtle"}`}>
-              {step.done ? <CheckCircle2 className="h-4 w-4 text-success" /> : <CircleDashed className="h-4 w-4 text-muted-foreground" />}
+            <div
+              key={step.label}
+              className={`flex items-center gap-2 rounded-md border px-3 py-2 text-sm ${step.done ? "border-success/30 bg-success/5" : "border-border bg-surface-subtle"}`}
+            >
+              {step.done ? (
+                <CheckCircle2 className="h-4 w-4 text-success" />
+              ) : (
+                <CircleDashed className="h-4 w-4 text-muted-foreground" />
+              )}
               <span>{step.label}</span>
             </div>
           ))}
@@ -1367,7 +1472,31 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
 
       {activePlan && (
         <>
-          <Card><CardHeader><CardTitle>{t("Environment Readiness Check", "Environment Readiness Check")}</CardTitle><CardDescription>{t("Kontroller före teststart; dataset och API-fixtures verifieras när de krävs av valda testfall.", "Pre-run checks; datasets and API fixtures are verified when required by selected cases.")}</CardDescription></CardHeader><CardContent className="grid gap-2 sm:grid-cols-2">{preflightChecks.map((check) => <div key={check.label} className="flex items-center gap-2 text-sm">{check.ok ? <CheckCircle2 className="h-4 w-4 text-success" /> : <AlertTriangle className="h-4 w-4 text-warning" />}{check.label}</div>)}</CardContent></Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>
+                {t("Environment Readiness Check", "Environment Readiness Check")}
+              </CardTitle>
+              <CardDescription>
+                {t(
+                  "Kontroller före teststart; dataset och API-fixtures verifieras när de krävs av valda testfall.",
+                  "Pre-run checks; datasets and API fixtures are verified when required by selected cases.",
+                )}
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="grid gap-2 sm:grid-cols-2">
+              {preflightChecks.map((check) => (
+                <div key={check.label} className="flex items-center gap-2 text-sm">
+                  {check.ok ? (
+                    <CheckCircle2 className="h-4 w-4 text-success" />
+                  ) : (
+                    <AlertTriangle className="h-4 w-4 text-warning" />
+                  )}
+                  {check.label}
+                </div>
+              ))}
+            </CardContent>
+          </Card>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
             <Metric icon={TestTube2} label={t("Testfall", "Cases")} value={planCases.length} />
             <Metric icon={CheckCircle2} label={t("Godkända", "Passed")} value={counts.passed} />
@@ -1445,53 +1574,53 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
                   {t("Fler detaljer", "More details")}
                 </summary>
                 <div className="mt-3 grid gap-3 md:grid-cols-2">
-                <Field
-                  label={t("Testdata / payload", "Test data / payload")}
-                  value={form.testData}
-                  onChange={(value) => setForm({ ...form, testData: value })}
-                  multiline
-                />
-                <Field
-                  label={t("Fält / funktion", "Field / feature")}
-                  value={form.fieldName}
-                  onChange={(value) => setForm({ ...form, fieldName: value })}
-                />
-                <Field
-                  label={t("Faktiskt resultat", "Actual result")}
-                  value={form.actualResult}
-                  onChange={(value) => setForm({ ...form, actualResult: value })}
-                  multiline
-                />
-                <Field
-                  label={t("Taggar (kommaseparerade)", "Tags (comma-separated)")}
-                  value={form.tags}
-                  onChange={(value) => setForm({ ...form, tags: value })}
-                />
-                <div className="space-y-1">
-                  <Label>{t("Dataset", "Dataset")}</Label>
-                  <select
-                    className="flex h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
-                    value={form.datasetId}
-                    onChange={(event) => setForm({ ...form, datasetId: event.target.value })}
-                  >
-                    <option value="">{t("Inget dataset", "No dataset")}</option>
-                    {dataset && (
-                      <option value={dataset.id}>
-                        {t("Aktivt genererat dataset", "Active generated dataset")}
-                      </option>
-                    )}
-                    {localDatasets.map((item) => (
-                      <option key={item.id} value={item.id}>
-                        {item.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <Field
-                  label="Seed"
-                  value={form.seed}
-                  onChange={(value) => setForm({ ...form, seed: value })}
-                />
+                  <Field
+                    label={t("Testdata / payload", "Test data / payload")}
+                    value={form.testData}
+                    onChange={(value) => setForm({ ...form, testData: value })}
+                    multiline
+                  />
+                  <Field
+                    label={t("Fält / funktion", "Field / feature")}
+                    value={form.fieldName}
+                    onChange={(value) => setForm({ ...form, fieldName: value })}
+                  />
+                  <Field
+                    label={t("Faktiskt resultat", "Actual result")}
+                    value={form.actualResult}
+                    onChange={(value) => setForm({ ...form, actualResult: value })}
+                    multiline
+                  />
+                  <Field
+                    label={t("Taggar (kommaseparerade)", "Tags (comma-separated)")}
+                    value={form.tags}
+                    onChange={(value) => setForm({ ...form, tags: value })}
+                  />
+                  <div className="space-y-1">
+                    <Label>{t("Dataset", "Dataset")}</Label>
+                    <select
+                      className="flex h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+                      value={form.datasetId}
+                      onChange={(event) => setForm({ ...form, datasetId: event.target.value })}
+                    >
+                      <option value="">{t("Inget dataset", "No dataset")}</option>
+                      {dataset && (
+                        <option value={dataset.id}>
+                          {t("Aktivt genererat dataset", "Active generated dataset")}
+                        </option>
+                      )}
+                      {localDatasets.map((item) => (
+                        <option key={item.id} value={item.id}>
+                          {item.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <Field
+                    label="Seed"
+                    value={form.seed}
+                    onChange={(value) => setForm({ ...form, seed: value })}
+                  />
                 </div>
               </details>
               <div className="flex gap-2">

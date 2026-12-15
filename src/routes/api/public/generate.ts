@@ -66,11 +66,17 @@ async function handleGenerate(request: Request, rawInput: unknown): Promise<Resp
     );
   }
   if (!/^df_live_[a-f0-9]{48}$/.test(rawKey)) {
-    return Response.json({ error: "Invalid or revoked API key." }, { status: 401, headers: CORS_HEADERS });
+    return Response.json(
+      { error: "Invalid or revoked API key." },
+      { status: 401, headers: CORS_HEADERS },
+    );
   }
   const keyId = await verifyApiKey(rawKey);
   if (!keyId) {
-    return Response.json({ error: "Invalid or revoked API key." }, { status: 401, headers: CORS_HEADERS });
+    return Response.json(
+      { error: "Invalid or revoked API key." },
+      { status: 401, headers: CORS_HEADERS },
+    );
   }
 
   const parsed = requestSchema.safeParse(rawInput);
@@ -138,13 +144,19 @@ export const Route = createFileRoute("/api/public/generate")({
       POST: async ({ request }) => {
         const contentLength = Number(request.headers.get("content-length") ?? 0);
         if (contentLength > 32768) {
-          return Response.json({ error: "Request body is too large" }, { status: 413, headers: CORS_HEADERS });
+          return Response.json(
+            { error: "Request body is too large" },
+            { status: 413, headers: CORS_HEADERS },
+          );
         }
         let body: unknown = {};
         try {
           body = await request.json();
         } catch {
-          return Response.json({ error: "Expected JSON body" }, { status: 400, headers: CORS_HEADERS });
+          return Response.json(
+            { error: "Expected JSON body" },
+            { status: 400, headers: CORS_HEADERS },
+          );
         }
         return handleGenerate(request, body);
       },

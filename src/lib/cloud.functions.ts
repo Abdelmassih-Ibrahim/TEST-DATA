@@ -83,7 +83,9 @@ export const saveConfigurationFn = createServerFn({ method: "POST" })
 
 export const toggleFavoriteConfigFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) => z.object({ id: z.string().uuid(), favorite: z.boolean() }).parse(input))
+  .inputValidator((input) =>
+    z.object({ id: z.string().uuid(), favorite: z.boolean() }).parse(input),
+  )
   .handler(async ({ data, context }) => {
     const { error } = await context.supabase
       .from("configurations")

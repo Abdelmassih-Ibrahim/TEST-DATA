@@ -112,7 +112,9 @@ function WorkflowTools({ language, config, dataset, runGenerate }: Props) {
   const [ollamaUrl, setOllamaUrl] = useState("http://127.0.0.1:11434");
   const [ollamaModel, setOllamaModel] = useState("llama3.2");
   const [e2eGenerating, setE2eGenerating] = useState(false);
-  const [e2eProviderStatus, setE2eProviderStatus] = useState<"idle" | "ai" | "fallback" | "error">("idle");
+  const [e2eProviderStatus, setE2eProviderStatus] = useState<"idle" | "ai" | "fallback" | "error">(
+    "idle",
+  );
   const [editingBugId, setEditingBugId] = useState<string | null>(null);
   const [bugConfigOverride, setBugConfigOverride] = useState<GeneratorConfig | null>(null);
   const [bugSeedOverride, setBugSeedOverride] = useState<number | null>(null);
@@ -246,7 +248,9 @@ function WorkflowTools({ language, config, dataset, runGenerate }: Props) {
 
   const generateScenarioDraft = async () => {
     if (!e2ePrompt.trim()) {
-      toast.error(t("Beskriv vad användaren ska uppnå.", "Describe what the user should accomplish."));
+      toast.error(
+        t("Beskriv vad användaren ska uppnå.", "Describe what the user should accomplish."),
+      );
       return;
     }
     setE2eGenerating(true);
@@ -265,14 +269,22 @@ function WorkflowTools({ language, config, dataset, runGenerate }: Props) {
         if (result.draft) {
           draft = result.draft;
           setE2eProviderStatus("ai");
-          toast.success(t("Lokalt AI-utkast genererat via Ollama.", "Local AI draft generated via Ollama."));
+          toast.success(
+            t("Lokalt AI-utkast genererat via Ollama.", "Local AI draft generated via Ollama."),
+          );
         } else if (result.error) {
           setE2eProviderStatus("error");
-          toast.error(`${t("Lokalt AI misslyckades. Regelgeneratorn användes.", "Local AI failed. The rule generator was used.")} ${result.error}`);
+          toast.error(
+            `${t("Lokalt AI misslyckades. Regelgeneratorn användes.", "Local AI failed. The rule generator was used.")} ${result.error}`,
+          );
         }
       } catch (error) {
         setE2eProviderStatus("error");
-        toast.error(error instanceof Error ? error.message : t("Lokalt AI kunde inte startas.", "Could not start local AI."));
+        toast.error(
+          error instanceof Error
+            ? error.message
+            : t("Lokalt AI kunde inte startas.", "Could not start local AI."),
+        );
       }
     } else {
       setE2eProviderStatus("fallback");
@@ -527,17 +539,26 @@ function WorkflowTools({ language, config, dataset, runGenerate }: Props) {
           <CardContent className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label>{t("Flödestyp", "Flow type")}</Label>
-              <Select value={e2eTemplate} onValueChange={(value) => setE2eTemplate(value as E2ETemplate)}>
+              <Select
+                value={e2eTemplate}
+                onValueChange={(value) => setE2eTemplate(value as E2ETemplate)}
+              >
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="auto">{t("AUTO — analysera beskrivningen", "AUTO — analyze the description")}</SelectItem>
+                  <SelectItem value="auto">
+                    {t("AUTO — analysera beskrivningen", "AUTO — analyze the description")}
+                  </SelectItem>
                   <SelectItem value="custom">{t("Anpassat flöde", "Custom flow")}</SelectItem>
                   <SelectItem value="login">{t("Inloggning", "Login")}</SelectItem>
                   <SelectItem value="registration">{t("Registrering", "Registration")}</SelectItem>
-                  <SelectItem value="checkout">{t("Köp och kassa", "Checkout and purchase")}</SelectItem>
-                  <SelectItem value="crud">{t("Skapa, ändra, ta bort", "Create, update, delete")}</SelectItem>
+                  <SelectItem value="checkout">
+                    {t("Köp och kassa", "Checkout and purchase")}
+                  </SelectItem>
+                  <SelectItem value="crud">
+                    {t("Skapa, ändra, ta bort", "Create, update, delete")}
+                  </SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -586,11 +607,22 @@ function WorkflowTools({ language, config, dataset, runGenerate }: Props) {
             )}
             {e2eProviderStatus !== "idle" && (
               <div className="sm:col-span-2">
-                <Badge variant={e2eProviderStatus === "ai" ? "secondary" : e2eProviderStatus === "error" ? "destructive" : "outline"}>
+                <Badge
+                  variant={
+                    e2eProviderStatus === "ai"
+                      ? "secondary"
+                      : e2eProviderStatus === "error"
+                        ? "destructive"
+                        : "outline"
+                  }
+                >
                   {e2eProviderStatus === "ai"
                     ? t("Senaste utkast: Ollama/lokal AI", "Latest draft: Ollama/local AI")
                     : e2eProviderStatus === "error"
-                      ? t("Senaste utkast: lokal AI misslyckades, regelgenerator använd", "Latest draft: local AI failed, rule generator used")
+                      ? t(
+                          "Senaste utkast: lokal AI misslyckades, regelgenerator använd",
+                          "Latest draft: local AI failed, rule generator used",
+                        )
                       : t("Senaste utkast: regelgenerator", "Latest draft: rule generator")}
                 </Badge>
               </div>
@@ -661,15 +693,23 @@ function WorkflowTools({ language, config, dataset, runGenerate }: Props) {
                   size="sm"
                   variant="outline"
                   onClick={() => {
-                    const steps = scenarioSteps.split(/\r?\n/).map((step) => step.trim()).filter(Boolean);
-                    setScenarioSteps([...steps, t("Lägg till nästa åtgärd", "Add the next action")].join("\n"));
+                    const steps = scenarioSteps
+                      .split(/\r?\n/)
+                      .map((step) => step.trim())
+                      .filter(Boolean);
+                    setScenarioSteps(
+                      [...steps, t("Lägg till nästa åtgärd", "Add the next action")].join("\n"),
+                    );
                   }}
                 >
                   <Plus className="mr-1.5 h-3.5 w-3.5" />
                   {t("Lägg till steg", "Add step")}
                 </Button>
               </div>
-              {scenarioSteps.split(/\r?\n/).map((step) => step.trim()).filter(Boolean).length > 0 ? (
+              {scenarioSteps
+                .split(/\r?\n/)
+                .map((step) => step.trim())
+                .filter(Boolean).length > 0 ? (
                 <ol className="space-y-2 rounded-md border border-border bg-surface-subtle p-3">
                   {scenarioSteps
                     .split(/\r?\n/)
@@ -694,7 +734,11 @@ function WorkflowTools({ language, config, dataset, runGenerate }: Props) {
                           size="icon"
                           variant="ghost"
                           aria-label={t("Ta bort teststeg", "Remove test step")}
-                          onClick={() => setScenarioSteps(allSteps.filter((_, stepIndex) => stepIndex !== index).join("\n"))}
+                          onClick={() =>
+                            setScenarioSteps(
+                              allSteps.filter((_, stepIndex) => stepIndex !== index).join("\n"),
+                            )
+                          }
                         >
                           <Trash2 className="h-4 w-4" />
                         </Button>
@@ -703,7 +747,10 @@ function WorkflowTools({ language, config, dataset, runGenerate }: Props) {
                 </ol>
               ) : (
                 <p className="rounded-md border border-dashed p-4 text-sm text-muted-foreground">
-                  {t("Inga teststeg ännu. Generera ett E2E-utkast eller lägg till ett steg.", "No test steps yet. Generate an E2E draft or add a step.")}
+                  {t(
+                    "Inga teststeg ännu. Generera ett E2E-utkast eller lägg till ett steg.",
+                    "No test steps yet. Generate an E2E draft or add a step.",
+                  )}
                 </p>
               )}
             </div>
@@ -715,7 +762,10 @@ function WorkflowTools({ language, config, dataset, runGenerate }: Props) {
                 id="scenario-expected"
                 value={scenarioExpected}
                 onChange={(event) => setScenarioExpected(event.target.value)}
-                placeholder={t("Beskriv exakt vad som ska vara sant efter flödet.", "Describe exactly what must be true after the flow.")}
+                placeholder={t(
+                  "Beskriv exakt vad som ska vara sant efter flödet.",
+                  "Describe exactly what must be true after the flow.",
+                )}
               />
             </div>
             <div className="space-y-1.5 sm:col-span-2">
@@ -795,7 +845,9 @@ function WorkflowTools({ language, config, dataset, runGenerate }: Props) {
                     </ol>
                   )}
                   <p className="rounded-md border border-border bg-surface-subtle p-3 text-sm">
-                    <span className="font-medium">{t("Förväntat resultat", "Expected result")}:</span>{" "}
+                    <span className="font-medium">
+                      {t("Förväntat resultat", "Expected result")}:
+                    </span>{" "}
                     {scenario.expectedResults}
                   </p>
                   {scenario.actualResults && (
@@ -805,7 +857,8 @@ function WorkflowTools({ language, config, dataset, runGenerate }: Props) {
                     </p>
                   )}
                   <p className="text-xs text-muted-foreground">
-                    {scenario.steps.length} {t("numrerade steg", "numbered steps")} · seed {scenario.seed}
+                    {scenario.steps.length} {t("numrerade steg", "numbered steps")} · seed{" "}
+                    {scenario.seed}
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -850,7 +903,9 @@ function WorkflowTools({ language, config, dataset, runGenerate }: Props) {
                       anchor.click();
                       anchor.remove();
                       URL.revokeObjectURL(url);
-                      toast.success(t("Playwright-test exporterades.", "Playwright test exported."));
+                      toast.success(
+                        t("Playwright-test exporterades.", "Playwright test exported."),
+                      );
                     }}
                   >
                     <Play className="h-4 w-4" />

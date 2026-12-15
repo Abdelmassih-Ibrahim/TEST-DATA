@@ -1,6 +1,7 @@
 import type { TestCase, TestSeverity, TestValue } from "@/lib/test-intelligence/core";
 
-export type ContractValueType = "string" | "number" | "integer" | "boolean" | "object" | "array" | "unknown";
+export type ContractValueType =
+  "string" | "number" | "integer" | "boolean" | "object" | "array" | "unknown";
 export type ContractMethod = "get" | "post" | "put" | "patch" | "delete";
 
 export interface ContractFieldRule {
@@ -71,7 +72,12 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function isTestValue(value: unknown): value is TestValue {
-  return value === null || typeof value === "string" || typeof value === "number" || typeof value === "boolean";
+  return (
+    value === null ||
+    typeof value === "string" ||
+    typeof value === "number" ||
+    typeof value === "boolean"
+  );
 }
 
 function asRecord(value: unknown): Record<string, unknown> {
@@ -82,17 +88,32 @@ function asString(value: unknown): string {
   return typeof value === "string" ? value : "";
 }
 
-function resolveLocalRefs(value: unknown, document: Record<string, unknown>, stack = new Set<string>(), depth = 0): unknown {
+function resolveLocalRefs(
+  value: unknown,
+  document: Record<string, unknown>,
+  stack = new Set<string>(),
+  depth = 0,
+): unknown {
   if (depth > 20) throw new Error("Schema references exceed the supported nesting depth.");
-  if (Array.isArray(value)) return value.map((item) => resolveLocalRefs(item, document, stack, depth + 1));
+  if (Array.isArray(value))
+    return value.map((item) => resolveLocalRefs(item, document, stack, depth + 1));
   if (!isRecord(value)) return value;
 
   const reference = value["$ref"];
   if (typeof reference === "string") {
-    if (!reference.startsWith("#/")) throw new Error("Only local #/ references are supported; external references are not fetched.");
+    if (!reference.startsWith("#/"))
+      throw new Error(
+        "Only local #/ references are supported; external references are not fetched.",
+      );
     if (stack.has(reference)) return { type: "object" };
-    const target = reference.slice(2).split("/").map((part) => part.replace(/~1/g, "/").replace(/~0/g, "~"))
-      .reduce<unknown>((current, part) => isRecord(current) ? current[part] : undefined, document);
+    const target = reference
+      .slice(2)
+      .split("/")
+      .map((part) => part.replace(/~1/g, "/").replace(/~0/g, "~"))
+      .reduce<unknown>(
+        (current, part) => (isRecord(current) ? current[part] : undefined),
+        document,
+      );
     if (target === undefined) throw new Error(`Schema reference was not found: ${reference}`);
     const nextStack = new Set(stack);
     nextStack.add(reference);
@@ -102,25 +123,45 @@ function resolveLocalRefs(value: unknown, document: Record<string, unknown>, sta
   }
 
   return Object.fromEntries(
-    Object.entries(value).map(([key, child]) => [key, resolveLocalRefs(child, document, stack, depth + 1)]),
+    Object.entries(value).map(([key, child]) => [
+      key,
+      resolveLocalRefs(child, document, stack, depth + 1),
+    ]),
   );
 }
 
-function resolveSingleRef(value: unknown, document: Record<string, unknown>): Record<string, unknown> {
+function resolveSingleRef(
+  value: unknown,
+  document: Record<string, unknown>,
+): Record<string, unknown> {
   const record = asRecord(value);
   const reference = record["$ref"];
   if (typeof reference !== "string") return record;
-  if (!reference.startsWith("#/")) throw new Error("Only local #/ references are supported; external references are not fetched.");
-  const target = reference.slice(2).split("/").map((part) => part.replace(/~1/g, "/").replace(/~0/g, "~"))
-    .reduce<unknown>((current, part) => isRecord(current) ? current[part] : undefined, document);
+  if (!reference.startsWith("#/"))
+    throw new Error("Only local #/ references are supported; external references are not fetched.");
+  const target = reference
+    .slice(2)
+    .split("/")
+    .map((part) => part.replace(/~1/g, "/").replace(/~0/g, "~"))
+    .reduce<unknown>((current, part) => (isRecord(current) ? current[part] : undefined), document);
   if (!isRecord(target)) throw new Error(`Schema reference was not found: ${reference}`);
-  return { ...target, ...Object.fromEntries(Object.entries(record).filter(([key]) => key !== "$ref")) };
+  return {
+    ...target,
+    ...Object.fromEntries(Object.entries(record).filter(([key]) => key !== "$ref")),
+  };
 }
 
 function schemaType(schema: Record<string, unknown>): ContractValueType {
   const typeValue = schema["type"];
   const type = Array.isArray(typeValue) ? typeValue.find((item) => item !== "null") : typeValue;
-  if (type === "string" || type === "number" || type === "integer" || type === "boolean" || type === "object" || type === "array") {
+  if (
+    type === "string" ||
+    type === "number" ||
+    type === "integer" ||
+    type === "boolean" ||
+    type === "object" ||
+    type === "array"
+  ) {
     return type;
   }
   if (isRecord(schema["properties"])) return "object";
@@ -141,7 +182,11 @@ function collectRules(
     if (depth > 10 || rules.length >= MAX_RULES) return;
     const node = asRecord(nodeValue);
     const properties = asRecord(node["properties"]);
-    const requiredNames = new Set(Array.isArray(node["required"]) ? node["required"].filter((item): item is string => typeof item === "string") : []);
+    const requiredNames = new Set(
+      Array.isArray(node["required"])
+        ? node["required"].filter((item): item is string => typeof item === "string")
+        : [],
+    );
 
     if (Object.keys(properties).length > 0) {
       for (const [name, child] of Object.entries(properties)) {
@@ -151,24 +196,38 @@ function collectRules(
     }
 
     for (const key of ["minimum", "maximum"] as const) {
-      if (node[key] !== undefined && (typeof node[key] !== "number" || !Number.isFinite(node[key]))) {
+      if (
+        node[key] !== undefined &&
+        (typeof node[key] !== "number" || !Number.isFinite(node[key]))
+      ) {
         throw new Error(`Schema field "${[...path, key].join(".")}" has an invalid numeric bound.`);
       }
     }
     for (const key of ["minLength", "maxLength"] as const) {
-      if (node[key] !== undefined && (
-        typeof node[key] !== "number" ||
-        !Number.isInteger(node[key]) ||
-        node[key] < 0 ||
-        node[key] > 10_000
-      )) {
-        throw new Error(`Schema field "${[...path, key].join(".")}" must use a string length between 0 and 10000.`);
+      if (
+        node[key] !== undefined &&
+        (typeof node[key] !== "number" ||
+          !Number.isInteger(node[key]) ||
+          node[key] < 0 ||
+          node[key] > 10_000)
+      ) {
+        throw new Error(
+          `Schema field "${[...path, key].join(".")}" must use a string length between 0 and 10000.`,
+        );
       }
     }
-    if (typeof node["minimum"] === "number" && typeof node["maximum"] === "number" && node["minimum"] > node["maximum"]) {
+    if (
+      typeof node["minimum"] === "number" &&
+      typeof node["maximum"] === "number" &&
+      node["minimum"] > node["maximum"]
+    ) {
       throw new Error(`Schema field "${path.join(".")}" has minimum greater than maximum.`);
     }
-    if (typeof node["minLength"] === "number" && typeof node["maxLength"] === "number" && node["minLength"] > node["maxLength"]) {
+    if (
+      typeof node["minLength"] === "number" &&
+      typeof node["maxLength"] === "number" &&
+      node["minLength"] > node["maxLength"]
+    ) {
       throw new Error(`Schema field "${path.join(".")}" has minLength greater than maxLength.`);
     }
 
@@ -182,14 +241,17 @@ function collectRules(
       required,
       ...(method ? { method } : {}),
       ...(endpoint ? { endpoint } : {}),
-      nullable: node["nullable"] === true || (Array.isArray(node["type"]) && node["type"].includes("null")),
+      nullable:
+        node["nullable"] === true || (Array.isArray(node["type"]) && node["type"].includes("null")),
       ...(typeof node["minimum"] === "number" ? { minimum: node["minimum"] } : {}),
       ...(typeof node["maximum"] === "number" ? { maximum: node["maximum"] } : {}),
       ...(typeof node["minLength"] === "number" ? { minLength: node["minLength"] } : {}),
       ...(typeof node["maxLength"] === "number" ? { maxLength: node["maxLength"] } : {}),
       ...(typeof node["format"] === "string" ? { format: node["format"] } : {}),
       ...(typeof node["pattern"] === "string" ? { pattern: node["pattern"] } : {}),
-      ...(Array.isArray(node["enum"]) && node["enum"].every(isTestValue) ? { enum: node["enum"] } : {}),
+      ...(Array.isArray(node["enum"]) && node["enum"].every(isTestValue)
+        ? { enum: node["enum"] }
+        : {}),
     };
     rules.push(rule);
   };
@@ -202,13 +264,18 @@ function findJsonSchema(content: unknown, document: Record<string, unknown>): un
   const root = asRecord(content);
   const requestBody = resolveSingleRef(root["requestBody"], document);
   const contentTypes = asRecord(requestBody["content"]);
-  const jsonContent = Object.entries(contentTypes).find(([key]) => key === "application/json" || key.endsWith("+json"))?.[1];
-  return isRecord(jsonContent) && jsonContent["schema"] !== undefined ? jsonContent["schema"] : null;
+  const jsonContent = Object.entries(contentTypes).find(
+    ([key]) => key === "application/json" || key.endsWith("+json"),
+  )?.[1];
+  return isRecord(jsonContent) && jsonContent["schema"] !== undefined
+    ? jsonContent["schema"]
+    : null;
 }
 
 export function parseContractDocument(source: string): ParsedContract {
   if (!source.trim()) throw new Error("Paste or upload an OpenAPI JSON document or JSON Schema.");
-  if (source.length > MAX_SOURCE_CHARS) throw new Error("Contract documents must be 1 MB or smaller.");
+  if (source.length > MAX_SOURCE_CHARS)
+    throw new Error("Contract documents must be 1 MB or smaller.");
 
   let parsed: unknown;
   try {
@@ -232,7 +299,8 @@ export function parseContractDocument(source: string): ParsedContract {
       for (const method of METHODS) {
         const operationDefinition = pathItem[method];
         if (!isRecord(operationDefinition)) continue;
-        const operation = asString(operationDefinition["operationId"]) || `${method.toUpperCase()} ${path}`;
+        const operation =
+          asString(operationDefinition["operationId"]) || `${method.toUpperCase()} ${path}`;
         const schema = findJsonSchema(operationDefinition, parsed);
         if (!schema) continue;
         operations.push({ operation, method, path });
@@ -250,10 +318,15 @@ export function parseContractDocument(source: string): ParsedContract {
     };
   }
 
-  const isJsonSchema = parsed["$schema"] !== undefined || parsed["properties"] !== undefined || parsed["type"] !== undefined;
-  if (!isJsonSchema) throw new Error("The JSON is neither an OpenAPI 3.x document nor a recognizable JSON Schema.");
+  const isJsonSchema =
+    parsed["$schema"] !== undefined ||
+    parsed["properties"] !== undefined ||
+    parsed["type"] !== undefined;
+  if (!isJsonSchema)
+    throw new Error("The JSON is neither an OpenAPI 3.x document nor a recognizable JSON Schema.");
   const schemaRules = collectRules(parsed, "JSON Schema", parsed);
-  if (schemaRules.length === 0) throw new Error("The JSON Schema contains no supported properties to test.");
+  if (schemaRules.length === 0)
+    throw new Error("The JSON Schema contains no supported properties to test.");
   return {
     title: asString(parsed["title"]) || "Imported JSON Schema",
     kind: "json-schema",
@@ -276,7 +349,8 @@ function sampleValue(rule: ContractFieldRule): TestValue {
   if (rule.type === "boolean") return true;
   if (rule.type === "object") return "{}";
   if (rule.type === "array") return "[]";
-  if (rule.format === "email") return (rule.maxLength ?? 20) < 14 ? "a@b.c" : "qa.user@example.test";
+  if (rule.format === "email")
+    return (rule.maxLength ?? 20) < 14 ? "a@b.c" : "qa.user@example.test";
   if (rule.format === "date") return "2026-01-15";
   if (rule.format === "date-time") return "2026-01-15T12:00:00Z";
   if (rule.format === "uuid") return "00000000-0000-4000-8000-000000000001";
@@ -294,7 +368,8 @@ function makeAdvancedCase(
   severity: TestSeverity,
   omitted = false,
 ): TestCase {
-  const http = rule.method && rule.endpoint ? { method: rule.method, path: rule.endpoint } : undefined;
+  const http =
+    rule.method && rule.endpoint ? { method: rule.method, path: rule.endpoint } : undefined;
   return {
     id,
     fieldName: rule.fieldName,
@@ -326,7 +401,16 @@ export function generateRuleTestCases(rules: ContractFieldRule[]): TestCase[] {
     severity: TestSeverity,
     omitted = false,
   ) => {
-    const testCase = makeAdvancedCase(`TI-RULE-${String(cases.length + 1).padStart(5, "0")}`, rule, value, category, description, expected, severity, omitted);
+    const testCase = makeAdvancedCase(
+      `TI-RULE-${String(cases.length + 1).padStart(5, "0")}`,
+      rule,
+      value,
+      category,
+      description,
+      expected,
+      severity,
+      omitted,
+    );
     const payload = { ...(baselinePayloads.get(rule.operation) ?? {}) };
     if (omitted) delete payload[rule.propertyPath];
     else payload[rule.propertyPath] = value;
@@ -334,38 +418,150 @@ export function generateRuleTestCases(rules: ContractFieldRule[]): TestCase[] {
   };
 
   for (const rule of rules) {
-    append(rule, sampleValue(rule), "Schema valid value", "Use a synthetic value that satisfies the imported rule.", "accept", "low");
-    append(rule, null, "Explicit null", "Send an explicit JSON null value.", rule.nullable ? "accept" : "reject", "medium");
-    if (rule.required) append(rule, null, "Required field omitted", "Omit a required property from the request.", "reject", "high", true);
+    append(
+      rule,
+      sampleValue(rule),
+      "Schema valid value",
+      "Use a synthetic value that satisfies the imported rule.",
+      "accept",
+      "low",
+    );
+    append(
+      rule,
+      null,
+      "Explicit null",
+      "Send an explicit JSON null value.",
+      rule.nullable ? "accept" : "reject",
+      "medium",
+    );
+    if (rule.required)
+      append(
+        rule,
+        null,
+        "Required field omitted",
+        "Omit a required property from the request.",
+        "reject",
+        "high",
+        true,
+      );
     if (rule.minimum !== undefined) {
-      append(rule, rule.minimum - 1, "Below minimum", `Use a value below minimum ${rule.minimum}.`, "reject", "high");
+      append(
+        rule,
+        rule.minimum - 1,
+        "Below minimum",
+        `Use a value below minimum ${rule.minimum}.`,
+        "reject",
+        "high",
+      );
     }
     if (rule.maximum !== undefined) {
-      append(rule, rule.maximum + 1, "Above maximum", `Use a value above maximum ${rule.maximum}.`, "reject", "high");
+      append(
+        rule,
+        rule.maximum + 1,
+        "Above maximum",
+        `Use a value above maximum ${rule.maximum}.`,
+        "reject",
+        "high",
+      );
     }
     if (rule.minLength !== undefined && rule.minLength > 0) {
-      append(rule, "x".repeat(Math.min(rule.minLength - 1, 128)), "Below minimum length", `Use fewer than ${rule.minLength} characters.`, "reject", "high");
+      append(
+        rule,
+        "x".repeat(Math.min(rule.minLength - 1, 128)),
+        "Below minimum length",
+        `Use fewer than ${rule.minLength} characters.`,
+        "reject",
+        "high",
+      );
     }
     if (rule.maxLength !== undefined) {
-      append(rule, "x".repeat(rule.maxLength + 1), "Above maximum length", `Use more than ${rule.maxLength} characters.`, "reject", "high");
+      append(
+        rule,
+        "x".repeat(rule.maxLength + 1),
+        "Above maximum length",
+        `Use more than ${rule.maxLength} characters.`,
+        "reject",
+        "high",
+      );
     }
     if (rule.enum?.length) {
       const firstAllowed = rule.enum[0];
-      let invalid: TestValue = typeof firstAllowed === "number" ? firstAllowed + 1
-        : typeof firstAllowed === "boolean" ? !firstAllowed : "__not_an_allowed_value__";
+      let invalid: TestValue =
+        typeof firstAllowed === "number"
+          ? firstAllowed + 1
+          : typeof firstAllowed === "boolean"
+            ? !firstAllowed
+            : "__not_an_allowed_value__";
       if (typeof invalid === "number" && rule.enum.includes(invalid)) {
-        const largest = rule.enum.filter((value): value is number => typeof value === "number").reduce((max, value) => Math.max(max, value), invalid);
+        const largest = rule.enum
+          .filter((value): value is number => typeof value === "number")
+          .reduce((max, value) => Math.max(max, value), invalid);
         invalid = largest + 1;
       }
       while (typeof invalid === "string" && rule.enum.includes(invalid)) invalid += "_";
-      append(rule, invalid, "Outside enum", "Use a synthetic value outside the allowed enum.", "reject", "medium");
+      append(
+        rule,
+        invalid,
+        "Outside enum",
+        "Use a synthetic value outside the allowed enum.",
+        "reject",
+        "medium",
+      );
     }
-    if (rule.type === "string") append(rule, 123, "Wrong type", "Send a number where a string is required.", "reject", "high");
-    else if (rule.type === "number" || rule.type === "integer") append(rule, "not-a-number", "Wrong type", "Send text where a number is required.", "reject", "high");
-    else if (rule.type === "boolean") append(rule, "true", "Wrong type", "Send text where a boolean is required.", "reject", "high");
-    else if (rule.type === "object") append(rule, "[]", "Wrong type", "Send an array where an object is required.", "reject", "high");
-    else if (rule.type === "array") append(rule, "{}", "Wrong type", "Send an object where an array is required.", "reject", "high");
-    if (rule.pattern) append(rule, sampleValue(rule), "Pattern review", "Pattern constraints are imported but not executed locally; review this case.", "review", "medium");
+    if (rule.type === "string")
+      append(
+        rule,
+        123,
+        "Wrong type",
+        "Send a number where a string is required.",
+        "reject",
+        "high",
+      );
+    else if (rule.type === "number" || rule.type === "integer")
+      append(
+        rule,
+        "not-a-number",
+        "Wrong type",
+        "Send text where a number is required.",
+        "reject",
+        "high",
+      );
+    else if (rule.type === "boolean")
+      append(
+        rule,
+        "true",
+        "Wrong type",
+        "Send text where a boolean is required.",
+        "reject",
+        "high",
+      );
+    else if (rule.type === "object")
+      append(
+        rule,
+        "[]",
+        "Wrong type",
+        "Send an array where an object is required.",
+        "reject",
+        "high",
+      );
+    else if (rule.type === "array")
+      append(
+        rule,
+        "{}",
+        "Wrong type",
+        "Send an object where an array is required.",
+        "reject",
+        "high",
+      );
+    if (rule.pattern)
+      append(
+        rule,
+        sampleValue(rule),
+        "Pattern review",
+        "Pattern constraints are imported but not executed locally; review this case.",
+        "review",
+        "medium",
+      );
   }
   return cases;
 }
@@ -380,35 +576,67 @@ function decodeStructuredValue(value: TestValue, type: ContractValueType): unkno
 }
 
 function validateFormat(value: unknown, format: string): boolean | null {
-  if (format === "email") return typeof value === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+  if (format === "email")
+    return typeof value === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
   if (format === "date") {
     if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
     const date = new Date(`${value}T00:00:00Z`);
     return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
   }
-  if (format === "date-time") return typeof value === "string" && /^\d{4}-\d{2}-\d{2}T/.test(value) && Number.isFinite(Date.parse(value));
-  if (format === "uuid") return typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+  if (format === "date-time")
+    return (
+      typeof value === "string" &&
+      /^\d{4}-\d{2}-\d{2}T/.test(value) &&
+      Number.isFinite(Date.parse(value))
+    );
+  if (format === "uuid")
+    return (
+      typeof value === "string" &&
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)
+    );
   return null;
 }
 
-export function validateContractValue(rule: ContractFieldRule, value: TestValue, omitted = false): boolean | null {
+export function validateContractValue(
+  rule: ContractFieldRule,
+  value: TestValue,
+  omitted = false,
+): boolean | null {
   if (omitted) return !rule.required;
   if (value === null) return rule.nullable;
   const candidate = decodeStructuredValue(value, rule.type);
 
   if (rule.type === "string" && typeof candidate !== "string") return false;
-  if (rule.type === "number" && (typeof candidate !== "number" || !Number.isFinite(candidate))) return false;
-  if (rule.type === "integer" && (typeof candidate !== "number" || !Number.isInteger(candidate))) return false;
+  if (rule.type === "number" && (typeof candidate !== "number" || !Number.isFinite(candidate)))
+    return false;
+  if (rule.type === "integer" && (typeof candidate !== "number" || !Number.isInteger(candidate)))
+    return false;
   if (rule.type === "boolean" && typeof candidate !== "boolean") return false;
   if (rule.type === "object" && !isRecord(candidate)) return false;
   if (rule.type === "array" && !Array.isArray(candidate)) return false;
   if (rule.type === "unknown") return null;
 
-  if (rule.enum && !rule.enum.some((allowed) => JSON.stringify(allowed) === JSON.stringify(candidate))) return false;
-  if ((typeof candidate === "number") && rule.minimum !== undefined && candidate < rule.minimum) return false;
-  if ((typeof candidate === "number") && rule.maximum !== undefined && candidate > rule.maximum) return false;
-  if (typeof candidate === "string" && rule.minLength !== undefined && candidate.length < rule.minLength) return false;
-  if (typeof candidate === "string" && rule.maxLength !== undefined && candidate.length > rule.maxLength) return false;
+  if (
+    rule.enum &&
+    !rule.enum.some((allowed) => JSON.stringify(allowed) === JSON.stringify(candidate))
+  )
+    return false;
+  if (typeof candidate === "number" && rule.minimum !== undefined && candidate < rule.minimum)
+    return false;
+  if (typeof candidate === "number" && rule.maximum !== undefined && candidate > rule.maximum)
+    return false;
+  if (
+    typeof candidate === "string" &&
+    rule.minLength !== undefined &&
+    candidate.length < rule.minLength
+  )
+    return false;
+  if (
+    typeof candidate === "string" &&
+    rule.maxLength !== undefined &&
+    candidate.length > rule.maxLength
+  )
+    return false;
   if (rule.format) {
     const formatResult = validateFormat(candidate, rule.format);
     if (formatResult === false) return false;
@@ -419,13 +647,18 @@ export function validateContractValue(rule: ContractFieldRule, value: TestValue,
 }
 
 export function generatePairwiseCases(dimensions: Record<string, string[]>): TestCase[] {
-  const entries = Object.entries(dimensions).map(([name, values]) => [name.trim(), [...new Set(values.map((value) => value.trim()).filter(Boolean))]] as const);
-  if (entries.length < 2 || entries.length > 8) throw new Error("Pairwise testing requires between 2 and 8 dimensions.");
+  const entries = Object.entries(dimensions).map(
+    ([name, values]) =>
+      [name.trim(), [...new Set(values.map((value) => value.trim()).filter(Boolean))]] as const,
+  );
+  if (entries.length < 2 || entries.length > 8)
+    throw new Error("Pairwise testing requires between 2 and 8 dimensions.");
   if (entries.some(([name, values]) => !name || values.length < 2 || values.length > 6)) {
     throw new Error("Each pairwise dimension needs a name and 2–6 distinct values.");
   }
   const combinationCount = entries.reduce((total, [, values]) => total * values.length, 1);
-  if (combinationCount > 10_000) throw new Error("This combination space exceeds 10,000 rows. Reduce the values per dimension.");
+  if (combinationCount > 10_000)
+    throw new Error("This combination space exceeds 10,000 rows. Reduce the values per dimension.");
 
   const combinations: Array<Record<string, string>> = [];
   const build = (index: number, row: Record<string, string>) => {
@@ -489,7 +722,11 @@ export function generatePairwiseCases(dimensions: Record<string, string[]>): Tes
   });
 }
 
-export function generateWorkflowCase(title: string, steps: string[], expectedResult: string): TestCase {
+export function generateWorkflowCase(
+  title: string,
+  steps: string[],
+  expectedResult: string,
+): TestCase {
   const cleanSteps = steps.map((step) => step.trim()).filter(Boolean);
   if (!title.trim() || cleanSteps.length < 2 || !expectedResult.trim()) {
     throw new Error("A workflow needs a title, at least two steps, and an expected result.");
@@ -524,12 +761,26 @@ export function runContractTests(
   const results: ContractTestResult[] = eligible.map((testCase) => {
     const rule = rulesByName.get(testCase.fieldName)!;
     if (testCase.expectedValidation === "review") {
-      return { caseId: testCase.id, fieldName: testCase.fieldName, expected: "accept", actual: null, status: "skipped", message: "Expected result requires human review." };
+      return {
+        caseId: testCase.id,
+        fieldName: testCase.fieldName,
+        expected: "accept",
+        actual: null,
+        status: "skipped",
+        message: "Expected result requires human review.",
+      };
     }
     const expected = testCase.expectedValidation;
     const actual = validateContractValue(rule, testCase.value, testCase.omitted);
     if (actual === null) {
-      return { caseId: testCase.id, fieldName: testCase.fieldName, expected, actual: null, status: "skipped", message: "The imported rule is not supported by the local validator." };
+      return {
+        caseId: testCase.id,
+        fieldName: testCase.fieldName,
+        expected,
+        actual: null,
+        status: "skipped",
+        message: "The imported rule is not supported by the local validator.",
+      };
     }
     const passed = (expected === "accept") === actual;
     return {
@@ -538,14 +789,18 @@ export function runContractTests(
       expected,
       actual,
       status: passed ? "passed" : "failed",
-      message: passed ? "Actual validation matched the expected result." : `Expected ${expected}, but contract validation returned ${actual ? "accept" : "reject"}.`,
+      message: passed
+        ? "Actual validation matched the expected result."
+        : `Expected ${expected}, but contract validation returned ${actual ? "accept" : "reject"}.`,
     };
   });
   const passed = results.filter((result) => result.status === "passed").length;
   const failed = results.filter((result) => result.status === "failed").length;
   const skipped = results.filter((result) => result.status === "skipped").length;
   const totalFields = rules.length;
-  const coveredFieldNames = new Set(results.filter((result) => result.status !== "skipped").map((result) => result.fieldName));
+  const coveredFieldNames = new Set(
+    results.filter((result) => result.status !== "skipped").map((result) => result.fieldName),
+  );
   const coveredFields = rules.filter((rule) => coveredFieldNames.has(rule.fieldName)).length;
   const fieldCoverage = totalFields === 0 ? 0 : Math.round((coveredFields / totalFields) * 100);
   const executed = passed + failed;
@@ -586,28 +841,44 @@ export function loadContractRunHistory(): ContractTestRun[] {
       typeof item["id"] === "string" &&
       typeof item["createdAt"] === "string" &&
       typeof item["source"] === "string" &&
-      ["passed", "failed", "skipped", "total", "fieldCoverage", "coveredFields", "totalFields", "minimumCoverage", "maximumFailures"]
-        .every((key) => typeof item[key] === "number" && Number.isFinite(item[key])) &&
+      [
+        "passed",
+        "failed",
+        "skipped",
+        "total",
+        "fieldCoverage",
+        "coveredFields",
+        "totalFields",
+        "minimumCoverage",
+        "maximumFailures",
+      ].every((key) => typeof item[key] === "number" && Number.isFinite(item[key])) &&
       typeof item["gatePassed"] === "boolean" &&
       Array.isArray(item["results"]) &&
       item["results"].every(isResult);
-    if (!Array.isArray(parsed) || !parsed.every(isRun)) throw new Error("Stored run history has an invalid shape.");
+    if (!Array.isArray(parsed) || !parsed.every(isRun))
+      throw new Error("Stored run history has an invalid shape.");
     return parsed.slice(0, MAX_TEST_RUNS);
   } catch (error) {
-    throw new Error(`Could not load contract test history: ${error instanceof Error ? error.message : "storage error"}`);
+    throw new Error(
+      `Could not load contract test history: ${error instanceof Error ? error.message : "storage error"}`,
+    );
   }
 }
 
 export function saveContractRunHistory(runs: ContractTestRun[]): void {
-  if (typeof window === "undefined") throw new Error("Contract test history is only available in a browser.");
+  if (typeof window === "undefined")
+    throw new Error("Contract test history is only available in a browser.");
   try {
     window.localStorage.setItem(TEST_RUNS_KEY, JSON.stringify(runs.slice(0, MAX_TEST_RUNS)));
   } catch (error) {
-    throw new Error(`Could not save contract test history: ${error instanceof Error ? error.message : "browser storage is unavailable"}`);
+    throw new Error(
+      `Could not save contract test history: ${error instanceof Error ? error.message : "browser storage is unavailable"}`,
+    );
   }
 }
 
-export type TestExportFormat = "playwright" | "cypress" | "gherkin" | "postman" | "junit" | "github-actions";
+export type TestExportFormat =
+  "playwright" | "cypress" | "gherkin" | "postman" | "junit" | "github-actions";
 
 function payloadForCase(testCase: TestCase): Record<string, unknown> {
   if (testCase.payload) {
@@ -708,59 +979,92 @@ function gherkinSource(cases: TestCase[]): string {
   return `Feature: Synthetic contract and workflow tests
   # Review the expected behavior against your application's business rules.
 
-${cases.map((testCase) => {
+${cases
+  .map((testCase) => {
     const name = escape(`${testCase.fieldName} - ${testCase.category}`);
     if (isWorkflow(testCase)) {
       const steps = testCase.payload?.["steps"];
-      const stepLines = typeof steps === "string" ? steps.split("\n").map((step) => `    And ${escape(step)}`).join("\n") : "    And complete the workflow steps";
+      const stepLines =
+        typeof steps === "string"
+          ? steps
+              .split("\n")
+              .map((step) => `    And ${escape(step)}`)
+              .join("\n")
+          : "    And complete the workflow steps";
       return `  Scenario: ${name}\n    Given the test environment is available\n${stepLines}\n    Then ${escape(testCase.description.split("\n").at(-1) || "the expected result is observed")}`;
     }
     return `  Scenario: ${name}\n    Given the API endpoint accepts synthetic payloads\n    When I submit ${escape(JSON.stringify(payloadForCase(testCase)))}\n    Then the case should be ${testCase.expectedValidation === "review" ? "reviewed manually" : testCase.expectedValidation === "accept" ? "accepted" : "rejected"}`;
-  }).join("\n\n")}
+  })
+  .join("\n\n")}
 `;
 }
 
 function postmanCollection(cases: TestCase[], endpoint: string): string {
-  return JSON.stringify({
-    info: {
-      name: "DataForge synthetic contract tests",
-      schema: "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    },
-    variable: [{ key: "baseUrl", value: "http://127.0.0.1:3000" }],
-    item: cases.map((testCase) => ({
-      name: `${testCase.fieldName} — ${testCase.category}`,
-      request: {
-        method: testCase.http?.method.toUpperCase() ?? "POST",
-        header: [{ key: "Content-Type", value: "application/json" }],
-        url: {
-          raw: `{{baseUrl}}${testCase.http?.path?.replace(/\{[^}]+\}/g, "synthetic-id") ?? endpoint}`,
-          host: ["{{baseUrl}}"],
-          path: (testCase.http?.path?.replace(/\{[^}]+\}/g, "synthetic-id") ?? endpoint).split("/").filter(Boolean),
-        },
-        body: { mode: "raw", raw: JSON.stringify(payloadForCase(testCase), null, 2), options: { raw: { language: "json" } } },
+  return JSON.stringify(
+    {
+      info: {
+        name: "DataForge synthetic contract tests",
+        schema: "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
       },
-      event: [{
-        listen: "test",
-        script: {
-          type: "text/javascript",
-          exec: testCase.expectedValidation === "review" || isWorkflow(testCase)
-            ? [`pm.test.skip("manual review required", function () {});`]
-            : [`pm.test("response matches expected validation", function () {`, `  const accepted = pm.response.code >= 200 && pm.response.code < 300;`, `  pm.expect(accepted).to.eql(${testCase.expectedValidation === "accept"});`, `});`],
+      variable: [{ key: "baseUrl", value: "http://127.0.0.1:3000" }],
+      item: cases.map((testCase) => ({
+        name: `${testCase.fieldName} — ${testCase.category}`,
+        request: {
+          method: testCase.http?.method.toUpperCase() ?? "POST",
+          header: [{ key: "Content-Type", value: "application/json" }],
+          url: {
+            raw: `{{baseUrl}}${testCase.http?.path?.replace(/\{[^}]+\}/g, "synthetic-id") ?? endpoint}`,
+            host: ["{{baseUrl}}"],
+            path: (testCase.http?.path?.replace(/\{[^}]+\}/g, "synthetic-id") ?? endpoint)
+              .split("/")
+              .filter(Boolean),
+          },
+          body: {
+            mode: "raw",
+            raw: JSON.stringify(payloadForCase(testCase), null, 2),
+            options: { raw: { language: "json" } },
+          },
         },
-      }],
-    })),
-  }, null, 2);
+        event: [
+          {
+            listen: "test",
+            script: {
+              type: "text/javascript",
+              exec:
+                testCase.expectedValidation === "review" || isWorkflow(testCase)
+                  ? [`pm.test.skip("manual review required", function () {});`]
+                  : [
+                      `pm.test("response matches expected validation", function () {`,
+                      `  const accepted = pm.response.code >= 200 && pm.response.code < 300;`,
+                      `  pm.expect(accepted).to.eql(${testCase.expectedValidation === "accept"});`,
+                      `});`,
+                    ],
+            },
+          },
+        ],
+      })),
+    },
+    null,
+    2,
+  );
 }
 
 function xmlEscape(value: string): string {
-  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
 }
 
 export function serializeJUnit(run: ContractTestRun): string {
   const cases = run.results.map((result) => {
     const name = xmlEscape(`${result.fieldName} [${result.caseId}]`);
-    if (result.status === "skipped") return `<testcase classname="dataforge.contract" name="${name}"><skipped message="${xmlEscape(result.message)}"/></testcase>`;
-    if (result.status === "failed") return `<testcase classname="dataforge.contract" name="${name}"><failure message="${xmlEscape(result.message)}">${xmlEscape(result.message)}</failure></testcase>`;
+    if (result.status === "skipped")
+      return `<testcase classname="dataforge.contract" name="${name}"><skipped message="${xmlEscape(result.message)}"/></testcase>`;
+    if (result.status === "failed")
+      return `<testcase classname="dataforge.contract" name="${name}"><failure message="${xmlEscape(result.message)}">${xmlEscape(result.message)}</failure></testcase>`;
     return `<testcase classname="dataforge.contract" name="${name}"/>`;
   });
   const gate = run.gatePassed
@@ -806,7 +1110,8 @@ export function serializeTestExport(
   endpointPath = "/api/validate",
   latestRun?: ContractTestRun,
 ): string {
-  if (cases.length === 0 && format !== "github-actions" && format !== "junit") throw new Error("Generate or import test cases before exporting a suite.");
+  if (cases.length === 0 && format !== "github-actions" && format !== "junit")
+    throw new Error("Generate or import test cases before exporting a suite.");
   const endpoint = validateEndpointPath(endpointPath);
   if (format === "playwright") return playwrightSource(cases, endpoint);
   if (format === "cypress") return cypressSource(cases, endpoint);

@@ -36,14 +36,70 @@ type PaletteItem = {
 };
 
 const NAVIGATION_ITEMS: PaletteItem[] = [
-  { id: "dashboard", labelSv: "Översikt", labelEn: "Dashboard", keywords: "home overview", icon: LayoutDashboard, to: "/" },
-  { id: "generate", labelSv: "Generera data", labelEn: "Generate data", keywords: "generator synthetic data", icon: Dices, to: "/generate" },
-  { id: "intelligence", labelSv: "Test Intelligence", labelEn: "Test Intelligence", keywords: "qa test cases scenarios bugs", icon: ClipboardCheck, to: "/test-intelligence" },
-  { id: "templates", labelSv: "Mallar", labelEn: "Templates", keywords: "preset recipes", icon: FileStack, to: "/templates" },
-  { id: "datasets", labelSv: "Mina dataset", labelEn: "My datasets", keywords: "saved configurations history", icon: Database, to: "/datasets" },
-  { id: "api", labelSv: "API och integrationer", labelEn: "API and integrations", keywords: "keys endpoint", icon: KeyRound, to: "/api" },
-  { id: "docs", labelSv: "Dokumentation", labelEn: "Documentation", keywords: "help guide", icon: BookOpen, to: "/docs" },
-  { id: "settings", labelSv: "Inställningar", labelEn: "Settings", keywords: "preferences account", icon: Settings, to: "/settings" },
+  {
+    id: "dashboard",
+    labelSv: "Översikt",
+    labelEn: "Dashboard",
+    keywords: "home overview",
+    icon: LayoutDashboard,
+    to: "/",
+  },
+  {
+    id: "generate",
+    labelSv: "Generera data",
+    labelEn: "Generate data",
+    keywords: "generator synthetic data",
+    icon: Dices,
+    to: "/generate",
+  },
+  {
+    id: "intelligence",
+    labelSv: "Test Intelligence",
+    labelEn: "Test Intelligence",
+    keywords: "qa test cases scenarios bugs",
+    icon: ClipboardCheck,
+    to: "/test-intelligence",
+  },
+  {
+    id: "templates",
+    labelSv: "Mallar",
+    labelEn: "Templates",
+    keywords: "preset recipes",
+    icon: FileStack,
+    to: "/templates",
+  },
+  {
+    id: "datasets",
+    labelSv: "Mina dataset",
+    labelEn: "My datasets",
+    keywords: "saved configurations history",
+    icon: Database,
+    to: "/datasets",
+  },
+  {
+    id: "api",
+    labelSv: "API och integrationer",
+    labelEn: "API and integrations",
+    keywords: "keys endpoint",
+    icon: KeyRound,
+    to: "/api",
+  },
+  {
+    id: "docs",
+    labelSv: "Dokumentation",
+    labelEn: "Documentation",
+    keywords: "help guide",
+    icon: BookOpen,
+    to: "/docs",
+  },
+  {
+    id: "settings",
+    labelSv: "Inställningar",
+    labelEn: "Settings",
+    keywords: "preferences account",
+    icon: Settings,
+    to: "/settings",
+  },
 ];
 
 export function GlobalCommandPalette() {
@@ -93,18 +149,32 @@ export function GlobalCommandPalette() {
         onClick={() => setOpen(true)}
         aria-label={t("Öppna kommandopalett", "Open command palette")}
       >
-        <span className="inline-flex items-center gap-2"><Search className="h-3.5 w-3.5" />{t("Sök eller gå till...", "Search or go to...")}</span>
-        <kbd className="pointer-events-none rounded border bg-muted px-1.5 py-0.5 font-mono text-[10px]">⌘K</kbd>
+        <span className="inline-flex items-center gap-2">
+          <Search className="h-3.5 w-3.5" />
+          {t("Sök eller gå till...", "Search or go to...")}
+        </span>
+        <kbd className="pointer-events-none rounded border bg-muted px-1.5 py-0.5 font-mono text-[10px]">
+          ⌘K
+        </kbd>
       </Button>
       <CommandDialog open={open} onOpenChange={setOpen}>
-        <CommandInput placeholder={t("Sök funktioner, dataset och konfigurationer...", "Search features, datasets and configurations...")} />
+        <CommandInput
+          placeholder={t(
+            "Sök funktioner, dataset och konfigurationer...",
+            "Search features, datasets and configurations...",
+          )}
+        />
         <CommandList>
           <CommandEmpty>{t("Inga matchningar hittades.", "No matches found.")}</CommandEmpty>
           <CommandGroup heading={t("Navigera", "Navigate")}>
             {NAVIGATION_ITEMS.map((item) => {
               const Icon = item.icon;
               return (
-                <CommandItem key={item.id} value={`${item.labelSv} ${item.labelEn} ${item.keywords}`} onSelect={() => goTo(item.to)}>
+                <CommandItem
+                  key={item.id}
+                  value={`${item.labelSv} ${item.labelEn} ${item.keywords}`}
+                  onSelect={() => goTo(item.to)}
+                >
                   <Icon className="mr-2 h-4 w-4" />
                   <span>{lang === "sv" ? item.labelSv : item.labelEn}</span>
                   {item.id === "generate" && <CommandShortcut>G</CommandShortcut>}
@@ -115,7 +185,11 @@ export function GlobalCommandPalette() {
           {savedItems.length > 0 && (
             <CommandGroup heading={t("Sparat lokalt", "Saved locally")}>
               {savedItems.map((item) => (
-                <CommandItem key={item.id} value={`${item.label} ${item.detail}`} onSelect={() => goTo("/datasets")}>
+                <CommandItem
+                  key={item.id}
+                  value={`${item.label} ${item.detail}`}
+                  onSelect={() => goTo("/datasets")}
+                >
                   <CheckCircle2 className="mr-2 h-4 w-4 text-success" />
                   <span>{item.label}</span>
                   <span className="ml-2 truncate text-xs text-muted-foreground">{item.detail}</span>
@@ -125,10 +199,12 @@ export function GlobalCommandPalette() {
           )}
           <CommandGroup heading={t("Snabbkommandon", "Quick actions")}>
             <CommandItem onSelect={() => goTo("/generate?mode=negative")}>
-              <CommandIcon className="mr-2 h-4 w-4" />{t("Skapa negativa testfall", "Create negative test cases")}
+              <CommandIcon className="mr-2 h-4 w-4" />
+              {t("Skapa negativa testfall", "Create negative test cases")}
             </CommandItem>
             <CommandItem onSelect={() => goTo("/test-intelligence")}>
-              <ClipboardCheck className="mr-2 h-4 w-4" />{t("Öppna Test Intelligence", "Open Test Intelligence")}
+              <ClipboardCheck className="mr-2 h-4 w-4" />
+              {t("Öppna Test Intelligence", "Open Test Intelligence")}
             </CommandItem>
           </CommandGroup>
         </CommandList>

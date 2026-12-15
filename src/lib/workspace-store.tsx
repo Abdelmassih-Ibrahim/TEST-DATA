@@ -27,7 +27,8 @@ export interface LocalConfigRecord {
   updated_at: string;
 }
 
-export type WorkspaceEnvironment = "development" | "testing" | "qa" | "staging" | "pre-production" | "custom";
+export type WorkspaceEnvironment =
+  "development" | "testing" | "qa" | "staging" | "pre-production" | "custom";
 
 export interface LocalProjectRecord {
   id: string;
@@ -152,16 +153,25 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const addActivity = (activity: Omit<WorkspaceActivity, "id" | "created_at" | "project_id" | "environment">) => {
-    const next: WorkspaceActivity[] = [{
-      ...activity,
-      id: `activity_${Date.now()}_${Math.floor(Math.random() * 9999)}`,
-      created_at: new Date().toISOString(),
-      project_id: activeProject.id,
-      environment: activeProject.environment,
-    }, ...activityLog].slice(0, 100);
+  const addActivity = (
+    activity: Omit<WorkspaceActivity, "id" | "created_at" | "project_id" | "environment">,
+  ) => {
+    const next: WorkspaceActivity[] = [
+      {
+        ...activity,
+        id: `activity_${Date.now()}_${Math.floor(Math.random() * 9999)}`,
+        created_at: new Date().toISOString(),
+        project_id: activeProject.id,
+        environment: activeProject.environment,
+      },
+      ...activityLog,
+    ].slice(0, 100);
     setActivityLog(next);
-    try { window.localStorage.setItem(ACTIVITY_KEY, JSON.stringify(next)); } catch { /* ignore quota errors */ }
+    try {
+      window.localStorage.setItem(ACTIVITY_KEY, JSON.stringify(next));
+    } catch {
+      /* ignore quota errors */
+    }
   };
 
   const persistConfigs = (next: LocalConfigRecord[]) => {
@@ -196,15 +206,24 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     setDataset(null);
   };
 
-  const runGenerate = useCallback((override?: GeneratorConfig) => {
-    const active = override ?? config;
-    const result = generateDataset(active);
-    setDataset(result);
-    return result;
-  }, [config]);
+  const runGenerate = useCallback(
+    (override?: GeneratorConfig) => {
+      const active = override ?? config;
+      const result = generateDataset(active);
+      setDataset(result);
+      return result;
+    },
+    [config],
+  );
 
   const addLocalDataset = (record: LocalDatasetRecord) => {
-    const enriched = { ...record, lifecycle: "generated" as const, project_id: activeProject.id, environment: activeProject.environment, updated_at: record.created_at };
+    const enriched = {
+      ...record,
+      lifecycle: "generated" as const,
+      project_id: activeProject.id,
+      environment: activeProject.environment,
+      updated_at: record.created_at,
+    };
     persistDatasets([enriched, ...localDatasets]);
     addActivity({ type: "dataset_generated", title: "Dataset generated", detail: record.name });
   };
@@ -214,10 +233,17 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   };
 
   const updateDatasetLifecycle = (id: string, lifecycle: LocalDatasetRecord["lifecycle"]) => {
-    const next = localDatasets.map((dataset) => dataset.id === id ? { ...dataset, lifecycle, updated_at: new Date().toISOString() } : dataset);
+    const next = localDatasets.map((dataset) =>
+      dataset.id === id ? { ...dataset, lifecycle, updated_at: new Date().toISOString() } : dataset,
+    );
     persistDatasets(next);
     const changed = localDatasets.find((dataset) => dataset.id === id);
-    if (changed) addActivity({ type: "dataset_updated", title: "Dataset lifecycle updated", detail: `${changed.name}: ${lifecycle ?? "unknown"}` });
+    if (changed)
+      addActivity({
+        type: "dataset_updated",
+        title: "Dataset lifecycle updated",
+        detail: `${changed.name}: ${lifecycle ?? "unknown"}`,
+      });
   };
 
   const saveLocalConfig = (name: string, cfg: GeneratorConfig, favorite = false) => {
@@ -237,7 +263,9 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
 
   const toggleLocalFavorite = (id: string) => {
     persistConfigs(
-      localConfigs.map((c) => (c.id === id ? { ...c, favorite: !c.favorite, updated_at: new Date().toISOString() } : c)),
+      localConfigs.map((c) =>
+        c.id === id ? { ...c, favorite: !c.favorite, updated_at: new Date().toISOString() } : c,
+      ),
     );
   };
 
@@ -245,7 +273,8 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     persistConfigs(localConfigs.filter((c) => c.id !== id));
   };
 
-  const activeProject = projects.find((project) => project.id === activeProjectId) ?? projects[0] ?? DEFAULT_PROJECT;
+  const activeProject =
+    projects.find((project) => project.id === activeProjectId) ?? projects[0] ?? DEFAULT_PROJECT;
 
   const persistProjects = (next: LocalProjectRecord[]) => {
     setProjects(next);
@@ -265,7 +294,12 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       environment: "testing",
       status: "active",
       environments: [
-        { id: `env_${Date.now()}_development`, name: "Development", key: "development", status: "active" },
+        {
+          id: `env_${Date.now()}_development`,
+          name: "Development",
+          key: "development",
+          status: "active",
+        },
         { id: `env_${Date.now()}_testing`, name: "Testing", key: "testing", status: "active" },
         { id: `env_${Date.now()}_staging`, name: "Staging", key: "staging", status: "active" },
       ],
@@ -294,7 +328,15 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         environment,
         environments: existing
           ? environments
-          : [...environments, { id: `env_${Date.now()}_${environment}`, name: environment, key: environment, status: "active" as const }],
+          : [
+              ...environments,
+              {
+                id: `env_${Date.now()}_${environment}`,
+                name: environment,
+                key: environment,
+                status: "active" as const,
+              },
+            ],
         updated_at: new Date().toISOString(),
       };
     });
@@ -302,30 +344,40 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   };
 
   const archiveProject = (id: string) => {
-    persistProjects(projects.map((project) => project.id === id
-      ? { ...project, status: "archived", updated_at: new Date().toISOString() }
-      : project));
+    persistProjects(
+      projects.map((project) =>
+        project.id === id
+          ? { ...project, status: "archived", updated_at: new Date().toISOString() }
+          : project,
+      ),
+    );
   };
 
   const restoreProject = (id: string) => {
-    persistProjects(projects.map((project) => project.id === id
-      ? { ...project, status: "active", updated_at: new Date().toISOString() }
-      : project));
+    persistProjects(
+      projects.map((project) =>
+        project.id === id
+          ? { ...project, status: "active", updated_at: new Date().toISOString() }
+          : project,
+      ),
+    );
   };
 
   const setEnvironmentLock = (locked: boolean) => {
-    persistProjects(projects.map((project) => {
-      if (project.id !== activeProject.id) return project;
-      return {
-        ...project,
-        environments: (project.environments ?? []).map((environment) =>
-          environment.key === project.environment
-            ? { ...environment, status: locked ? "locked" as const : "active" as const }
-            : environment,
-        ),
-        updated_at: new Date().toISOString(),
-      };
-    }));
+    persistProjects(
+      projects.map((project) => {
+        if (project.id !== activeProject.id) return project;
+        return {
+          ...project,
+          environments: (project.environments ?? []).map((environment) =>
+            environment.key === project.environment
+              ? { ...environment, status: locked ? ("locked" as const) : ("active" as const) }
+              : environment,
+          ),
+          updated_at: new Date().toISOString(),
+        };
+      }),
+    );
   };
 
   const lockActiveEnvironment = () => setEnvironmentLock(true);

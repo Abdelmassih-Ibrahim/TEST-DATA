@@ -108,20 +108,183 @@ export function generateE2EFlow(
   if (!goal) {
     const emptyDrafts: Record<E2ETemplate, E2EFlowDraft> = isSwedish
       ? {
-          login: { title: "E2E: Inloggning", description: "Verifierar ett komplett inloggningsflöde.", preconditions: "Testmiljön är startad och ett aktivt syntetiskt konto finns.", steps: ["Öppna inloggningssidan.", "Ange giltiga syntetiska kontouppgifter.", "Skicka in formuläret.", "Vänta tills sessionen etablerats.", "Öppna målsidan."], expectedResults: "Användaren är inloggad, rätt skyddad vy visas och sessionen förblir aktiv." },
-          registration: { title: "E2E: Registrering", description: "Verifierar registreringsflödet från formulär till konto.", preconditions: "Registreringssidan är tillgänglig och syntetiska uppgifter kan användas.", steps: ["Öppna registreringssidan.", "Fyll i formuläret med syntetiska uppgifter.", "Acceptera eventuella villkor.", "Skicka formuläret.", "Verifiera bekräftelse eller startvy."], expectedResults: "Ett nytt syntetiskt konto skapas, användaren når avsedd bekräftelse eller startvy och inga riktiga personuppgifter används." },
-          checkout: { title: "E2E: Kassa och köp", description: "Verifierar köp från produktval till orderbekräftelse.", preconditions: "Produkterna finns i lager och en syntetisk betalningsmetod är tillgänglig.", steps: ["Öppna produktlistan.", "Välj en produkt.", "Lägg produkten i kundvagnen.", "Verifiera antal och totalsumma.", "Fyll i syntetiska uppgifter.", "Bekräfta beställningen."], expectedResults: "Ordern skapas med konsekvent antal, pris och totalsumma, lagersaldot uppdateras och en bekräftelse visas." },
-          crud: { title: "E2E: Skapa, ändra och ta bort", description: "Verifierar objektets fulla livscykel.", preconditions: "Användaren har behörighet att hantera syntetiska objekt.", steps: ["Öppna objektlistan.", "Skapa ett objekt.", "Verifiera att objektet visas.", "Ändra ett fält och spara.", "Verifiera ändringen.", "Ta bort objektet.", "Verifiera borttagningen."], expectedResults: "Skapande, ändring och borttagning ger konsekventa data i listan och detaljvyn utan oväntade fel." },
-          custom: { title: "E2E: Anpassat användarflöde", description: "Beskriv målet för att skapa ett specifikt E2E-flöde.", preconditions: "Testmiljön är startad och användaren har nödvändig behörighet.", steps: ["Öppna applikationen.", "Navigera till målets startpunkt.", "Genomför huvudåtgärden med syntetiska data.", "Verifiera resultatet i användargränssnittet."], expectedResults: "Målåtgärden slutförs, avsedd sida eller status visas och inga oväntade fel uppstår." },
-          auto: { title: "E2E: Anpassat användarflöde", description: "Målet analyseras automatiskt från beskrivningen.", preconditions: "Testmiljön är startad och användaren har nödvändig behörighet.", steps: ["Öppna applikationen.", "Navigera till målets startpunkt.", "Genomför huvudåtgärden med syntetiska data.", "Verifiera resultatet i användargränssnittet."], expectedResults: "Målåtgärden slutförs, avsedd sida eller status visas och inga oväntade fel uppstår." },
+          login: {
+            title: "E2E: Inloggning",
+            description: "Verifierar ett komplett inloggningsflöde.",
+            preconditions: "Testmiljön är startad och ett aktivt syntetiskt konto finns.",
+            steps: [
+              "Öppna inloggningssidan.",
+              "Ange giltiga syntetiska kontouppgifter.",
+              "Skicka in formuläret.",
+              "Vänta tills sessionen etablerats.",
+              "Öppna målsidan.",
+            ],
+            expectedResults:
+              "Användaren är inloggad, rätt skyddad vy visas och sessionen förblir aktiv.",
+          },
+          registration: {
+            title: "E2E: Registrering",
+            description: "Verifierar registreringsflödet från formulär till konto.",
+            preconditions:
+              "Registreringssidan är tillgänglig och syntetiska uppgifter kan användas.",
+            steps: [
+              "Öppna registreringssidan.",
+              "Fyll i formuläret med syntetiska uppgifter.",
+              "Acceptera eventuella villkor.",
+              "Skicka formuläret.",
+              "Verifiera bekräftelse eller startvy.",
+            ],
+            expectedResults:
+              "Ett nytt syntetiskt konto skapas, användaren når avsedd bekräftelse eller startvy och inga riktiga personuppgifter används.",
+          },
+          checkout: {
+            title: "E2E: Kassa och köp",
+            description: "Verifierar köp från produktval till orderbekräftelse.",
+            preconditions:
+              "Produkterna finns i lager och en syntetisk betalningsmetod är tillgänglig.",
+            steps: [
+              "Öppna produktlistan.",
+              "Välj en produkt.",
+              "Lägg produkten i kundvagnen.",
+              "Verifiera antal och totalsumma.",
+              "Fyll i syntetiska uppgifter.",
+              "Bekräfta beställningen.",
+            ],
+            expectedResults:
+              "Ordern skapas med konsekvent antal, pris och totalsumma, lagersaldot uppdateras och en bekräftelse visas.",
+          },
+          crud: {
+            title: "E2E: Skapa, ändra och ta bort",
+            description: "Verifierar objektets fulla livscykel.",
+            preconditions: "Användaren har behörighet att hantera syntetiska objekt.",
+            steps: [
+              "Öppna objektlistan.",
+              "Skapa ett objekt.",
+              "Verifiera att objektet visas.",
+              "Ändra ett fält och spara.",
+              "Verifiera ändringen.",
+              "Ta bort objektet.",
+              "Verifiera borttagningen.",
+            ],
+            expectedResults:
+              "Skapande, ändring och borttagning ger konsekventa data i listan och detaljvyn utan oväntade fel.",
+          },
+          custom: {
+            title: "E2E: Anpassat användarflöde",
+            description: "Beskriv målet för att skapa ett specifikt E2E-flöde.",
+            preconditions: "Testmiljön är startad och användaren har nödvändig behörighet.",
+            steps: [
+              "Öppna applikationen.",
+              "Navigera till målets startpunkt.",
+              "Genomför huvudåtgärden med syntetiska data.",
+              "Verifiera resultatet i användargränssnittet.",
+            ],
+            expectedResults:
+              "Målåtgärden slutförs, avsedd sida eller status visas och inga oväntade fel uppstår.",
+          },
+          auto: {
+            title: "E2E: Anpassat användarflöde",
+            description: "Målet analyseras automatiskt från beskrivningen.",
+            preconditions: "Testmiljön är startad och användaren har nödvändig behörighet.",
+            steps: [
+              "Öppna applikationen.",
+              "Navigera till målets startpunkt.",
+              "Genomför huvudåtgärden med syntetiska data.",
+              "Verifiera resultatet i användargränssnittet.",
+            ],
+            expectedResults:
+              "Målåtgärden slutförs, avsedd sida eller status visas och inga oväntade fel uppstår.",
+          },
         }
       : {
-          login: { title: "E2E: Login", description: "Verifies a complete sign-in journey.", preconditions: "The test environment is running and an active synthetic account exists.", steps: ["Open the sign-in page.", "Enter valid synthetic credentials.", "Submit the form.", "Wait until the session is established.", "Open the destination page."], expectedResults: "The user is authenticated, the intended protected view is shown, and the session remains active." },
-          registration: { title: "E2E: Registration", description: "Verifies registration from form to account.", preconditions: "Registration is available and synthetic values can be used.", steps: ["Open the registration page.", "Complete the form with synthetic values.", "Accept any terms.", "Submit the form.", "Verify the confirmation or start view."], expectedResults: "A new synthetic account is created, the user reaches the intended confirmation or start view, and no real personal data is used." },
-          checkout: { title: "E2E: Checkout and purchase", description: "Verifies purchase from product selection to confirmation.", preconditions: "Products are available and a synthetic payment method is configured.", steps: ["Open the product catalog.", "Select a product.", "Add it to the cart.", "Verify quantity and total.", "Enter synthetic details.", "Confirm the order."], expectedResults: "The order is created with consistent quantity, price and total, inventory updates, and confirmation is shown." },
-          crud: { title: "E2E: Create, update and delete", description: "Verifies the complete object lifecycle.", preconditions: "The user has permission to manage synthetic objects.", steps: ["Open the object list.", "Create an object.", "Verify it appears.", "Change a field and save.", "Verify the change.", "Delete the object.", "Verify deletion."], expectedResults: "Create, update and delete operations show consistent data in list and detail views without unexpected errors." },
-          custom: { title: "E2E: Custom user journey", description: "Describe the goal to create a specific E2E flow.", preconditions: "The test environment is running and the user has the required permissions.", steps: ["Open the application.", "Navigate to the goal's starting point.", "Complete the main action using synthetic data.", "Verify the result in the interface."], expectedResults: "The target action completes, the intended page or status is shown, and no unexpected errors occur." },
-          auto: { title: "E2E: Custom user journey", description: "The goal is analyzed automatically from the description.", preconditions: "The test environment is running and the user has the required permissions.", steps: ["Open the application.", "Navigate to the goal's starting point.", "Complete the main action using synthetic data.", "Verify the result in the interface."], expectedResults: "The target action completes, the intended page or status is shown, and no unexpected errors occur." },
+          login: {
+            title: "E2E: Login",
+            description: "Verifies a complete sign-in journey.",
+            preconditions:
+              "The test environment is running and an active synthetic account exists.",
+            steps: [
+              "Open the sign-in page.",
+              "Enter valid synthetic credentials.",
+              "Submit the form.",
+              "Wait until the session is established.",
+              "Open the destination page.",
+            ],
+            expectedResults:
+              "The user is authenticated, the intended protected view is shown, and the session remains active.",
+          },
+          registration: {
+            title: "E2E: Registration",
+            description: "Verifies registration from form to account.",
+            preconditions: "Registration is available and synthetic values can be used.",
+            steps: [
+              "Open the registration page.",
+              "Complete the form with synthetic values.",
+              "Accept any terms.",
+              "Submit the form.",
+              "Verify the confirmation or start view.",
+            ],
+            expectedResults:
+              "A new synthetic account is created, the user reaches the intended confirmation or start view, and no real personal data is used.",
+          },
+          checkout: {
+            title: "E2E: Checkout and purchase",
+            description: "Verifies purchase from product selection to confirmation.",
+            preconditions: "Products are available and a synthetic payment method is configured.",
+            steps: [
+              "Open the product catalog.",
+              "Select a product.",
+              "Add it to the cart.",
+              "Verify quantity and total.",
+              "Enter synthetic details.",
+              "Confirm the order.",
+            ],
+            expectedResults:
+              "The order is created with consistent quantity, price and total, inventory updates, and confirmation is shown.",
+          },
+          crud: {
+            title: "E2E: Create, update and delete",
+            description: "Verifies the complete object lifecycle.",
+            preconditions: "The user has permission to manage synthetic objects.",
+            steps: [
+              "Open the object list.",
+              "Create an object.",
+              "Verify it appears.",
+              "Change a field and save.",
+              "Verify the change.",
+              "Delete the object.",
+              "Verify deletion.",
+            ],
+            expectedResults:
+              "Create, update and delete operations show consistent data in list and detail views without unexpected errors.",
+          },
+          custom: {
+            title: "E2E: Custom user journey",
+            description: "Describe the goal to create a specific E2E flow.",
+            preconditions:
+              "The test environment is running and the user has the required permissions.",
+            steps: [
+              "Open the application.",
+              "Navigate to the goal's starting point.",
+              "Complete the main action using synthetic data.",
+              "Verify the result in the interface.",
+            ],
+            expectedResults:
+              "The target action completes, the intended page or status is shown, and no unexpected errors occur.",
+          },
+          auto: {
+            title: "E2E: Custom user journey",
+            description: "The goal is analyzed automatically from the description.",
+            preconditions:
+              "The test environment is running and the user has the required permissions.",
+            steps: [
+              "Open the application.",
+              "Navigate to the goal's starting point.",
+              "Complete the main action using synthetic data.",
+              "Verify the result in the interface.",
+            ],
+            expectedResults:
+              "The target action completes, the intended page or status is shown, and no unexpected errors occur.",
+          },
         };
     return emptyDrafts[template];
   }
@@ -144,51 +307,118 @@ export function generateE2EFlow(
 
     if (address && profile) {
       title = "E2E: Uppdatera leveransadress i profilen";
-      description = "Målet är att ändra den lagrade leveransadressen till ett nytt syntetiskt värde och verifiera att ändringen blir beständig.";
-      preconditions = "Användaren är inloggad i ett testkonto. Profilen innehåller en befintlig syntetisk eller tom leveransadress.";
-      steps = ["Öppna applikationen och logga in med det syntetiska testkontot.", "Navigera till Min profil eller Kontoinställningar.", "Öppna avsnittet för leveransadress.", "Ersätt den befintliga adressen med tydligt avgränsade syntetiska värden.", "Spara adressändringen och vänta på bekräftelse.", "Ladda om profilsidan och kontrollera att den nya adressen visas överallt."];
+      description =
+        "Målet är att ändra den lagrade leveransadressen till ett nytt syntetiskt värde och verifiera att ändringen blir beständig.";
+      preconditions =
+        "Användaren är inloggad i ett testkonto. Profilen innehåller en befintlig syntetisk eller tom leveransadress.";
+      steps = [
+        "Öppna applikationen och logga in med det syntetiska testkontot.",
+        "Navigera till Min profil eller Kontoinställningar.",
+        "Öppna avsnittet för leveransadress.",
+        "Ersätt den befintliga adressen med tydligt avgränsade syntetiska värden.",
+        "Spara adressändringen och vänta på bekräftelse.",
+        "Ladda om profilsidan och kontrollera att den nya adressen visas överallt.",
+      ];
       expectedResults = `Efter genomförandet är den nya syntetiska leveransadressen sparad på användarens konto. Ett tydligt sparat eller uppdaterat tillstånd visas i gränssnittet, adressen återstår efter omladdning, sessionen är kvar inloggad och inga riktiga personuppgifter, valideringsfel eller oväntade felmeddelanden förekommer. Målets detaljer: "${goal.slice(0, 240)}".`;
     } else if (login) {
       title = "E2E: Logga in och öppna rätt skyddad vy";
-      description = "Målet är att autentisera ett syntetiskt konto och verifiera vart användaren navigerar efter lyckad inloggning.";
-      preconditions = "Ett aktivt syntetiskt konto finns och inloggningssidan är nåbar i testmiljön.";
-      steps = ["Öppna applikationens inloggningssida.", "Ange ett giltigt syntetiskt användarnamn och lösenord.", "Skicka in inloggningsformuläret.", "Vänta på att autentisering och session har slutförts.", "Kontrollera målvyn som anges i behovet."];
+      description =
+        "Målet är att autentisera ett syntetiskt konto och verifiera vart användaren navigerar efter lyckad inloggning.";
+      preconditions =
+        "Ett aktivt syntetiskt konto finns och inloggningssidan är nåbar i testmiljön.";
+      steps = [
+        "Öppna applikationens inloggningssida.",
+        "Ange ett giltigt syntetiskt användarnamn och lösenord.",
+        "Skicka in inloggningsformuläret.",
+        "Vänta på att autentisering och session har slutförts.",
+        "Kontrollera målvyn som anges i behovet.",
+      ];
       expectedResults = `Användaren är autentiserad, sessionen är aktiv och rätt sida visas efter inloggningen. Navigering, behörighet och användarinformation ska vara konsekventa utan oväntade fel. Målets detaljer: "${goal.slice(0, 240)}".`;
     } else if (register) {
       title = "E2E: Registrera ett syntetiskt konto";
-      description = "Målet är att skapa ett nytt konto och verifiera den efterföljande bekräftelse- eller startvyn.";
-      preconditions = "Registreringsflödet är öppet i testmiljön och syntetiska e-postadresser kan användas.";
-      steps = ["Öppna registreringssidan.", "Fyll i formuläret med tydligt syntetiska uppgifter.", "Acceptera eventuella villkor.", "Skicka registreringen.", "Slutför eventuell verifieringsåtgärd.", "Kontrollera avsedd bekräftelse- eller startvy."];
+      description =
+        "Målet är att skapa ett nytt konto och verifiera den efterföljande bekräftelse- eller startvyn.";
+      preconditions =
+        "Registreringsflödet är öppet i testmiljön och syntetiska e-postadresser kan användas.";
+      steps = [
+        "Öppna registreringssidan.",
+        "Fyll i formuläret med tydligt syntetiska uppgifter.",
+        "Acceptera eventuella villkor.",
+        "Skicka registreringen.",
+        "Slutför eventuell verifieringsåtgärd.",
+        "Kontrollera avsedd bekräftelse- eller startvy.",
+      ];
       expectedResults = `Kontot skapas utan riktiga personuppgifter och användaren når den avsedda nästa vy. Registrerade uppgifter ska vara konsistenta, dubbel registrering eller ogiltiga värden får inte godtas och inga oväntade fel får visas. Målets detaljer: "${goal.slice(0, 240)}".`;
     } else if (checkout) {
       title = "E2E: Slutför köp från kundvagn till bekräftelse";
       description = "Målet är att verifiera hela köpflödet och att orderdata blir konsekventa.";
-      preconditions = "Produkter finns i lager, kundvagnen fungerar och testmiljön använder syntetiska betalningsvärden.";
-      steps = ["Öppna produktlistan.", "Välj rätt produkt.", "Lägg produkten i kundvagnen.", "Verifiera antal, pris och totalsumma.", "Fyll i syntetiska leverans- och betalningsuppgifter.", "Bekräfta beställningen.", "Öppna och verifiera orderbekräftelsen."];
+      preconditions =
+        "Produkter finns i lager, kundvagnen fungerar och testmiljön använder syntetiska betalningsvärden.";
+      steps = [
+        "Öppna produktlistan.",
+        "Välj rätt produkt.",
+        "Lägg produkten i kundvagnen.",
+        "Verifiera antal, pris och totalsumma.",
+        "Fyll i syntetiska leverans- och betalningsuppgifter.",
+        "Bekräfta beställningen.",
+        "Öppna och verifiera orderbekräftelsen.",
+      ];
       expectedResults = `Målhändelsen är att en order skapas och bekräftas med konsekvent antal, pris, totalsumma och leveransdata. Eventuell lagerändring ska stämma, inga riktiga betalningsuppgifter får användas och bekräftelsesidan ska visas utan oväntade fel. Målets detaljer: "${goal.slice(0, 240)}".`;
     } else if (remove) {
       title = "E2E: Ta bort objekt och verifiera borttagningen";
-      description = "Målet är att ta bort ett specifikt syntetiskt objekt och säkerställa att lagring och vy är konsekventa.";
-      preconditions = "Användaren har behörighet att ta bort objekt och ett syntetiskt objekt finns i testmiljön.";
-      steps = ["Öppna objektlistan.", "Välj rätt syntetiskt objekt.", "Öppna borttagningsåtgärden.", "Bekräfta borttagningen.", "Uppdatera eller ladda om listan.", "Verifiera att objektet inte längre finns."];
+      description =
+        "Målet är att ta bort ett specifikt syntetiskt objekt och säkerställa att lagring och vy är konsekventa.";
+      preconditions =
+        "Användaren har behörighet att ta bort objekt och ett syntetiskt objekt finns i testmiljön.";
+      steps = [
+        "Öppna objektlistan.",
+        "Välj rätt syntetiskt objekt.",
+        "Öppna borttagningsåtgärden.",
+        "Bekräfta borttagningen.",
+        "Uppdatera eller ladda om listan.",
+        "Verifiera att objektet inte längre finns.",
+      ];
       expectedResults = `Det valda objektet är borttaget enligt avsedd permanent eller mjuk borttagning. Det försvinner från listan, relaterad data förblir konsekvent och användaren får tydlig bekräftelse utan oväntade fel. Målets detaljer: "${goal.slice(0, 240)}".`;
     } else if (update) {
       title = "E2E: Uppdatera syntetisk information i rätt vy";
-      description = "Målet är att ändra endast det eller de fält som beskrivs och verifiera att ändringen sparas.";
-      preconditions = "Användaren har behörighet att ändra objektet och ett befintligt syntetiskt objekt finns.";
-      steps = ["Öppna sidan som visar objektet.", "Välj eller navigera till objektet.", "Öppna redigeringsläget.", "Ändra endast relevanta fält med syntetiska testvärden.", "Spara ändringen.", "Ladda om eller återgå till detaljvyn och verifiera det nya värdet."];
+      description =
+        "Målet är att ändra endast det eller de fält som beskrivs och verifiera att ändringen sparas.";
+      preconditions =
+        "Användaren har behörighet att ändra objektet och ett befintligt syntetiskt objekt finns.";
+      steps = [
+        "Öppna sidan som visar objektet.",
+        "Välj eller navigera till objektet.",
+        "Öppna redigeringsläget.",
+        "Ändra endast relevanta fält med syntetiska testvärden.",
+        "Spara ändringen.",
+        "Ladda om eller återgå till detaljvyn och verifiera det nya värdet.",
+      ];
       expectedResults = `Endast avsedd data har ändrats, ändringen är sparad och kvarstår efter omladdning, övriga fält förblir oförändrade och användaren ser ingen oväntad felmeddelning. Målets detaljer: "${goal.slice(0, 240)}".`;
     } else if (create) {
       title = "E2E: Skapa och verifiera ett syntetiskt objekt";
-      description = "Målet är att skapa ett nytt objekt med endast syntetiska data och verifiera hur det visas i gränssnittet.";
+      description =
+        "Målet är att skapa ett nytt objekt med endast syntetiska data och verifiera hur det visas i gränssnittet.";
       preconditions = "Användaren har behörighet att skapa objekt och testmiljön är åtkomlig.";
-      steps = ["Öppna sidan för att skapa objekt.", "Fyll i relevanta fält med syntetiska testvärden.", "Skicka eller spara objektet.", "Navigera till listan eller detaljvyn.", "Kontrollera att objektet och dess data visas korrekt."];
+      steps = [
+        "Öppna sidan för att skapa objekt.",
+        "Fyll i relevanta fält med syntetiska testvärden.",
+        "Skicka eller spara objektet.",
+        "Navigera till listan eller detaljvyn.",
+        "Kontrollera att objektet och dess data visas korrekt.",
+      ];
       expectedResults = `Det nya objektet skapas med konsekvent syntetisk data, visas i avsedd vy eller lista och kan återläsas. Inga riktiga personuppgifter eller oväntade fel får förekomma. Målets detaljer: "${goal.slice(0, 240)}".`;
     } else {
       title = `E2E: ${goal.slice(0, 80).replace(/[.!?]+$/, "")}`;
-      description = "Målet har analyserats från användarens beskrivning och separerats till navigering, åtgärd och verifiering.";
-      preconditions = "Testmiljön är startad, användaren har nödvändig behörighet och relevanta syntetiska data finns tillgängliga.";
-      steps = ["Öppna applikationen och navigera till den vy som målet omfattar.", `Genomför huvudmålet: ${goal.slice(0, 240)}.`, "Kontrollera att gränssnitt och relaterad data uppdateras.", "Ladda om eller öppna detaljvyn och verifiera slutläget."];
+      description =
+        "Målet har analyserats från användarens beskrivning och separerats till navigering, åtgärd och verifiering.";
+      preconditions =
+        "Testmiljön är startad, användaren har nödvändig behörighet och relevanta syntetiska data finns tillgängliga.";
+      steps = [
+        "Öppna applikationen och navigera till den vy som målet omfattar.",
+        `Genomför huvudmålet: ${goal.slice(0, 240)}.`,
+        "Kontrollera att gränssnitt och relaterad data uppdateras.",
+        "Ladda om eller öppna detaljvyn och verifiera slutläget.",
+      ];
       expectedResults = `Målhändelsen är helt genomförd och avsedd data eller status är synlig i den avsedda vyn. Slutläget ska vara konsekvent efter omladdning och inga oväntade fel, behörighetsproblem eller dataförluster får uppstå. Målets detaljer: "${goal.slice(0, 240)}".`;
     }
 
@@ -203,51 +433,119 @@ export function generateE2EFlow(
 
   if (address && profile) {
     title = "E2E: Update delivery address in the profile";
-    description = "The goal is to change the stored delivery address to a new synthetic value and verify that it remains saved.";
-    preconditions = "The user is signed in to a test account. The profile contains an existing synthetic or empty delivery address.";
-    steps = ["Open the application and sign in with the synthetic test account.", "Navigate to My Profile or Account Settings.", "Open the delivery address section.", "Replace the existing address with clearly synthetic test values.", "Save the address change and wait for confirmation.", "Reload the profile and verify that the new address is displayed consistently."];
+    description =
+      "The goal is to change the stored delivery address to a new synthetic value and verify that it remains saved.";
+    preconditions =
+      "The user is signed in to a test account. The profile contains an existing synthetic or empty delivery address.";
+    steps = [
+      "Open the application and sign in with the synthetic test account.",
+      "Navigate to My Profile or Account Settings.",
+      "Open the delivery address section.",
+      "Replace the existing address with clearly synthetic test values.",
+      "Save the address change and wait for confirmation.",
+      "Reload the profile and verify that the new address is displayed consistently.",
+    ];
     expectedResults = `After completion, the new synthetic delivery address is saved to the account. A clear saved or updated state is shown, the address remains after reload, the session stays authenticated, and no real personal data, validation errors, or unexpected errors occur. Goal details: "${goal.slice(0, 240)}".`;
   } else if (login) {
     title = "E2E: Sign in and reach the protected destination";
-    description = "The goal is to authenticate a synthetic account and verify the page reached after successful sign-in.";
-    preconditions = "An active synthetic account exists and the sign-in page is available in the test environment.";
-    steps = ["Open the application's sign-in page.", "Enter valid synthetic credentials.", "Submit the sign-in form.", "Wait until authentication and the session are established.", "Check the destination view specified by the goal."];
+    description =
+      "The goal is to authenticate a synthetic account and verify the page reached after successful sign-in.";
+    preconditions =
+      "An active synthetic account exists and the sign-in page is available in the test environment.";
+    steps = [
+      "Open the application's sign-in page.",
+      "Enter valid synthetic credentials.",
+      "Submit the sign-in form.",
+      "Wait until authentication and the session are established.",
+      "Check the destination view specified by the goal.",
+    ];
     expectedResults = `The user is authenticated, the session is active, and the correct page is shown after sign-in. Navigation, permissions, and user information must remain consistent without unexpected errors. Goal details: "${goal.slice(0, 240)}".`;
   } else if (register) {
     title = "E2E: Register a synthetic account";
-    description = "The goal is to create a new account and verify the resulting confirmation or start view.";
-    preconditions = "Registration is available in the test environment and synthetic email values can be used.";
-    steps = ["Open the registration page.", "Complete the form with clearly synthetic values.", "Accept any terms.", "Submit the registration.", "Complete any verification action.", "Check the intended confirmation or start view."];
+    description =
+      "The goal is to create a new account and verify the resulting confirmation or start view.";
+    preconditions =
+      "Registration is available in the test environment and synthetic email values can be used.";
+    steps = [
+      "Open the registration page.",
+      "Complete the form with clearly synthetic values.",
+      "Accept any terms.",
+      "Submit the registration.",
+      "Complete any verification action.",
+      "Check the intended confirmation or start view.",
+    ];
     expectedResults = `The account is created without real personal data and the user reaches the intended next view. Stored values must be consistent, duplicate or invalid values must not be accepted, and no unexpected errors may appear. Goal details: "${goal.slice(0, 240)}".`;
   } else if (checkout) {
     title = "E2E: Complete checkout and confirm the order";
     description = "The goal is to verify the complete purchase flow and consistency of order data.";
-    preconditions = "Products are in stock, the cart works, and the test environment uses synthetic payment values.";
-    steps = ["Open the product catalog.", "Select the correct product.", "Add the product to the cart.", "Verify quantity, price, and total.", "Enter synthetic delivery and payment details.", "Confirm the order.", "Open and verify the order confirmation."];
+    preconditions =
+      "Products are in stock, the cart works, and the test environment uses synthetic payment values.";
+    steps = [
+      "Open the product catalog.",
+      "Select the correct product.",
+      "Add the product to the cart.",
+      "Verify quantity, price, and total.",
+      "Enter synthetic delivery and payment details.",
+      "Confirm the order.",
+      "Open and verify the order confirmation.",
+    ];
     expectedResults = `The order is created and confirmed with consistent quantity, price, total, and delivery data. Any inventory change must match the purchase, no real payment details may be used, and the confirmation view must appear without unexpected errors. Goal details: "${goal.slice(0, 240)}".`;
   } else if (remove) {
     title = "E2E: Delete object and verify removal";
-    description = "The goal is to delete a specific synthetic object and verify consistent storage and interface state.";
-    preconditions = "The user has permission to delete objects and a synthetic object exists in the test environment.";
-    steps = ["Open the object list.", "Select the correct synthetic object.", "Open the deletion action.", "Confirm deletion.", "Refresh or reload the list.", "Verify that the object is no longer listed."];
+    description =
+      "The goal is to delete a specific synthetic object and verify consistent storage and interface state.";
+    preconditions =
+      "The user has permission to delete objects and a synthetic object exists in the test environment.";
+    steps = [
+      "Open the object list.",
+      "Select the correct synthetic object.",
+      "Open the deletion action.",
+      "Confirm deletion.",
+      "Refresh or reload the list.",
+      "Verify that the object is no longer listed.",
+    ];
     expectedResults = `The selected object is removed according to the intended permanent or soft-delete behavior. It disappears from the list, related stored data remains consistent, and the user receives clear confirmation without unexpected errors. Goal details: "${goal.slice(0, 240)}".`;
   } else if (update) {
     title = "E2E: Update synthetic information and verify persistence";
-    description = "The goal is to change only the fields described and verify that the change persists.";
-    preconditions = "The user has permission to edit the object and an existing synthetic object is available.";
-    steps = ["Open the page that shows the object.", "Select or navigate to the object.", "Open edit mode.", "Change only relevant fields using synthetic test values.", "Save the change.", "Reload or reopen the detail view and verify the new value."];
+    description =
+      "The goal is to change only the fields described and verify that the change persists.";
+    preconditions =
+      "The user has permission to edit the object and an existing synthetic object is available.";
+    steps = [
+      "Open the page that shows the object.",
+      "Select or navigate to the object.",
+      "Open edit mode.",
+      "Change only relevant fields using synthetic test values.",
+      "Save the change.",
+      "Reload or reopen the detail view and verify the new value.",
+    ];
     expectedResults = `Only the intended data has changed, the change is saved and remains after reload, unrelated fields remain unchanged, and no unexpected validation or error message appears. Goal details: "${goal.slice(0, 240)}".`;
   } else if (create) {
     title = "E2E: Create and verify a synthetic object";
-    description = "The goal is to create a new object using synthetic data and verify how it appears in the interface.";
-    preconditions = "The user has permission to create objects and the test environment is accessible.";
-    steps = ["Open the create-object page.", "Complete relevant fields with synthetic test values.", "Submit or save the object.", "Navigate to the list or detail view.", "Check that the object and stored data are displayed correctly."];
+    description =
+      "The goal is to create a new object using synthetic data and verify how it appears in the interface.";
+    preconditions =
+      "The user has permission to create objects and the test environment is accessible.";
+    steps = [
+      "Open the create-object page.",
+      "Complete relevant fields with synthetic test values.",
+      "Submit or save the object.",
+      "Navigate to the list or detail view.",
+      "Check that the object and stored data are displayed correctly.",
+    ];
     expectedResults = `The new object is created with consistent synthetic data, appears in the intended view or list, and can be read back. No real personal data or unexpected error may occur. Goal details: "${goal.slice(0, 240)}".`;
   } else {
     title = `E2E: ${goal.slice(0, 80).replace(/[.!?]+$/, "")}`;
-    description = "The goal was analyzed from the user's description and separated into navigation, action, and verification.";
-    preconditions = "The test environment is running, the user has the required permissions, and relevant synthetic data is available.";
-    steps = ["Open the application and navigate to the view covered by the goal.", `Complete the main goal: ${goal.slice(0, 240)}.`, "Check that interface and related data update.", "Reload or reopen the detail view and verify the final state."];
+    description =
+      "The goal was analyzed from the user's description and separated into navigation, action, and verification.";
+    preconditions =
+      "The test environment is running, the user has the required permissions, and relevant synthetic data is available.";
+    steps = [
+      "Open the application and navigate to the view covered by the goal.",
+      `Complete the main goal: ${goal.slice(0, 240)}.`,
+      "Check that interface and related data update.",
+      "Reload or reopen the detail view and verify the final state.",
+    ];
     expectedResults = `The described goal is completed and the target data or status is saved or visible in the intended view. The final state remains consistent after reload and no unexpected error, permission issue, or data loss occurs. Goal details: "${goal.slice(0, 240)}".`;
   }
 
@@ -272,9 +570,10 @@ export async function generateE2EFlowWithLocalAI(
   const baseUrl = options.baseUrl.trim().replace(/\/$/, "");
   if (!baseUrl || !options.model.trim()) return fallback;
 
-  const systemPrompt = language === "sv"
-    ? "Du är en svensk QA-analytiker. Skapa ett komplett, detaljerat E2E-testutkast. Returnera endast giltig JSON med exakt dessa nycklar: title, description, preconditions, steps, expectedResults. Beskriv en realistisk användarresa, använd INTE generiska eller upprepade formuleringar, steg ska vara konkreta användaråtgärder, och förväntat resultat ska vara mycket detaljerat och verifierbart. Använd syntetiska testdata."
-    : "You are a QA analyst. Create a complete, detailed E2E test draft. Return only valid JSON with exactly these keys: title, description, preconditions, steps, expectedResults. Describe a realistic user journey, do not repeat generic phrases, steps must be concrete user actions, and expected results must be highly detailed and verifiable. Use synthetic test data.";
+  const systemPrompt =
+    language === "sv"
+      ? "Du är en svensk QA-analytiker. Skapa ett komplett, detaljerat E2E-testutkast. Returnera endast giltig JSON med exakt dessa nycklar: title, description, preconditions, steps, expectedResults. Beskriv en realistisk användarresa, använd INTE generiska eller upprepade formuleringar, steg ska vara konkreta användaråtgärder, och förväntat resultat ska vara mycket detaljerat och verifierbart. Använd syntetiska testdata."
+      : "You are a QA analyst. Create a complete, detailed E2E test draft. Return only valid JSON with exactly these keys: title, description, preconditions, steps, expectedResults. Describe a realistic user journey, do not repeat generic phrases, steps must be concrete user actions, and expected results must be highly detailed and verifiable. Use synthetic test data.";
 
   try {
     const response = await fetch(`${baseUrl}/api/generate`, {
@@ -289,7 +588,7 @@ export async function generateE2EFlowWithLocalAI(
       }),
     });
     if (!response.ok) throw new Error(`Local AI returned HTTP ${response.status}.`);
-    const result = await response.json() as { response?: string };
+    const result = (await response.json()) as { response?: string };
     if (!result.response) throw new Error("Local AI returned no draft.");
 
     const parsed = JSON.parse(result.response) as Partial<E2EFlowDraft>;
@@ -304,8 +603,16 @@ export async function generateE2EFlowWithLocalAI(
       throw new Error("Local AI returned an invalid draft.");
     }
 
-    const steps = parsed.steps.map((step) => step.trim()).filter(Boolean).slice(0, 20);
-    if (!parsed.title.trim() || !parsed.description.trim() || steps.length < 2 || !parsed.expectedResults.trim()) {
+    const steps = parsed.steps
+      .map((step) => step.trim())
+      .filter(Boolean)
+      .slice(0, 20);
+    if (
+      !parsed.title.trim() ||
+      !parsed.description.trim() ||
+      steps.length < 2 ||
+      !parsed.expectedResults.trim()
+    ) {
       throw new Error("Local AI draft is incomplete.");
     }
 
@@ -321,7 +628,11 @@ export async function generateE2EFlowWithLocalAI(
   }
 }
 
-export function serializeScenarioAsPlaywright(scenario: TestScenario, baseUrl: string, language: "sv" | "en" = "en"): string {
+export function serializeScenarioAsPlaywright(
+  scenario: TestScenario,
+  baseUrl: string,
+  language: "sv" | "en" = "en",
+): string {
   const quote = (value: string) => JSON.stringify(value);
   const safeUrl = baseUrl.trim().replace(/\/$/, "") || "http://127.0.0.1:3000";
   const comments = scenario.steps.map((step) => `  // ${step.replace(/\r?\n/g, " ")}`).join("\n");

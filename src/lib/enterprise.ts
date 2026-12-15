@@ -1,10 +1,5 @@
 export type EnterpriseRole =
-  | "owner"
-  | "administrator"
-  | "test_lead"
-  | "tester"
-  | "developer"
-  | "viewer";
+  "owner" | "administrator" | "test_lead" | "tester" | "developer" | "viewer";
 
 export type ProjectRole = "project_admin" | "test_lead" | "tester" | "developer" | "viewer";
 
@@ -53,7 +48,9 @@ export const ENTERPRISE_ROLE_LABELS: Record<EnterpriseRole, { sv: string; en: st
 export function loadOrganizations(): EnterpriseOrganization[] {
   if (typeof window === "undefined") return [];
   try {
-    const parsed = JSON.parse(window.localStorage.getItem(ORGANIZATIONS_KEY) ?? "[]") as EnterpriseOrganization[];
+    const parsed = JSON.parse(
+      window.localStorage.getItem(ORGANIZATIONS_KEY) ?? "[]",
+    ) as EnterpriseOrganization[];
     return Array.isArray(parsed) ? parsed : [];
   } catch {
     return [];
@@ -76,7 +73,9 @@ export function saveActiveOrganizationId(id: string) {
 export function loadEnterpriseAudit(): EnterpriseAuditEntry[] {
   if (typeof window === "undefined") return [];
   try {
-    const parsed = JSON.parse(window.localStorage.getItem(AUDIT_KEY) ?? "[]") as EnterpriseAuditEntry[];
+    const parsed = JSON.parse(
+      window.localStorage.getItem(AUDIT_KEY) ?? "[]",
+    ) as EnterpriseAuditEntry[];
     return Array.isArray(parsed) ? parsed : [];
   } catch {
     return [];

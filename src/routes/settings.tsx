@@ -6,7 +6,13 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/lib/auth";
 import { useAppPrefs } from "@/lib/i18n";
@@ -31,7 +37,12 @@ import {
   type ExportAuditEntry,
 } from "@/lib/data-governance";
 import { DOMAIN_PROFILES } from "@/lib/domain-profiles";
-import { INTEGRATION_DEFINITIONS, loadIntegrations, saveIntegrations, type IntegrationConfig } from "@/lib/integrations";
+import {
+  INTEGRATION_DEFINITIONS,
+  loadIntegrations,
+  saveIntegrations,
+  type IntegrationConfig,
+} from "@/lib/integrations";
 import { COMMERCIAL_PLANS } from "@/lib/commercial-plans";
 import { DEFAULT_ENTERPRISE_RUNTIME, type EnterpriseRuntimeConfig } from "@/lib/enterprise-runtime";
 
@@ -39,9 +50,15 @@ export const Route = createFileRoute("/settings")({
   head: () => ({
     meta: [
       { title: "Settings — DataForge" },
-      { name: "description", content: "Manage language, appearance theme, and account session settings." },
+      {
+        name: "description",
+        content: "Manage language, appearance theme, and account session settings.",
+      },
       { property: "og:title", content: "Settings — DataForge" },
-      { property: "og:description", content: "Manage language, appearance theme, and account session settings." },
+      {
+        property: "og:description",
+        content: "Manage language, appearance theme, and account session settings.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -64,16 +81,20 @@ function SettingsPage() {
   const [activeDomainProfile, setActiveDomainProfile] = useState(
     typeof window === "undefined"
       ? "banking"
-      : window.localStorage.getItem("dataforge:active-domain-profile") ?? "banking",
+      : (window.localStorage.getItem("dataforge:active-domain-profile") ?? "banking"),
   );
   const [integrations, setIntegrations] = useState<IntegrationConfig[]>(loadIntegrations);
-  const [enterpriseRuntime, setEnterpriseRuntime] = useState<EnterpriseRuntimeConfig>(DEFAULT_ENTERPRISE_RUNTIME);
+  const [enterpriseRuntime, setEnterpriseRuntime] = useState<EnterpriseRuntimeConfig>(
+    DEFAULT_ENTERPRISE_RUNTIME,
+  );
 
   useEffect(() => {
     const loaded = loadOrganizations();
     setOrganizations(loaded);
     const active = loadActiveOrganizationId();
-    setActiveOrganizationId(active && loaded.some((item) => item.id === active) ? active : loaded[0]?.id ?? "");
+    setActiveOrganizationId(
+      active && loaded.some((item) => item.id === active) ? active : (loaded[0]?.id ?? ""),
+    );
   }, []);
 
   const activeOrganization = organizations.find((item) => item.id === activeOrganizationId) ?? null;
@@ -90,20 +111,27 @@ function SettingsPage() {
   const createOrganization = () => {
     const name = organizationName.trim();
     if (!name) return;
-    const slug = name.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "") || `org-${Date.now()}`;
+    const slug =
+      name
+        .toLowerCase()
+        .normalize("NFKD")
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/(^-|-$)/g, "") || `org-${Date.now()}`;
     const organization: EnterpriseOrganization = {
       id: `org_${Date.now()}_${Math.floor(Math.random() * 9999)}`,
       name,
       slug,
       role: "owner",
-      members: [{
-        id: `member_${Date.now()}`,
-        name: user?.email?.split("@")[0] ?? (lang === "sv" ? "Ägare" : "Owner"),
-        email: user?.email ?? "local-owner@example.test",
-        role: "owner",
-        status: "active",
-        addedAt: new Date().toISOString(),
-      }],
+      members: [
+        {
+          id: `member_${Date.now()}`,
+          name: user?.email?.split("@")[0] ?? (lang === "sv" ? "Ägare" : "Owner"),
+          email: user?.email ?? "local-owner@example.test",
+          role: "owner",
+          status: "active",
+          addedAt: new Date().toISOString(),
+        },
+      ],
       updatedAt: new Date().toISOString(),
     };
     persistOrganizations([organization, ...organizations], organization.id);
@@ -121,7 +149,12 @@ function SettingsPage() {
   };
 
   const inviteMember = () => {
-    if (!activeOrganization || !memberEmail.trim() || !canManageOrganization(activeOrganization.role)) return;
+    if (
+      !activeOrganization ||
+      !memberEmail.trim() ||
+      !canManageOrganization(activeOrganization.role)
+    )
+      return;
     const email = memberEmail.trim().toLowerCase();
     if (activeOrganization.members.some((member) => member.email.toLowerCase() === email)) return;
     const member: EnterpriseMember = {
@@ -134,7 +167,11 @@ function SettingsPage() {
     };
     const next = organizations.map((organization) =>
       organization.id === activeOrganization.id
-        ? { ...organization, members: [...organization.members, member], updatedAt: new Date().toISOString() }
+        ? {
+            ...organization,
+            members: [...organization.members, member],
+            updatedAt: new Date().toISOString(),
+          }
         : organization,
     );
     persistOrganizations(next);
@@ -153,9 +190,14 @@ function SettingsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="font-display text-2xl font-semibold tracking-tight">{t("Inställningar", "Settings")}</h1>
+        <h1 className="font-display text-2xl font-semibold tracking-tight">
+          {t("Inställningar", "Settings")}
+        </h1>
         <p className="text-sm text-muted-foreground">
-          {t("Anpassa språk, färgtema och konto.", "Customize language, appearance theme, and account.")}
+          {t(
+            "Anpassa språk, färgtema och konto.",
+            "Customize language, appearance theme, and account.",
+          )}
         </p>
       </div>
 
@@ -163,7 +205,9 @@ function SettingsPage() {
         <Card>
           <CardHeader>
             <CardTitle className="font-display text-base">{t("Språk", "Language")}</CardTitle>
-            <CardDescription>{t("Välj gränssnittsspråk.", "Choose interface language.")}</CardDescription>
+            <CardDescription>
+              {t("Välj gränssnittsspråk.", "Choose interface language.")}
+            </CardDescription>
           </CardHeader>
           <CardContent className="flex gap-2">
             <Button variant={lang === "sv" ? "default" : "outline"} onClick={() => setLang("sv")}>
@@ -178,26 +222,41 @@ function SettingsPage() {
         {activeOrganization && (
           <Card>
             <CardHeader>
-              <CardTitle className="font-display text-base">{t("Organisationshistorik", "Organization audit history")}</CardTitle>
+              <CardTitle className="font-display text-base">
+                {t("Organisationshistorik", "Organization audit history")}
+              </CardTitle>
               <CardDescription>
-                {t("Ändringar och administratörsaktivitet för den aktiva organisationen.", "Changes and administrator activity for the active organization.")}
+                {t(
+                  "Ändringar och administratörsaktivitet för den aktiva organisationen.",
+                  "Changes and administrator activity for the active organization.",
+                )}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-2">
-              {auditEntries.filter((entry) => entry.organizationId === activeOrganization.id).length === 0 ? (
-                <p className="text-sm text-muted-foreground">{t("Ingen historik ännu.", "No history yet.")}</p>
+              {auditEntries.filter((entry) => entry.organizationId === activeOrganization.id)
+                .length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  {t("Ingen historik ännu.", "No history yet.")}
+                </p>
               ) : (
                 auditEntries
                   .filter((entry) => entry.organizationId === activeOrganization.id)
                   .slice(0, 25)
                   .map((entry) => (
-                    <div key={entry.id} className="flex items-start justify-between gap-3 rounded-md border border-border px-3 py-2 text-sm">
+                    <div
+                      key={entry.id}
+                      className="flex items-start justify-between gap-3 rounded-md border border-border px-3 py-2 text-sm"
+                    >
                       <div>
                         <div className="font-medium">{entry.action}</div>
-                        <div className="text-xs text-muted-foreground">{entry.actor} · {entry.targetType}</div>
+                        <div className="text-xs text-muted-foreground">
+                          {entry.actor} · {entry.targetType}
+                        </div>
                       </div>
                       <time className="shrink-0 text-xs text-muted-foreground">
-                        {new Date(entry.createdAt).toLocaleString(lang === "sv" ? "sv-SE" : "en-US")}
+                        {new Date(entry.createdAt).toLocaleString(
+                          lang === "sv" ? "sv-SE" : "en-US",
+                        )}
                       </time>
                     </div>
                   ))
@@ -209,13 +268,21 @@ function SettingsPage() {
         <Card>
           <CardHeader>
             <CardTitle className="font-display text-base">{t("Utseende", "Appearance")}</CardTitle>
-            <CardDescription>{t("Växla mellan ljust och mörkt tema.", "Switch between light and dark mode.")}</CardDescription>
+            <CardDescription>
+              {t("Växla mellan ljust och mörkt tema.", "Switch between light and dark mode.")}
+            </CardDescription>
           </CardHeader>
           <CardContent className="flex gap-2">
-            <Button variant={theme === "light" ? "default" : "outline"} onClick={() => setTheme("light")}>
+            <Button
+              variant={theme === "light" ? "default" : "outline"}
+              onClick={() => setTheme("light")}
+            >
               {t("Ljust", "Light")}
             </Button>
-            <Button variant={theme === "dark" ? "default" : "outline"} onClick={() => setTheme("dark")}>
+            <Button
+              variant={theme === "dark" ? "default" : "outline"}
+              onClick={() => setTheme("dark")}
+            >
               {t("Mörkt", "Dark")}
             </Button>
           </CardContent>
@@ -224,7 +291,9 @@ function SettingsPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="font-display text-base">{t("Datasäkerhet & exportpolicy", "Data security & export policy")}</CardTitle>
+          <CardTitle className="font-display text-base">
+            {t("Datasäkerhet & exportpolicy", "Data security & export policy")}
+          </CardTitle>
           <CardDescription>
             {t(
               "Blockera riktiga personuppgifter, begränsa länder och registrera alla exporter.",
@@ -238,7 +307,10 @@ function SettingsPage() {
               onClick={() => {
                 const policy: DataPolicy = {
                   id: `policy_${Date.now()}`,
-                  name: lang === "sv" ? "Standardpolicy för syntetisk data" : "Default synthetic data policy",
+                  name:
+                    lang === "sv"
+                      ? "Standardpolicy för syntetisk data"
+                      : "Default synthetic data policy",
                   enabled: true,
                   requireSyntheticData: true,
                   blockRealPii: true,
@@ -256,11 +328,16 @@ function SettingsPage() {
             </Button>
           </div>
           {dataPolicies.map((policy) => (
-            <div key={policy.id} className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border p-3">
+            <div
+              key={policy.id}
+              className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border p-3"
+            >
               <div>
                 <div className="font-medium">{policy.name}</div>
                 <div className="text-xs text-muted-foreground">
-                  {t("Syntetisk data", "Synthetic data")}: {policy.requireSyntheticData ? "ON" : "OFF"} · PII: {policy.blockRealPii ? "BLOCK" : "OFF"}
+                  {t("Syntetisk data", "Synthetic data")}:{" "}
+                  {policy.requireSyntheticData ? "ON" : "OFF"} · PII:{" "}
+                  {policy.blockRealPii ? "BLOCK" : "OFF"}
                 </div>
               </div>
               <Badge variant={policy.enabled ? "secondary" : "outline"}>
@@ -270,12 +347,22 @@ function SettingsPage() {
           ))}
           {exportAudit.length > 0 && (
             <div className="space-y-2 border-t border-border pt-3">
-              <p className="text-sm font-medium">{t("Senaste exportkontroller", "Recent export audit")}</p>
+              <p className="text-sm font-medium">
+                {t("Senaste exportkontroller", "Recent export audit")}
+              </p>
               {exportAudit.slice(0, 10).map((entry) => (
-                <div key={entry.id} className="flex items-center justify-between gap-3 rounded-md bg-surface-subtle px-3 py-2 text-sm">
-                  <span>{entry.exportFormat.toUpperCase()} · {entry.recordCount} {t("rader", "rows")} · {entry.environment}</span>
+                <div
+                  key={entry.id}
+                  className="flex items-center justify-between gap-3 rounded-md bg-surface-subtle px-3 py-2 text-sm"
+                >
+                  <span>
+                    {entry.exportFormat.toUpperCase()} · {entry.recordCount} {t("rader", "rows")} ·{" "}
+                    {entry.environment}
+                  </span>
                   <Badge variant={entry.policyResult === "passed" ? "secondary" : "destructive"}>
-                    {entry.policyResult === "passed" ? t("Godkänd", "Passed") : t("Blockerad", "Blocked")}
+                    {entry.policyResult === "passed"
+                      ? t("Godkänd", "Passed")
+                      : t("Blockerad", "Blocked")}
                   </Badge>
                 </div>
               ))}
@@ -286,17 +373,29 @@ function SettingsPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="font-display text-base">{t("Integrationer", "Integrations")}</CardTitle>
-          <CardDescription>{t("Konfigurera kopplingar till befintliga QA- och samarbetsverktyg.", "Configure connections to existing QA and collaboration tools.")}</CardDescription>
+          <CardTitle className="font-display text-base">
+            {t("Integrationer", "Integrations")}
+          </CardTitle>
+          <CardDescription>
+            {t(
+              "Konfigurera kopplingar till befintliga QA- och samarbetsverktyg.",
+              "Configure connections to existing QA and collaboration tools.",
+            )}
+          </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {INTEGRATION_DEFINITIONS.map((definition) => {
             const configured = integrations.find((item) => item.id === definition.id);
             return (
-              <div key={definition.id} className="flex items-center justify-between gap-3 rounded-md border border-border p-3">
+              <div
+                key={definition.id}
+                className="flex items-center justify-between gap-3 rounded-md border border-border p-3"
+              >
                 <div>
                   <div className="font-medium">{definition.name}</div>
-                  <div className="text-xs text-muted-foreground">{definition.scopes.join(", ")}</div>
+                  <div className="text-xs text-muted-foreground">
+                    {definition.scopes.join(", ")}
+                  </div>
                 </div>
                 <Button
                   size="sm"
@@ -327,18 +426,35 @@ function SettingsPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="font-display text-base">{t("Plan & användningsgränser", "Plan & usage limits")}</CardTitle>
-          <CardDescription>{t("Översikt av kapacitet för individ, team och enterprise.", "Capacity overview for individual, team and enterprise.")}</CardDescription>
+          <CardTitle className="font-display text-base">
+            {t("Plan & användningsgränser", "Plan & usage limits")}
+          </CardTitle>
+          <CardDescription>
+            {t(
+              "Översikt av kapacitet för individ, team och enterprise.",
+              "Capacity overview for individual, team and enterprise.",
+            )}
+          </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-3 md:grid-cols-3">
           {COMMERCIAL_PLANS.map((plan) => (
             <div key={plan.id} className="rounded-lg border border-border p-4">
               <div className="font-display font-semibold">{plan.name}</div>
               <div className="mt-2 space-y-1 text-xs text-muted-foreground">
-                <div>{t("Arbetsytor", "Workspaces")}: {plan.workspaces === -1 ? "∞" : plan.workspaces}</div>
-                <div>{t("Användare", "Users")}: {plan.users === -1 ? "∞" : plan.users}</div>
-                <div>{t("Dataset/mån", "Datasets/month")}: {plan.datasetsPerMonth === -1 ? "∞" : plan.datasetsPerMonth}</div>
-                <div>{t("Lagring", "Retention")}: {plan.retentionDays === -1 ? "∞" : `${plan.retentionDays} d`}</div>
+                <div>
+                  {t("Arbetsytor", "Workspaces")}: {plan.workspaces === -1 ? "∞" : plan.workspaces}
+                </div>
+                <div>
+                  {t("Användare", "Users")}: {plan.users === -1 ? "∞" : plan.users}
+                </div>
+                <div>
+                  {t("Dataset/mån", "Datasets/month")}:{" "}
+                  {plan.datasetsPerMonth === -1 ? "∞" : plan.datasetsPerMonth}
+                </div>
+                <div>
+                  {t("Lagring", "Retention")}:{" "}
+                  {plan.retentionDays === -1 ? "∞" : `${plan.retentionDays} d`}
+                </div>
               </div>
             </div>
           ))}
@@ -347,18 +463,31 @@ function SettingsPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="font-display text-base">{t("Enterprise-driftsläge", "Enterprise runtime")}</CardTitle>
-          <CardDescription>{t("Förbered för SSO, SCIM, kundnycklar, regional lagring och isolering.", "Prepare for SSO, SCIM, customer keys, regional storage and isolation.")}</CardDescription>
+          <CardTitle className="font-display text-base">
+            {t("Enterprise-driftsläge", "Enterprise runtime")}
+          </CardTitle>
+          <CardDescription>
+            {t(
+              "Förbered för SSO, SCIM, kundnycklar, regional lagring och isolering.",
+              "Prepare for SSO, SCIM, customer keys, regional storage and isolation.",
+            )}
+          </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {[
             [t("SSO", "SSO"), enterpriseRuntime.ssoEnabled],
             [t("SAML", "SAML"), enterpriseRuntime.samlEnabled],
             [t("SCIM", "SCIM"), enterpriseRuntime.scimEnabled],
-            [t("Kundhanterade nycklar", "Customer-managed keys"), enterpriseRuntime.customerManagedKeys],
+            [
+              t("Kundhanterade nycklar", "Customer-managed keys"),
+              enterpriseRuntime.customerManagedKeys,
+            ],
             [t("Backup", "Backup"), enterpriseRuntime.backupEnabled],
           ].map(([label, enabled]) => (
-            <div key={String(label)} className="flex items-center justify-between rounded-md border border-border p-3 text-sm">
+            <div
+              key={String(label)}
+              className="flex items-center justify-between rounded-md border border-border p-3 text-sm"
+            >
               <span>{label}</span>
               <Badge variant={enabled ? "secondary" : "outline"}>{enabled ? "ON" : "OFF"}</Badge>
             </div>
@@ -374,9 +503,14 @@ function SettingsPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="font-display text-base">{t("Branschprofil", "Industry profile")}</CardTitle>
+          <CardTitle className="font-display text-base">
+            {t("Branschprofil", "Industry profile")}
+          </CardTitle>
           <CardDescription>
-            {t("Välj en mall för relevanta fält, regler och rapporter.", "Choose a template for relevant fields, rules and reports.")}
+            {t(
+              "Välj en mall för relevanta fält, regler och rapporter.",
+              "Choose a template for relevant fields, rules and reports.",
+            )}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
@@ -394,18 +528,27 @@ function SettingsPage() {
                   }}
                   className={`rounded-lg border p-3 text-left ${active ? "border-primary bg-primary/5" : "border-border hover:bg-accent"}`}
                 >
-                  <span className="block font-medium">{lang === "sv" ? profile.nameSv : profile.nameEn}</span>
-                  <span className="mt-1 block text-xs text-muted-foreground">{profile.fields.slice(0, 3).join(" · ")}</span>
+                  <span className="block font-medium">
+                    {lang === "sv" ? profile.nameSv : profile.nameEn}
+                  </span>
+                  <span className="mt-1 block text-xs text-muted-foreground">
+                    {profile.fields.slice(0, 3).join(" · ")}
+                  </span>
                 </button>
               );
             })}
           </div>
           {(() => {
-            const profile = DOMAIN_PROFILES.find((item) => item.id === activeDomainProfile) ?? DOMAIN_PROFILES[0];
+            const profile =
+              DOMAIN_PROFILES.find((item) => item.id === activeDomainProfile) ?? DOMAIN_PROFILES[0];
             return (
               <div className="rounded-md bg-surface-subtle p-3 text-sm">
-                <div className="font-medium">{lang === "sv" ? profile.reportTemplate : profile.reportTemplate}</div>
-                <div className="mt-1 text-xs text-muted-foreground">{profile.rules.join(" · ")}</div>
+                <div className="font-medium">
+                  {lang === "sv" ? profile.reportTemplate : profile.reportTemplate}
+                </div>
+                <div className="mt-1 text-xs text-muted-foreground">
+                  {profile.rules.join(" · ")}
+                </div>
               </div>
             );
           })()}
@@ -428,7 +571,9 @@ function SettingsPage() {
         <CardContent className="space-y-5">
           <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
             <div className="space-y-1.5">
-              <Label htmlFor="organization-name">{t("Organisationsnamn", "Organization name")}</Label>
+              <Label htmlFor="organization-name">
+                {t("Organisationsnamn", "Organization name")}
+              </Label>
               <Input
                 id="organization-name"
                 value={organizationName}
@@ -445,7 +590,11 @@ function SettingsPage() {
                 className="min-h-9"
               />
             </div>
-            <Button className="md:mt-6" onClick={createOrganization} disabled={!organizationName.trim()}>
+            <Button
+              className="md:mt-6"
+              onClick={createOrganization}
+              disabled={!organizationName.trim()}
+            >
               {t("Skapa organisation", "Create organization")}
             </Button>
           </div>
@@ -462,10 +611,14 @@ function SettingsPage() {
                       saveActiveOrganizationId(id);
                     }}
                   >
-                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
                     <SelectContent>
                       {organizations.map((organization) => (
-                        <SelectItem key={organization.id} value={organization.id}>{organization.name}</SelectItem>
+                        <SelectItem key={organization.id} value={organization.id}>
+                          {organization.name}
+                        </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
@@ -474,9 +627,13 @@ function SettingsPage() {
                   <div className="flex items-end gap-2 pb-1">
                     <Badge variant="secondary" className="gap-1">
                       <ShieldCheck className="h-3.5 w-3.5" />
-                      {lang === "sv" ? ENTERPRISE_ROLE_LABELS[activeOrganization.role].sv : ENTERPRISE_ROLE_LABELS[activeOrganization.role].en}
+                      {lang === "sv"
+                        ? ENTERPRISE_ROLE_LABELS[activeOrganization.role].sv
+                        : ENTERPRISE_ROLE_LABELS[activeOrganization.role].en}
                     </Badge>
-                    <span className="text-xs text-muted-foreground">/{activeOrganization.slug}</span>
+                    <span className="text-xs text-muted-foreground">
+                      /{activeOrganization.slug}
+                    </span>
                   </div>
                 )}
               </div>
@@ -495,12 +652,27 @@ function SettingsPage() {
                   </div>
                   <div className="space-y-1.5">
                     <Label>{t("Roll", "Role")}</Label>
-                    <Select value={memberRole} onValueChange={(value) => setMemberRole(value as EnterpriseRole)}>
-                      <SelectTrigger><SelectValue /></SelectTrigger>
+                    <Select
+                      value={memberRole}
+                      onValueChange={(value) => setMemberRole(value as EnterpriseRole)}
+                    >
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
                       <SelectContent>
-                        {(["administrator", "test_lead", "tester", "developer", "viewer"] as EnterpriseRole[]).map((role) => (
+                        {(
+                          [
+                            "administrator",
+                            "test_lead",
+                            "tester",
+                            "developer",
+                            "viewer",
+                          ] as EnterpriseRole[]
+                        ).map((role) => (
                           <SelectItem key={role} value={role}>
-                            {lang === "sv" ? ENTERPRISE_ROLE_LABELS[role].sv : ENTERPRISE_ROLE_LABELS[role].en}
+                            {lang === "sv"
+                              ? ENTERPRISE_ROLE_LABELS[role].sv
+                              : ENTERPRISE_ROLE_LABELS[role].en}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -516,17 +688,25 @@ function SettingsPage() {
               {activeOrganization && (
                 <div className="space-y-2">
                   {activeOrganization.members.map((member) => (
-                    <div key={member.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border px-3 py-2 text-sm">
+                    <div
+                      key={member.id}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border px-3 py-2 text-sm"
+                    >
                       <div>
                         <div className="font-medium">{member.name}</div>
                         <div className="text-xs text-muted-foreground">{member.email}</div>
                       </div>
                       <div className="flex items-center gap-2">
                         <Badge variant={member.status === "active" ? "secondary" : "outline"}>
-                          {t(member.status === "active" ? "Aktiv" : "Inbjuden", member.status === "active" ? "Active" : "Invited")}
+                          {t(
+                            member.status === "active" ? "Aktiv" : "Inbjuden",
+                            member.status === "active" ? "Active" : "Invited",
+                          )}
                         </Badge>
                         <Badge variant="outline">
-                          {lang === "sv" ? ENTERPRISE_ROLE_LABELS[member.role].sv : ENTERPRISE_ROLE_LABELS[member.role].en}
+                          {lang === "sv"
+                            ? ENTERPRISE_ROLE_LABELS[member.role].sv
+                            : ENTERPRISE_ROLE_LABELS[member.role].en}
                         </Badge>
                       </div>
                     </div>
@@ -540,9 +720,14 @@ function SettingsPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="font-display text-base">{t("Introduktion", "Onboarding")}</CardTitle>
+          <CardTitle className="font-display text-base">
+            {t("Introduktion", "Onboarding")}
+          </CardTitle>
           <CardDescription>
-            {t("Ändra din rekommenderade roll eller visa introduktionen igen.", "Change your recommended role or show the introduction again.")}
+            {t(
+              "Ändra din rekommenderade roll eller visa introduktionen igen.",
+              "Change your recommended role or show the introduction again.",
+            )}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -560,11 +745,15 @@ function SettingsPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="font-display text-base">{t("Konto & Molnsynk", "Account & Cloud Sync")}</CardTitle>
+          <CardTitle className="font-display text-base">
+            {t("Konto & Molnsynk", "Account & Cloud Sync")}
+          </CardTitle>
         </CardHeader>
         <CardContent className="flex flex-wrap items-center justify-between gap-3">
           <div className="text-sm text-muted-foreground">
-            {user ? `${t("Inloggad som", "Signed in as")} ${user.email}` : t("Inte inloggad (lokalt läge).", "Not signed in (local mode).")}
+            {user
+              ? `${t("Inloggad som", "Signed in as")} ${user.email}`
+              : t("Inte inloggad (lokalt läge).", "Not signed in (local mode).")}
           </div>
           {user ? (
             <Button variant="outline" onClick={() => void signOut()}>

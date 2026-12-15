@@ -55,7 +55,8 @@ export type SyntheticNameStyle = "standard" | "fruit-flower";
 export type DataComplexity = "basic" | "standard" | "enterprise";
 export type RandomizationLevel = "deterministic" | "balanced" | "high";
 export type ExportFormat = "csv" | "json" | "api-json" | "xml" | "sql" | "xlsx";
-export type FieldType = "string" | "number" | "date" | "boolean" | "email" | "phone" | "currency" | "id" | "json";
+export type FieldType =
+  "string" | "number" | "date" | "boolean" | "email" | "phone" | "currency" | "id" | "json";
 
 export function getGeneratorCategoryLabel(category: string, language: DataLanguage): string {
   return GENERATOR_CATEGORIES.find((item) => item.id === category)?.[language] ?? category;

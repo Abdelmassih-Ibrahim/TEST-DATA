@@ -15,9 +15,15 @@ export const Route = createFileRoute("/api/")({
   head: () => ({
     meta: [
       { title: "API & Integrations — DataForge" },
-      { name: "description", content: "Manage API keys and generate synthetic test data from CI/CD pipelines or cURL." },
+      {
+        name: "description",
+        content: "Manage API keys and generate synthetic test data from CI/CD pipelines or cURL.",
+      },
       { property: "og:title", content: "API & Integrations — DataForge" },
-      { property: "og:description", content: "Manage API keys and generate synthetic test data from CI/CD pipelines or cURL." },
+      {
+        property: "og:description",
+        content: "Manage API keys and generate synthetic test data from CI/CD pipelines or cURL.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -59,9 +65,16 @@ function ApiPage() {
       setNewRawKey(res.rawKey);
       setKeyName("");
       void queryClient.invalidateQueries({ queryKey: ["cloud-overview"] });
-      toast.success(t("API-nyckel skapad. Kopiera den nu — den visas bara en gång.", "API key created. Copy it now — shown once."));
+      toast.success(
+        t(
+          "API-nyckel skapad. Kopiera den nu — den visas bara en gång.",
+          "API key created. Copy it now — shown once.",
+        ),
+      );
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : t("Kunde inte skapa nyckel.", "Failed to create key."));
+      toast.error(
+        err instanceof Error ? err.message : t("Kunde inte skapa nyckel.", "Failed to create key."),
+      );
     } finally {
       setBusy(false);
     }
@@ -81,9 +94,14 @@ function ApiPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="font-display text-2xl font-semibold tracking-tight">{t("API & Integrationer", "API & Integrations")}</h1>
+        <h1 className="font-display text-2xl font-semibold tracking-tight">
+          {t("API & Integrationer", "API & Integrations")}
+        </h1>
         <p className="text-sm text-muted-foreground">
-          {t("Skapa API-nycklar och generera syntetisk testdata direkt i CI/CD-flöden.", "Create API keys and generate synthetic test data directly in CI/CD pipelines.")}
+          {t(
+            "Skapa API-nycklar och generera syntetisk testdata direkt i CI/CD-flöden.",
+            "Create API keys and generate synthetic test data directly in CI/CD pipelines.",
+          )}
         </p>
       </div>
 
@@ -91,13 +109,21 @@ function ApiPage() {
         <CardHeader>
           <CardTitle className="font-display text-base">{t("API-nycklar", "API Keys")}</CardTitle>
           <CardDescription>
-            {t("Nycklar lagras endast som SHA-256-hash i molndatabasen.", "Keys are stored exclusively as SHA-256 hashes in the cloud database.")}
+            {t(
+              "Nycklar lagras endast som SHA-256-hash i molndatabasen.",
+              "Keys are stored exclusively as SHA-256 hashes in the cloud database.",
+            )}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           {!user ? (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-surface-subtle p-4 text-sm">
-              <span>{t("Logga in för att skapa och hantera API-nycklar.", "Sign in to create and manage API keys.")}</span>
+              <span>
+                {t(
+                  "Logga in för att skapa och hantera API-nycklar.",
+                  "Sign in to create and manage API keys.",
+                )}
+              </span>
               <Button size="sm" onClick={() => setAuthModalOpen(true)}>
                 {t("Logga in", "Sign in")}
               </Button>
@@ -108,7 +134,10 @@ function ApiPage() {
                 <Input
                   value={keyName}
                   onChange={(e) => setKeyName(e.target.value)}
-                  placeholder={t("Namn på nyckel (t.ex. GitHub Actions Staging)", "Key name (e.g. GitHub Actions Staging)")}
+                  placeholder={t(
+                    "Namn på nyckel (t.ex. GitHub Actions Staging)",
+                    "Key name (e.g. GitHub Actions Staging)",
+                  )}
                   required
                 />
                 <Button type="submit" disabled={busy}>
@@ -129,13 +158,19 @@ function ApiPage() {
 
               <div className="space-y-2">
                 {apiKeys.map((k) => (
-                  <div key={k.id} className="flex items-center justify-between rounded-md border border-border px-3 py-2 text-sm">
+                  <div
+                    key={k.id}
+                    className="flex items-center justify-between rounded-md border border-border px-3 py-2 text-sm"
+                  >
                     <div className="flex items-center gap-2.5">
                       <KeyRound className="h-4 w-4 text-muted-foreground" />
                       <div>
                         <div className="font-medium">{k.name}</div>
                         <div className="font-mono text-xs text-muted-foreground">
-                          {k.prefix}… · {k.last_used_at ? new Date(k.last_used_at).toLocaleDateString() : t("Aldrig använd", "Never used")}
+                          {k.prefix}… ·{" "}
+                          {k.last_used_at
+                            ? new Date(k.last_used_at).toLocaleDateString()
+                            : t("Aldrig använd", "Never used")}
                         </div>
                       </div>
                     </div>
@@ -154,7 +189,9 @@ function ApiPage() {
         <CardHeader className="flex flex-row items-center justify-between">
           <div>
             <CardTitle className="font-display text-base">cURL / CI-CD</CardTitle>
-            <CardDescription className="font-mono text-xs">POST /api/public/generate</CardDescription>
+            <CardDescription className="font-mono text-xs">
+              POST /api/public/generate
+            </CardDescription>
           </div>
           <Button size="sm" variant="outline" onClick={() => void copyText(curlSnippet)}>
             <Copy className="mr-1.5 h-3.5 w-3.5" />
@@ -162,7 +199,9 @@ function ApiPage() {
           </Button>
         </CardHeader>
         <CardContent>
-          <pre className="overflow-x-auto rounded-md bg-surface-subtle p-3 font-mono text-xs">{curlSnippet}</pre>
+          <pre className="overflow-x-auto rounded-md bg-surface-subtle p-3 font-mono text-xs">
+            {curlSnippet}
+          </pre>
           <p className="mt-3 text-xs text-muted-foreground">
             {t(
               "format stöder json, csv, xml och sql. JSON ger API-metadata; XML och SQL returnerar huvudtabellen.",

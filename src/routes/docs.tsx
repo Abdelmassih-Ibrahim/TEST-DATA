@@ -7,9 +7,17 @@ export const Route = createFileRoute("/docs")({
   head: () => ({
     meta: [
       { title: "Documentation — DataForge" },
-      { name: "description", content: "Privacy, GDPR-conscious usage guidelines, synthetic ID guarantees, and export format reference." },
+      {
+        name: "description",
+        content:
+          "Privacy, GDPR-conscious usage guidelines, synthetic ID guarantees, and export format reference.",
+      },
       { property: "og:title", content: "Documentation — DataForge" },
-      { property: "og:description", content: "Privacy, GDPR-conscious usage guidelines, synthetic ID guarantees, and export format reference." },
+      {
+        property: "og:description",
+        content:
+          "Privacy, GDPR-conscious usage guidelines, synthetic ID guarantees, and export format reference.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -23,16 +31,23 @@ function DocsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="font-display text-2xl font-semibold tracking-tight">{t("Dokumentation & Integritet", "Documentation & Privacy")}</h1>
+        <h1 className="font-display text-2xl font-semibold tracking-tight">
+          {t("Dokumentation & Integritet", "Documentation & Privacy")}
+        </h1>
         <p className="text-sm text-muted-foreground">
-          {t("Så garanterar DataForge att all testdata förblir 100 % syntetisk.", "How DataForge ensures all test data remains 100% synthetic.")}
+          {t(
+            "Så garanterar DataForge att all testdata förblir 100 % syntetisk.",
+            "How DataForge ensures all test data remains 100% synthetic.",
+          )}
         </p>
       </div>
 
       <Card>
         <CardHeader className="flex flex-row items-center gap-2">
           <ShieldCheck className="h-5 w-5 text-success" />
-          <CardTitle className="font-display text-base">{t("Integritets- och GDPR-vägledning", "Privacy & GDPR Guidance")}</CardTitle>
+          <CardTitle className="font-display text-base">
+            {t("Integritets- och GDPR-vägledning", "Privacy & GDPR Guidance")}
+          </CardTitle>
         </CardHeader>
         <CardContent className="space-y-2 text-sm text-muted-foreground">
           <p>
@@ -53,20 +68,51 @@ function DocsPage() {
       <div className="grid gap-4 md:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle className="font-display text-base">{t("Stödda exportformat", "Supported export formats")}</CardTitle>
+            <CardTitle className="font-display text-base">
+              {t("Stödda exportformat", "Supported export formats")}
+            </CardTitle>
           </CardHeader>
           <CardContent className="space-y-1.5 text-sm text-muted-foreground">
-            <div><strong className="text-foreground">CSV</strong> — {t("Kommaseparerad med RFC 4180-escaping", "Comma-separated with RFC 4180 escaping")}</div>
-            <div><strong className="text-foreground">JSON & API JSON</strong> — {t("Rå array eller med synthetic-metadata", "Raw array or wrapped with synthetic metadata")}</div>
-            <div><strong className="text-foreground">XML</strong> — {t("UTF-8 XML-dokument med synthetic=\"true\"", "UTF-8 XML document with synthetic=\"true\"")}</div>
-            <div><strong className="text-foreground">SQL</strong> — {t("Körbar fil för SQL Server, PostgreSQL, MySQL eller SQLite; skapar tabellen och lägger in raderna", "Runnable file for SQL Server, PostgreSQL, MySQL, or SQLite; creates the table and inserts rows")}</div>
-            <div><strong className="text-foreground">XLSX</strong> — {t("Excel-arbetsbok med stöd för flera relationella blad", "Excel workbook supporting multi-sheet relational tables")}</div>
+            <div>
+              <strong className="text-foreground">CSV</strong> —{" "}
+              {t("Kommaseparerad med RFC 4180-escaping", "Comma-separated with RFC 4180 escaping")}
+            </div>
+            <div>
+              <strong className="text-foreground">JSON & API JSON</strong> —{" "}
+              {t(
+                "Rå array eller med synthetic-metadata",
+                "Raw array or wrapped with synthetic metadata",
+              )}
+            </div>
+            <div>
+              <strong className="text-foreground">XML</strong> —{" "}
+              {t(
+                'UTF-8 XML-dokument med synthetic="true"',
+                'UTF-8 XML document with synthetic="true"',
+              )}
+            </div>
+            <div>
+              <strong className="text-foreground">SQL</strong> —{" "}
+              {t(
+                "Körbar fil för SQL Server, PostgreSQL, MySQL eller SQLite; skapar tabellen och lägger in raderna",
+                "Runnable file for SQL Server, PostgreSQL, MySQL, or SQLite; creates the table and inserts rows",
+              )}
+            </div>
+            <div>
+              <strong className="text-foreground">XLSX</strong> —{" "}
+              {t(
+                "Excel-arbetsbok med stöd för flera relationella blad",
+                "Excel workbook supporting multi-sheet relational tables",
+              )}
+            </div>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle className="font-display text-base">{t("Deterministisk seed & CI/CD", "Deterministic seeds & CI/CD")}</CardTitle>
+            <CardTitle className="font-display text-base">
+              {t("Deterministisk seed & CI/CD", "Deterministic seeds & CI/CD")}
+            </CardTitle>
           </CardHeader>
           <CardContent className="space-y-2 text-sm text-muted-foreground">
             <p>

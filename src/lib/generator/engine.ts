@@ -18,12 +18,7 @@ import {
 import { makePersonName } from "./names";
 import { dateBetween, intBetween, pick } from "./random";
 import { buildScenarioRow } from "./scenario-generators";
-import type {
-  GeneratedDataset,
-  GeneratedTable,
-  GeneratorConfig,
-  ValidationSummary,
-} from "./types";
+import type { GeneratedDataset, GeneratedTable, GeneratorConfig, ValidationSummary } from "./types";
 
 type Row = Record<string, string | number | boolean | null>;
 
@@ -132,7 +127,11 @@ function buildRow(rng: () => number, cfg: GeneratorConfig, index: number): Row {
       industry: pick(rng, INDUSTRIES[lang]),
       company_size: size,
       employees,
-      annual_revenue: intBetween(rng, Math.max(100000, cfg.numMin * 100), Math.max(5000000, cfg.numMax * 200)),
+      annual_revenue: intBetween(
+        rng,
+        Math.max(100000, cfg.numMin * 100),
+        Math.max(5000000, cfg.numMax * 200),
+      ),
       country: lang === "sv" ? meta.nameSv : meta.nameEn,
       city,
       contact_person: `${first} ${last}`,
@@ -175,7 +174,12 @@ function buildRow(rng: () => number, cfg: GeneratorConfig, index: number): Row {
   }
 
   if (cfg.category === "hr") {
-    const mgr = makePersonName(rng, pick(rng, ["female", "male", "nonbinary"] as const), cfg.language, cfg.nameStyle);
+    const mgr = makePersonName(
+      rng,
+      pick(rng, ["female", "male", "nonbinary"] as const),
+      cfg.language,
+      cfg.nameStyle,
+    );
     return {
       employee_id: `SYN-EMP-${String(index + 1).padStart(4, "0")}`,
       full_name: `${first} ${last}`,
@@ -197,7 +201,13 @@ function buildRow(rng: () => number, cfg: GeneratorConfig, index: number): Row {
 
   const method = pick(rng, ["GET", "POST", "PUT", "PATCH", "DELETE"] as const);
   const status = pick(rng, [200, 200, 201, 204, 400, 404, 422, 500] as const);
-  const endpoint = pick(rng, ["/api/v1/customers", "/api/v1/orders", "/api/v1/invoices", "/api/v1/inventory", "/api/v1/events"]);
+  const endpoint = pick(rng, [
+    "/api/v1/customers",
+    "/api/v1/orders",
+    "/api/v1/invoices",
+    "/api/v1/inventory",
+    "/api/v1/events",
+  ]);
   const uuid = `syn-${intBetween(rng, 1000, 9999)}-${intBetween(rng, 1000, 9999)}-${String(index + 1).padStart(4, "0")}`;
   return {
     record_uuid: uuid,
@@ -317,7 +327,8 @@ function buildRelationalTables(rng: () => number, cfg: GeneratorConfig): Generat
 
 export function generateDataset(cfg: GeneratorConfig): GeneratedDataset {
   const safeCount = Math.max(1, Math.min(5000, Math.floor(cfg.count || 1)));
-  const dynamicSalt = cfg.randomization === "deterministic" ? 0 : Math.floor(Math.random() * 1_000_000);
+  const dynamicSalt =
+    cfg.randomization === "deterministic" ? 0 : Math.floor(Math.random() * 1_000_000);
   const rng = mulberry32((cfg.seed || 202601) + dynamicSalt);
 
   const enabledFields = cfg.fields.filter((f) => f.enabled);
@@ -343,7 +354,7 @@ export function generateDataset(cfg: GeneratorConfig): GeneratedDataset {
   ];
   const usedColumnKeys = new Map<string, number>();
   const columns = rawColumns.map((column) => {
-    const baseKey = (column.key.replace(/[^a-zA-Z0-9_]/g, "_").replace(/^_+|_+$/g, "") || "field");
+    const baseKey = column.key.replace(/[^a-zA-Z0-9_]/g, "_").replace(/^_+|_+$/g, "") || "field";
     const safeBase = /^[a-zA-Z_]/.test(baseKey) ? baseKey : `field_${baseKey}`;
     const occurrence = (usedColumnKeys.get(safeBase) ?? 0) + 1;
     usedColumnKeys.set(safeBase, occurrence);
@@ -370,7 +381,8 @@ export function generateDataset(cfg: GeneratorConfig): GeneratedDataset {
         mapped[col.key] = vals.length > 0 ? pick(rng, vals) : "SYN-VAL";
         continue;
       }
-      const shouldNull = !col.required && cfg.nullPercentage > 0 && rng() * 100 < cfg.nullPercentage;
+      const shouldNull =
+        !col.required && cfg.nullPercentage > 0 && rng() * 100 < cfg.nullPercentage;
       if (shouldNull) {
         mapped[col.key] = null;
         nullCells++;

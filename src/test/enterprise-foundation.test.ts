@@ -16,10 +16,18 @@ describe("enterprise foundation", () => {
     expect(canManageProjects("developer")).toBe(false);
   });
 
-
   it("includes all documented industry profiles", () => {
     expect(DOMAIN_PROFILES.map((profile) => profile.id)).toEqual(
-      expect.arrayContaining(["banking", "commerce", "healthcare", "insurance", "public", "hr", "logistics", "education"]),
+      expect.arrayContaining([
+        "banking",
+        "commerce",
+        "healthcare",
+        "insurance",
+        "public",
+        "hr",
+        "logistics",
+        "education",
+      ]),
     );
   });
 

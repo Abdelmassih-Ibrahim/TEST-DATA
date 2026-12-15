@@ -449,15 +449,42 @@ function TestIntelligencePage() {
             {t("Vad vill du göra?", "What would you like to do?")}
           </h2>
           <p className="text-sm text-muted-foreground">
-            {t("Välj en väg så öppnar vi rätt verktyg.", "Choose a path and we will open the right tools.")}
+            {t(
+              "Välj en väg så öppnar vi rätt verktyg.",
+              "Choose a path and we will open the right tools.",
+            )}
           </p>
         </div>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {[
-            { value: "test-data", titleSv: "Kontrollera testdata", titleEn: "Check test data", textSv: "Hitta avvikande värden och kvalitetsproblem.", textEn: "Find edge values and quality issues." },
-            { value: "create", titleSv: "Skapa testfall", titleEn: "Create test cases", textSv: "Bygg scenarier, rapporter eller CI-underlag.", textEn: "Build scenarios, reports or CI artifacts." },
-            { value: "manage", titleSv: "Köra tester", titleEn: "Run tests", textSv: "Hantera planer, körningar och resultat.", textEn: "Manage plans, runs and results." },
-            { value: "release", titleSv: "Förbereda release", titleEn: "Prepare a release", textSv: "Kontrollera risk, automation och releaseberedskap.", textEn: "Check risk, automation and release readiness." },
+            {
+              value: "test-data",
+              titleSv: "Kontrollera testdata",
+              titleEn: "Check test data",
+              textSv: "Hitta avvikande värden och kvalitetsproblem.",
+              textEn: "Find edge values and quality issues.",
+            },
+            {
+              value: "create",
+              titleSv: "Skapa testfall",
+              titleEn: "Create test cases",
+              textSv: "Bygg scenarier, rapporter eller CI-underlag.",
+              textEn: "Build scenarios, reports or CI artifacts.",
+            },
+            {
+              value: "manage",
+              titleSv: "Köra tester",
+              titleEn: "Run tests",
+              textSv: "Hantera planer, körningar och resultat.",
+              textEn: "Manage plans, runs and results.",
+            },
+            {
+              value: "release",
+              titleSv: "Förbereda release",
+              titleEn: "Prepare a release",
+              textSv: "Kontrollera risk, automation och releaseberedskap.",
+              textEn: "Check risk, automation and release readiness.",
+            },
           ].map((item) => (
             <button
               key={item.value}
@@ -466,8 +493,12 @@ function TestIntelligencePage() {
               className={`rounded-xl border p-4 text-left transition-colors ${activeArea === item.value ? "border-primary bg-primary/5" : "border-border bg-card hover:border-primary/50 hover:bg-accent/40"}`}
               aria-pressed={activeArea === item.value}
             >
-              <span className="block font-medium">{lang === "sv" ? item.titleSv : item.titleEn}</span>
-              <span className="mt-1 block text-sm text-muted-foreground">{lang === "sv" ? item.textSv : item.textEn}</span>
+              <span className="block font-medium">
+                {lang === "sv" ? item.titleSv : item.titleEn}
+              </span>
+              <span className="mt-1 block text-sm text-muted-foreground">
+                {lang === "sv" ? item.textSv : item.textEn}
+              </span>
             </button>
           ))}
         </div>
@@ -478,12 +509,20 @@ function TestIntelligencePage() {
           <TabsTrigger value="test-data">{t("Testa data", "Test data")}</TabsTrigger>
           <TabsTrigger value="create">{t("Skapa testfall", "Create test cases")}</TabsTrigger>
           <TabsTrigger value="manage">{t("Hantera tester", "Manage tests")}</TabsTrigger>
-          <TabsTrigger value="release">{t("Automation & release", "Automation & release")}</TabsTrigger>
+          <TabsTrigger value="release">
+            {t("Automation & release", "Automation & release")}
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="test-data" className="pt-4">
-          <div className={`mb-3 flex items-center justify-between gap-3 rounded-lg border p-3 text-sm ${dataset ? "border-success/30 bg-success/5" : "border-warning/30 bg-warning/5"}`}>
-            <span>{dataset ? t("Ett dataset är klart att kontrollera.", "A dataset is ready to check.") : t("Börja med att generera ett dataset.", "Start by generating a dataset.")}</span>
+          <div
+            className={`mb-3 flex items-center justify-between gap-3 rounded-lg border p-3 text-sm ${dataset ? "border-success/30 bg-success/5" : "border-warning/30 bg-warning/5"}`}
+          >
+            <span>
+              {dataset
+                ? t("Ett dataset är klart att kontrollera.", "A dataset is ready to check.")
+                : t("Börja med att generera ett dataset.", "Start by generating a dataset.")}
+            </span>
             {!dataset && (
               <Button asChild size="sm" variant="outline">
                 <Link to="/generate">{t("Skapa dataset", "Create dataset")}</Link>
@@ -500,368 +539,376 @@ function TestIntelligencePage() {
               <TabsTrigger value="seed">{t("Återskapa data", "Reproduce data")}</TabsTrigger>
             </TabsList>
 
-        <TabsContent value="edge-cases" className="space-y-4 pt-4">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">
-                {t("Avvikande testvärden", "Edge test values")}
-              </CardTitle>
-              <CardDescription>
-                {t(
-                  "Värdena är syntetiska. Förväntad validering markeras som regelberoende när inga fältregler har angetts.",
-                  "Values are synthetic. Expected validation is marked rule-dependent when no field rules are provided.",
-                )}
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              <div className="space-y-1.5">
-                <Label htmlFor="ti-field">{t("Fältnamn", "Field name")}</Label>
-                <Input
-                  id="ti-field"
-                  value={fieldName}
-                  onChange={(event) => setFieldName(event.target.value)}
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label>{t("Datatyp", "Field type")}</Label>
-                <Select
-                  value={fieldType}
-                  onValueChange={(value) => setFieldType(value as FieldType)}
-                >
-                  <SelectTrigger aria-label={t("Datatyp", "Field type")}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {FIELD_TYPES.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="ti-max-length">
-                  {t("Maximal textlängd", "Maximum text length")}
-                </Label>
-                <Input
-                  id="ti-max-length"
-                  type="number"
-                  min={1}
-                  max={10000}
-                  value={maxLength}
-                  onChange={(event) => setMaxLength(event.target.value)}
-                />
-              </div>
-              <div className="flex items-center gap-2">
-                <Checkbox
-                  id="ti-required"
-                  checked={isRequired}
-                  onCheckedChange={(checked) => setIsRequired(checked === true)}
-                />
-                <Label htmlFor="ti-required">{t("Obligatoriskt fält", "Required field")}</Label>
-              </div>
-              <div className="flex items-center gap-2">
-                <Checkbox
-                  id="ti-unique"
-                  checked={isUnique}
-                  onCheckedChange={(checked) => setIsUnique(checked === true)}
-                />
-                <Label htmlFor="ti-unique">
-                  {t("Värdet måste vara unikt", "Value must be unique")}
-                </Label>
-              </div>
-              <div className="flex items-end">
-                <Button onClick={handleGenerateEdgeCases} disabled={!casesReady}>
-                  {t("Skapa avvikande testfall", "Generate edge test cases")}
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-          <TestCaseActions cases={testCases} language={lang} onExport={handleExport} />
-          <TestCaseTable cases={testCases} language={lang} />
-        </TabsContent>
-
-        <TabsContent value="boundaries" className="space-y-4 pt-4">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">
-                {t("Testa min- och maxvärden", "Test minimum and maximum values")}
-              </CardTitle>
-              <CardDescription>
-                {t(
-                  "Testa precis innanför, på och utanför tillåtna gränser.",
-                  "Test just inside, on, and outside the allowed boundaries.",
-                )}
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <div className="space-y-1.5">
-                <Label htmlFor="ti-boundary-field">{t("Fältnamn", "Field name")}</Label>
-                <Input
-                  id="ti-boundary-field"
-                  value={fieldName}
-                  onChange={(event) => setFieldName(event.target.value)}
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label>{t("Analystyp", "Analysis type")}</Label>
-                <Select
-                  value={boundaryType}
-                  onValueChange={(value) => setBoundaryType(value as "number" | "length" | "date")}
-                >
-                  <SelectTrigger aria-label={t("Analystyp", "Analysis type")}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="number">
-                      {t("Numeriskt intervall", "Numeric range")}
-                    </SelectItem>
-                    <SelectItem value="length">{t("Textlängd", "Text length")}</SelectItem>
-                    <SelectItem value="date">{t("Datumintervall", "Date range")}</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              {boundaryType === "number" ? (
-                <>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="ti-min">{t("Minimum", "Minimum")}</Label>
-                    <Input
-                      id="ti-min"
-                      type="number"
-                      value={minimum}
-                      onChange={(event) => setMinimum(event.target.value)}
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="ti-max">{t("Maximum", "Maximum")}</Label>
-                    <Input
-                      id="ti-max"
-                      type="number"
-                      value={maximum}
-                      onChange={(event) => setMaximum(event.target.value)}
-                    />
-                  </div>
-                </>
-              ) : boundaryType === "length" ? (
-                <div className="space-y-1.5">
-                  <Label htmlFor="ti-length">{t("Maximal textlängd", "Maximum text length")}</Label>
-                  <Input
-                    id="ti-length"
-                    type="number"
-                    min={1}
-                    max={10000}
-                    value={maxLength}
-                    onChange={(event) => setMaxLength(event.target.value)}
-                  />
-                </div>
-              ) : (
-                <>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="ti-date-start">{t("Från och med", "Start date")}</Label>
-                    <Input
-                      id="ti-date-start"
-                      type="date"
-                      value={dateStart}
-                      onChange={(event) => setDateStart(event.target.value)}
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="ti-date-end">{t("Till och med", "End date")}</Label>
-                    <Input
-                      id="ti-date-end"
-                      type="date"
-                      value={dateEnd}
-                      onChange={(event) => setDateEnd(event.target.value)}
-                    />
-                  </div>
-                </>
-              )}
-              <Button
-                className="sm:col-span-2 lg:col-span-4 lg:w-fit"
-                onClick={handleGenerateBoundaries}
-                disabled={!casesReady}
-              >
-                {t("Skapa gränsvärdestester", "Generate boundary tests")}
-              </Button>
-            </CardContent>
-          </Card>
-          <TestCaseActions cases={testCases} language={lang} onExport={handleExport} />
-          <TestCaseTable cases={testCases} language={lang} />
-        </TabsContent>
-
-        <TabsContent value="negative" className="space-y-4 pt-4">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">
-                {t("Testa felaktiga och ogiltiga värden", "Test invalid and rejected values")}
-              </CardTitle>
-              <CardDescription>
-                {t(
-                  "Visa testfall som förväntas avvisas. Skapa först avvikande testvärden ovan.",
-                  "Show test cases expected to be rejected. Generate edge test values first.",
-                )}
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <Label>{t("Testkategori", "Test category")}</Label>
-                <Select value={negativeCategory} onValueChange={setNegativeCategory}>
-                  <SelectTrigger aria-label={t("Testkategori", "Test category")}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">{t("Alla kategorier", "All categories")}</SelectItem>
-                    {negativeCategories.map((category) => (
-                      <SelectItem key={category} value={category}>
-                        {category}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-1.5">
-                <Label>{t("Allvarlighetsgrad", "Severity")}</Label>
-                <Select value={negativeSeverity} onValueChange={setNegativeSeverity}>
-                  <SelectTrigger aria-label={t("Allvarlighetsgrad", "Severity")}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">{t("Alla nivåer", "All levels")}</SelectItem>
-                    {(["low", "medium", "high", "critical"] as const).map((severity) => (
-                      <SelectItem key={severity} value={severity}>
-                        {severity}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </CardContent>
-          </Card>
-          <TestCaseActions cases={negativeCases} language={lang} onExport={handleExport} />
-          <TestCaseTable cases={negativeCases} language={lang} />
-        </TabsContent>
-
-        <TabsContent value="quality" className="pt-4">
-          {quality ? (
-            <QualitySummary report={quality} language={lang} />
-          ) : (
-            <DatasetEmptyState language={lang} />
-          )}
-        </TabsContent>
-
-        <TabsContent value="relations" className="pt-4">
-          {relationships ? (
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base">
-                  {t("Kontrollera kopplingar mellan data", "Validate relationships between data")}
-                </CardTitle>
-                <CardDescription>
-                  {relationships.relationsChecked > 0
-                    ? t(
-                        "Kontrollerar referenser som kan kopplas mellan datasetets tabeller.",
-                        "Checks references that can be matched across dataset tables.",
-                      )
-                    : t(
-                        "Det aktiva datasetet innehåller inga relationer mellan tabeller som kunde identifieras.",
-                        "The active dataset has no cross-table relationships that could be identified.",
-                      )}
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="grid gap-3 sm:grid-cols-3">
-                  <SummaryMetric
-                    label={t("Relationer", "Relations")}
-                    value={relationships.relationsChecked}
-                  />
-                  <SummaryMetric
-                    label={t("Kontrollerade referenser", "References checked")}
-                    value={relationships.referencesChecked}
-                  />
-                  <SummaryMetric
-                    label={t("Godkända referenser", "Valid references")}
-                    value={relationships.validReferences}
-                  />
-                </div>
-                {relationships.issues.length > 0 ? (
-                  <div className="space-y-2">
-                    <h3 className="text-sm font-medium">
-                      {t("Felaktiga relationer", "Invalid relationships")}
-                    </h3>
-                    {relationships.issues.slice(0, 100).map((issue, index) => (
-                      <div
-                        key={`${issue.table}-${issue.rowIndex}-${index}`}
-                        className="rounded-md border border-destructive/30 p-3 text-sm"
-                      >
-                        <div className="font-mono text-xs">
-                          {issue.table}[{(issue.rowIndex ?? 0) + 1}].{issue.field}
-                        </div>
-                        <p className="text-muted-foreground">{issue.message}</p>
-                      </div>
-                    ))}
-                  </div>
-                ) : relationships.referencesChecked > 0 ? (
-                  <p className="flex items-center gap-2 rounded-md border border-success/30 bg-success/5 p-3 text-sm">
-                    <ShieldCheck className="h-4 w-4 text-success" />
+            <TabsContent value="edge-cases" className="space-y-4 pt-4">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base">
+                    {t("Avvikande testvärden", "Edge test values")}
+                  </CardTitle>
+                  <CardDescription>
                     {t(
-                      "Alla identifierade referenser pekar på befintliga poster.",
-                      "All detected references point to existing records.",
+                      "Värdena är syntetiska. Förväntad validering markeras som regelberoende när inga fältregler har angetts.",
+                      "Values are synthetic. Expected validation is marked rule-dependent when no field rules are provided.",
+                    )}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="ti-field">{t("Fältnamn", "Field name")}</Label>
+                    <Input
+                      id="ti-field"
+                      value={fieldName}
+                      onChange={(event) => setFieldName(event.target.value)}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>{t("Datatyp", "Field type")}</Label>
+                    <Select
+                      value={fieldType}
+                      onValueChange={(value) => setFieldType(value as FieldType)}
+                    >
+                      <SelectTrigger aria-label={t("Datatyp", "Field type")}>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {FIELD_TYPES.map((option) => (
+                          <SelectItem key={option.value} value={option.value}>
+                            {option.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="ti-max-length">
+                      {t("Maximal textlängd", "Maximum text length")}
+                    </Label>
+                    <Input
+                      id="ti-max-length"
+                      type="number"
+                      min={1}
+                      max={10000}
+                      value={maxLength}
+                      onChange={(event) => setMaxLength(event.target.value)}
+                    />
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Checkbox
+                      id="ti-required"
+                      checked={isRequired}
+                      onCheckedChange={(checked) => setIsRequired(checked === true)}
+                    />
+                    <Label htmlFor="ti-required">{t("Obligatoriskt fält", "Required field")}</Label>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Checkbox
+                      id="ti-unique"
+                      checked={isUnique}
+                      onCheckedChange={(checked) => setIsUnique(checked === true)}
+                    />
+                    <Label htmlFor="ti-unique">
+                      {t("Värdet måste vara unikt", "Value must be unique")}
+                    </Label>
+                  </div>
+                  <div className="flex items-end">
+                    <Button onClick={handleGenerateEdgeCases} disabled={!casesReady}>
+                      {t("Skapa avvikande testfall", "Generate edge test cases")}
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+              <TestCaseActions cases={testCases} language={lang} onExport={handleExport} />
+              <TestCaseTable cases={testCases} language={lang} />
+            </TabsContent>
+
+            <TabsContent value="boundaries" className="space-y-4 pt-4">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base">
+                    {t("Testa min- och maxvärden", "Test minimum and maximum values")}
+                  </CardTitle>
+                  <CardDescription>
+                    {t(
+                      "Testa precis innanför, på och utanför tillåtna gränser.",
+                      "Test just inside, on, and outside the allowed boundaries.",
+                    )}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="ti-boundary-field">{t("Fältnamn", "Field name")}</Label>
+                    <Input
+                      id="ti-boundary-field"
+                      value={fieldName}
+                      onChange={(event) => setFieldName(event.target.value)}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>{t("Analystyp", "Analysis type")}</Label>
+                    <Select
+                      value={boundaryType}
+                      onValueChange={(value) =>
+                        setBoundaryType(value as "number" | "length" | "date")
+                      }
+                    >
+                      <SelectTrigger aria-label={t("Analystyp", "Analysis type")}>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="number">
+                          {t("Numeriskt intervall", "Numeric range")}
+                        </SelectItem>
+                        <SelectItem value="length">{t("Textlängd", "Text length")}</SelectItem>
+                        <SelectItem value="date">{t("Datumintervall", "Date range")}</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  {boundaryType === "number" ? (
+                    <>
+                      <div className="space-y-1.5">
+                        <Label htmlFor="ti-min">{t("Minimum", "Minimum")}</Label>
+                        <Input
+                          id="ti-min"
+                          type="number"
+                          value={minimum}
+                          onChange={(event) => setMinimum(event.target.value)}
+                        />
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label htmlFor="ti-max">{t("Maximum", "Maximum")}</Label>
+                        <Input
+                          id="ti-max"
+                          type="number"
+                          value={maximum}
+                          onChange={(event) => setMaximum(event.target.value)}
+                        />
+                      </div>
+                    </>
+                  ) : boundaryType === "length" ? (
+                    <div className="space-y-1.5">
+                      <Label htmlFor="ti-length">
+                        {t("Maximal textlängd", "Maximum text length")}
+                      </Label>
+                      <Input
+                        id="ti-length"
+                        type="number"
+                        min={1}
+                        max={10000}
+                        value={maxLength}
+                        onChange={(event) => setMaxLength(event.target.value)}
+                      />
+                    </div>
+                  ) : (
+                    <>
+                      <div className="space-y-1.5">
+                        <Label htmlFor="ti-date-start">{t("Från och med", "Start date")}</Label>
+                        <Input
+                          id="ti-date-start"
+                          type="date"
+                          value={dateStart}
+                          onChange={(event) => setDateStart(event.target.value)}
+                        />
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label htmlFor="ti-date-end">{t("Till och med", "End date")}</Label>
+                        <Input
+                          id="ti-date-end"
+                          type="date"
+                          value={dateEnd}
+                          onChange={(event) => setDateEnd(event.target.value)}
+                        />
+                      </div>
+                    </>
+                  )}
+                  <Button
+                    className="sm:col-span-2 lg:col-span-4 lg:w-fit"
+                    onClick={handleGenerateBoundaries}
+                    disabled={!casesReady}
+                  >
+                    {t("Skapa gränsvärdestester", "Generate boundary tests")}
+                  </Button>
+                </CardContent>
+              </Card>
+              <TestCaseActions cases={testCases} language={lang} onExport={handleExport} />
+              <TestCaseTable cases={testCases} language={lang} />
+            </TabsContent>
+
+            <TabsContent value="negative" className="space-y-4 pt-4">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base">
+                    {t("Testa felaktiga och ogiltiga värden", "Test invalid and rejected values")}
+                  </CardTitle>
+                  <CardDescription>
+                    {t(
+                      "Visa testfall som förväntas avvisas. Skapa först avvikande testvärden ovan.",
+                      "Show test cases expected to be rejected. Generate edge test values first.",
+                    )}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="grid gap-4 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <Label>{t("Testkategori", "Test category")}</Label>
+                    <Select value={negativeCategory} onValueChange={setNegativeCategory}>
+                      <SelectTrigger aria-label={t("Testkategori", "Test category")}>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">
+                          {t("Alla kategorier", "All categories")}
+                        </SelectItem>
+                        {negativeCategories.map((category) => (
+                          <SelectItem key={category} value={category}>
+                            {category}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>{t("Allvarlighetsgrad", "Severity")}</Label>
+                    <Select value={negativeSeverity} onValueChange={setNegativeSeverity}>
+                      <SelectTrigger aria-label={t("Allvarlighetsgrad", "Severity")}>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">{t("Alla nivåer", "All levels")}</SelectItem>
+                        {(["low", "medium", "high", "critical"] as const).map((severity) => (
+                          <SelectItem key={severity} value={severity}>
+                            {severity}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </CardContent>
+              </Card>
+              <TestCaseActions cases={negativeCases} language={lang} onExport={handleExport} />
+              <TestCaseTable cases={negativeCases} language={lang} />
+            </TabsContent>
+
+            <TabsContent value="quality" className="pt-4">
+              {quality ? (
+                <QualitySummary report={quality} language={lang} />
+              ) : (
+                <DatasetEmptyState language={lang} />
+              )}
+            </TabsContent>
+
+            <TabsContent value="relations" className="pt-4">
+              {relationships ? (
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-base">
+                      {t(
+                        "Kontrollera kopplingar mellan data",
+                        "Validate relationships between data",
+                      )}
+                    </CardTitle>
+                    <CardDescription>
+                      {relationships.relationsChecked > 0
+                        ? t(
+                            "Kontrollerar referenser som kan kopplas mellan datasetets tabeller.",
+                            "Checks references that can be matched across dataset tables.",
+                          )
+                        : t(
+                            "Det aktiva datasetet innehåller inga relationer mellan tabeller som kunde identifieras.",
+                            "The active dataset has no cross-table relationships that could be identified.",
+                          )}
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="grid gap-3 sm:grid-cols-3">
+                      <SummaryMetric
+                        label={t("Relationer", "Relations")}
+                        value={relationships.relationsChecked}
+                      />
+                      <SummaryMetric
+                        label={t("Kontrollerade referenser", "References checked")}
+                        value={relationships.referencesChecked}
+                      />
+                      <SummaryMetric
+                        label={t("Godkända referenser", "Valid references")}
+                        value={relationships.validReferences}
+                      />
+                    </div>
+                    {relationships.issues.length > 0 ? (
+                      <div className="space-y-2">
+                        <h3 className="text-sm font-medium">
+                          {t("Felaktiga relationer", "Invalid relationships")}
+                        </h3>
+                        {relationships.issues.slice(0, 100).map((issue, index) => (
+                          <div
+                            key={`${issue.table}-${issue.rowIndex}-${index}`}
+                            className="rounded-md border border-destructive/30 p-3 text-sm"
+                          >
+                            <div className="font-mono text-xs">
+                              {issue.table}[{(issue.rowIndex ?? 0) + 1}].{issue.field}
+                            </div>
+                            <p className="text-muted-foreground">{issue.message}</p>
+                          </div>
+                        ))}
+                      </div>
+                    ) : relationships.referencesChecked > 0 ? (
+                      <p className="flex items-center gap-2 rounded-md border border-success/30 bg-success/5 p-3 text-sm">
+                        <ShieldCheck className="h-4 w-4 text-success" />
+                        {t(
+                          "Alla identifierade referenser pekar på befintliga poster.",
+                          "All detected references point to existing records.",
+                        )}
+                      </p>
+                    ) : null}
+                  </CardContent>
+                </Card>
+              ) : (
+                <DatasetEmptyState language={lang} />
+              )}
+            </TabsContent>
+
+            <TabsContent value="seed" className="pt-4">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base">
+                    {t("Återskapa samma testdata", "Reproduce the same test data")}
+                  </CardTitle>
+                  <CardDescription>
+                    {t(
+                      "Samma konfiguration och seed ger samma dataset i deterministiskt läge.",
+                      "The same configuration and seed produce the same dataset in deterministic mode.",
+                    )}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="flex flex-wrap items-center gap-2 rounded-md bg-surface-subtle p-4">
+                    <span className="text-sm text-muted-foreground">
+                      {t("Aktuellt seed", "Current seed")}
+                    </span>
+                    <code className="font-mono text-lg font-semibold">
+                      {dataset?.config.seed ?? config.seed}
+                    </code>
+                    <Button variant="outline" size="sm" onClick={() => void handleCopySeed()}>
+                      <Copy className="mr-1.5 h-3.5 w-3.5" />
+                      {t("Kopiera", "Copy")}
+                    </Button>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <Button onClick={handleReproduce}>
+                      <RotateCcw className="mr-1.5 h-4 w-4" />
+                      {t("Återskapa deterministiskt", "Reproduce deterministically")}
+                    </Button>
+                    <Button variant="outline" asChild>
+                      <Link to="/generate">{t("Öppna generatorn", "Open generator")}</Link>
+                    </Button>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    {t(
+                      "Spara seed och konfiguration tillsammans med buggrapporten för att kunna återskapa testdata.",
+                      "Save the seed and configuration with the bug report to recreate the test data.",
                     )}
                   </p>
-                ) : null}
-              </CardContent>
-            </Card>
-          ) : (
-            <DatasetEmptyState language={lang} />
-          )}
-        </TabsContent>
-
-        <TabsContent value="seed" className="pt-4">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">
-                {t("Återskapa samma testdata", "Reproduce the same test data")}
-              </CardTitle>
-              <CardDescription>
-                {t(
-                  "Samma konfiguration och seed ger samma dataset i deterministiskt läge.",
-                  "The same configuration and seed produce the same dataset in deterministic mode.",
-                )}
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex flex-wrap items-center gap-2 rounded-md bg-surface-subtle p-4">
-                <span className="text-sm text-muted-foreground">
-                  {t("Aktuellt seed", "Current seed")}
-                </span>
-                <code className="font-mono text-lg font-semibold">
-                  {dataset?.config.seed ?? config.seed}
-                </code>
-                <Button variant="outline" size="sm" onClick={() => void handleCopySeed()}>
-                  <Copy className="mr-1.5 h-3.5 w-3.5" />
-                  {t("Kopiera", "Copy")}
-                </Button>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <Button onClick={handleReproduce}>
-                  <RotateCcw className="mr-1.5 h-4 w-4" />
-                  {t("Återskapa deterministiskt", "Reproduce deterministically")}
-                </Button>
-                <Button variant="outline" asChild>
-                  <Link to="/generate">{t("Öppna generatorn", "Open generator")}</Link>
-                </Button>
-              </div>
-              <p className="text-xs text-muted-foreground">
-                {t(
-                  "Spara seed och konfiguration tillsammans med buggrapporten för att kunna återskapa testdata.",
-                  "Save the seed and configuration with the bug report to recreate the test data.",
-                )}
-              </p>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
+                </CardContent>
+              </Card>
+            </TabsContent>
           </Tabs>
         </TabsContent>
 
@@ -869,51 +916,54 @@ function TestIntelligencePage() {
           <Tabs defaultValue="workflows">
             <TabsList className="flex h-auto w-full flex-wrap gap-1">
               <TabsTrigger value="workflows">{t("Arbetsflöden", "Workflows")}</TabsTrigger>
-              <TabsTrigger value="advanced">{t("Avancerade verktyg", "Advanced tools")}</TabsTrigger>
-              <TabsTrigger value="artifacts">{t("Rapporter & artefakter", "Reports & artifacts")}</TabsTrigger>
+              <TabsTrigger value="advanced">
+                {t("Avancerade verktyg", "Advanced tools")}
+              </TabsTrigger>
+              <TabsTrigger value="artifacts">
+                {t("Rapporter & artefakter", "Reports & artifacts")}
+              </TabsTrigger>
               <TabsTrigger value="advisor">{t("AI-förslag", "AI suggestions")}</TabsTrigger>
             </TabsList>
 
-        <TabsContent value="workflows">
-          <WorkflowTools
-            language={lang}
-            config={config}
-            dataset={dataset}
-            runGenerate={runGenerate}
-          />
-        </TabsContent>
+            <TabsContent value="workflows">
+              <WorkflowTools
+                language={lang}
+                config={config}
+                dataset={dataset}
+                runGenerate={runGenerate}
+              />
+            </TabsContent>
 
-        <TabsContent value="advanced">
-          <AdvancedTestTools
-            language={lang}
-            testCases={testCases}
-            onTestCasesChange={persistTestCases}
-          />
-        </TabsContent>
+            <TabsContent value="advanced">
+              <AdvancedTestTools
+                language={lang}
+                testCases={testCases}
+                onTestCasesChange={persistTestCases}
+              />
+            </TabsContent>
 
-        <TabsContent value="artifacts">
-          <ArtifactTools
-            language={lang}
-            config={config}
-            setConfig={setConfig}
-            dataset={dataset}
-            testCases={testCases}
-            onTestCasesChange={persistTestCases}
-            runGenerate={runGenerate}
-          />
-        </TabsContent>
+            <TabsContent value="artifacts">
+              <ArtifactTools
+                language={lang}
+                config={config}
+                setConfig={setConfig}
+                dataset={dataset}
+                testCases={testCases}
+                onTestCasesChange={persistTestCases}
+                runGenerate={runGenerate}
+              />
+            </TabsContent>
 
-        <TabsContent value="advisor" className="pt-4">
-          <AIAdvisor language={lang} dataset={dataset} testCases={testCases} />
-        </TabsContent>
-
+            <TabsContent value="advisor" className="pt-4">
+              <AIAdvisor language={lang} dataset={dataset} testCases={testCases} />
+            </TabsContent>
           </Tabs>
         </TabsContent>
 
         <TabsContent value="manage" className="pt-4">
-        <TabsContent value="management">
-          <TestManagementCenter language={lang} />
-        </TabsContent>
+          <TabsContent value="management">
+            <TestManagementCenter language={lang} />
+          </TabsContent>
         </TabsContent>
 
         <TabsContent value="release" className="pt-4">
@@ -923,12 +973,12 @@ function TestIntelligencePage() {
               <TabsTrigger value="automation">{t("Automation", "Automation")}</TabsTrigger>
             </TabsList>
 
-        <TabsContent value="readiness">
-          <QAReadinessTools language={lang} />
-        </TabsContent>
-        <TabsContent value="automation">
-          <AutomationCenter language={lang} />
-        </TabsContent>
+            <TabsContent value="readiness">
+              <QAReadinessTools language={lang} />
+            </TabsContent>
+            <TabsContent value="automation">
+              <AutomationCenter language={lang} />
+            </TabsContent>
           </Tabs>
         </TabsContent>
       </Tabs>
