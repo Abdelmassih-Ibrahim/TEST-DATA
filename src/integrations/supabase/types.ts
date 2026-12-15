@@ -9,40 +9,148 @@ export type Database = {
   public: {
     Tables: {
       organizations: {
-        Row: { id: string; name: string; slug: string; owner_id: string; created_at: string; updated_at: string };
-        Insert: { id?: string; name: string; slug: string; owner_id?: string; created_at?: string; updated_at?: string };
-        Update: { id?: string; name?: string; slug?: string; owner_id?: string; created_at?: string; updated_at?: string };
+        Row: {
+          id: string;
+          name: string;
+          slug: string;
+          owner_id: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          name: string;
+          slug: string;
+          owner_id?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          name?: string;
+          slug?: string;
+          owner_id?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
         Relationships: [];
         ComputedFields: never;
-      },
+      };
       organization_members: {
-        Row: { id: string; organization_id: string; user_id: string; role: string; invited_by: string | null; created_at: string };
-        Insert: { id?: string; organization_id: string; user_id: string; role: string; invited_by?: string | null; created_at?: string };
-        Update: { id?: string; organization_id?: string; user_id?: string; role?: string; invited_by?: string | null; created_at?: string };
+        Row: {
+          id: string;
+          organization_id: string;
+          user_id: string;
+          role: string;
+          invited_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          organization_id: string;
+          user_id: string;
+          role: string;
+          invited_by?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          organization_id?: string;
+          user_id?: string;
+          role?: string;
+          invited_by?: string | null;
+          created_at?: string;
+        };
         Relationships: [];
         ComputedFields: never;
-      },
+      };
       projects: {
-        Row: { id: string; organization_id: string; name: string; description: string; status: string; created_by: string; created_at: string; updated_at: string };
-        Insert: { id?: string; organization_id: string; name: string; description?: string; status?: string; created_by?: string; created_at?: string; updated_at?: string };
-        Update: { id?: string; organization_id?: string; name?: string; description?: string; status?: string; created_by?: string; created_at?: string; updated_at?: string };
+        Row: {
+          id: string;
+          organization_id: string;
+          name: string;
+          description: string;
+          status: string;
+          created_by: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          organization_id: string;
+          name: string;
+          description?: string;
+          status?: string;
+          created_by?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          organization_id?: string;
+          name?: string;
+          description?: string;
+          status?: string;
+          created_by?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
         Relationships: [];
         ComputedFields: never;
-      },
+      };
       project_members: {
         Row: { id: string; project_id: string; user_id: string; role: string; created_at: string };
-        Insert: { id?: string; project_id: string; user_id: string; role: string; created_at?: string };
-        Update: { id?: string; project_id?: string; user_id?: string; role?: string; created_at?: string };
+        Insert: {
+          id?: string;
+          project_id: string;
+          user_id: string;
+          role: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          project_id?: string;
+          user_id?: string;
+          role?: string;
+          created_at?: string;
+        };
         Relationships: [];
         ComputedFields: never;
-      },
+      };
       audit_logs: {
-        Row: { id: string; organization_id: string; actor_id: string | null; action: string; target_type: string; target_id: string; details: Json; created_at: string };
-        Insert: { id?: string; organization_id: string; actor_id?: string | null; action: string; target_type: string; target_id: string; details?: Json; created_at?: string };
-        Update: { id?: string; organization_id?: string; actor_id?: string | null; action?: string; target_type?: string; target_id?: string; details?: Json; created_at?: string };
+        Row: {
+          id: string;
+          organization_id: string;
+          actor_id: string | null;
+          action: string;
+          target_type: string;
+          target_id: string;
+          details: Json;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          organization_id: string;
+          actor_id?: string | null;
+          action: string;
+          target_type: string;
+          target_id: string;
+          details?: Json;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          organization_id?: string;
+          actor_id?: string | null;
+          action?: string;
+          target_type?: string;
+          target_id?: string;
+          details?: Json;
+          created_at?: string;
+        };
         Relationships: [];
         ComputedFields: never;
-      },
+      };
       api_keys: {
         Row: {
           created_at: string;

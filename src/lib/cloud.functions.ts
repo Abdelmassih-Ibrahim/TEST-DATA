@@ -208,14 +208,12 @@ export const createOrganizationFn = createServerFn({ method: "POST" })
       .single();
     if (error) throw new Error(error.message);
 
-    const { error: memberError } = await context.supabase
-      .from("organization_members")
-      .insert({
-        organization_id: organization.id,
-        user_id: context.userId,
-        role: "owner",
-        invited_by: context.userId,
-      });
+    const { error: memberError } = await context.supabase.from("organization_members").insert({
+      organization_id: organization.id,
+      user_id: context.userId,
+      role: "owner",
+      invited_by: context.userId,
+    });
     if (memberError) throw new Error(memberError.message);
 
     await context.supabase.from("audit_logs").insert({
