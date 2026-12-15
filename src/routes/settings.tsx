@@ -45,6 +45,9 @@ import {
 } from "@/lib/integrations";
 import { COMMERCIAL_PLANS } from "@/lib/commercial-plans";
 import { DEFAULT_ENTERPRISE_RUNTIME, type EnterpriseRuntimeConfig } from "@/lib/enterprise-runtime";
+import { useServerFn } from "@tanstack/react-start";
+import { createOrganizationFn, listOrganizationsFn } from "@/lib/cloud.functions";
+import { toast } from "sonner";
 
 export const Route = createFileRoute("/settings")({
   head: () => ({
@@ -69,6 +72,8 @@ export const Route = createFileRoute("/settings")({
 function SettingsPage() {
   const { lang, setLang, theme, setTheme, t } = useAppPrefs();
   const { user, setAuthModalOpen, signOut } = useAuth();
+  const createOrganizationCloud = useServerFn(createOrganizationFn);
+  const listOrganizationsCloud = useServerFn(listOrganizationsFn);
   const [organizations, setOrganizations] = useState<EnterpriseOrganization[]>([]);
   const [activeOrganizationId, setActiveOrganizationId] = useState("");
   const [organizationName, setOrganizationName] = useState("");
@@ -95,7 +100,23 @@ function SettingsPage() {
     setActiveOrganizationId(
       active && loaded.some((item) => item.id === active) ? active : (loaded[0]?.id ?? ""),
     );
-  }, []);
+    if (user) {
+      void listOrganizationsCloud().then((cloudOrganizations) => {
+        if (cloudOrganizations.length === 0) return;
+        const merged = cloudOrganizations.map((item) => ({
+          id: item.id,
+          name: item.name,
+          slug: item.slug,
+          role: "owner" as EnterpriseRole,
+          members: [],
+          updatedAt: item.updated_at,
+        }));
+        persistOrganizations(merged, merged[0]?.id);
+      }).catch((error) => {
+        toast.warning(error instanceof Error ? error.message : t("Molnorganisationer kunde inte laddas.", "Cloud organizations could not be loaded."));
+      });
+    }
+  }, [user]);
 
   const activeOrganization = organizations.find((item) => item.id === activeOrganizationId) ?? null;
 
@@ -108,7 +129,7 @@ function SettingsPage() {
     }
   };
 
-  const createOrganization = () => {
+  const createOrganization = async () => {
     const name = organizationName.trim();
     if (!name) return;
     const slug =
@@ -117,8 +138,18 @@ function SettingsPage() {
         .normalize("NFKD")
         .replace(/[^a-z0-9]+/g, "-")
         .replace(/(^-|-$)/g, "") || `org-${Date.now()}`;
+    let organizationId = `org_${Date.now()}_${Math.floor(Math.random() * 9999)}`;
+    if (user) {
+      try {
+        const created = await createOrganizationCloud({ data: { name, slug } });
+        organizationId = created.id;
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : t("Organisationen kunde inte skapas i molnet.", "The organization could not be created in the cloud."));
+        return;
+      }
+    }
     const organization: EnterpriseOrganization = {
-      id: `org_${Date.now()}_${Math.floor(Math.random() * 9999)}`,
+      id: organizationId,
       name,
       slug,
       role: "owner",

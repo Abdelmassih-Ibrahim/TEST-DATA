@@ -1,4 +1,4 @@
-import { boolean, jsonb, pgPolicy, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { bigint, boolean, jsonb, pgPolicy, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 
 export const organizations = pgTable("organizations", {
@@ -107,8 +107,84 @@ export const exportAudit = pgTable("export_audit", {
   actorId: uuid("actor_id"),
   exportFormat: text("export_format").notNull(),
   recordCount: text("record_count").notNull(),
-  seed: text("seed"),
+  seed: bigint("seed", { mode: "number" }),
   configurationHash: text("configuration_hash").notNull(),
   policyResult: text("policy_result").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const requirements = pgTable("requirements", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  projectId: uuid("project_id").notNull().references(() => projects.id, { onDelete: "cascade" }),
+  title: text("title").notNull(),
+  description: text("description").notNull().default(""),
+  status: text("status").notNull().default("draft"),
+  priority: text("priority").notNull().default("medium"),
+  source: text("source"),
+  createdBy: uuid("created_by").notNull().default(sql`auth.uid()`),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const testPlans = pgTable("test_plans", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  projectId: uuid("project_id").notNull().references(() => projects.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  description: text("description").notNull().default(""),
+  status: text("status").notNull().default("draft"),
+  createdBy: uuid("created_by").notNull().default(sql`auth.uid()`),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const testCases = pgTable("test_cases", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  projectId: uuid("project_id").notNull().references(() => projects.id, { onDelete: "cascade" }),
+  planId: uuid("plan_id").references(() => testPlans.id, { onDelete: "set null" }),
+  title: text("title").notNull(),
+  description: text("description").notNull().default(""),
+  preconditions: text("preconditions").notNull().default(""),
+  steps: jsonb("steps").notNull().default(sql`'[]'::jsonb`),
+  expectedResult: text("expected_result").notNull().default(""),
+  status: text("status").notNull().default("draft"),
+  priority: text("priority").notNull().default("medium"),
+  requirementIds: jsonb("requirement_ids").notNull().default(sql`'[]'::jsonb`),
+  datasetId: text("dataset_id"),
+  seed: text("seed"),
+  createdBy: uuid("created_by").notNull().default(sql`auth.uid()`),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const testRuns = pgTable("test_runs", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  projectId: uuid("project_id").notNull().references(() => projects.id, { onDelete: "cascade" }),
+  environment: text("environment").notNull(),
+  name: text("name").notNull(),
+  status: text("status").notNull().default("draft"),
+  results: jsonb("results").notNull().default(sql`'[]'::jsonb`),
+  evidence: jsonb("evidence").notNull().default(sql`'[]'::jsonb`),
+  createdBy: uuid("created_by").notNull().default(sql`auth.uid()`),
+  startedAt: timestamp("started_at", { withTimezone: true }),
+  completedAt: timestamp("completed_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const defects = pgTable("defects", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  projectId: uuid("project_id").notNull().references(() => projects.id, { onDelete: "cascade" }),
+  title: text("title").notNull(),
+  description: text("description").notNull().default(""),
+  reproductionSteps: jsonb("reproduction_steps").notNull().default(sql`'[]'::jsonb`),
+  status: text("status").notNull().default("open"),
+  priority: text("priority").notNull().default("medium"),
+  severity: text("severity").notNull().default("medium"),
+  assignee: uuid("assignee"),
+  testCaseId: uuid("test_case_id").references(() => testCases.id, { onDelete: "set null" }),
+  runId: uuid("run_id").references(() => testRuns.id, { onDelete: "set null" }),
+  evidence: jsonb("evidence").notNull().default(sql`'[]'::jsonb`),
+  comments: jsonb("comments").notNull().default(sql`'[]'::jsonb`),
+  createdBy: uuid("created_by").notNull().default(sql`auth.uid()`),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
