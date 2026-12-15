@@ -84,8 +84,8 @@ const keys = {
 };
 
 function loadArray<T>(key: string): T[] {
-  if (typeof window === "undefined") return [];
   try {
+    if (typeof window === "undefined") return [];
     const parsed = JSON.parse(window.localStorage.getItem(key) ?? "[]") as T[];
     return Array.isArray(parsed) ? parsed : [];
   } catch {
@@ -136,7 +136,11 @@ export function getUsageCounter(projectId: string): UsageCounter {
   return existing ?? { month, datasets: 0, apiRequests: 0, exports: 0, users: 1, storageBytes: 0 };
 }
 
-export function incrementUsage(projectId: string, field: "datasets" | "apiRequests" | "exports" | "storageBytes", amount = 1) {
+export function incrementUsage(
+  projectId: string,
+  field: "datasets" | "apiRequests" | "exports" | "storageBytes",
+  amount = 1,
+) {
   const month = new Date().toISOString().slice(0, 7);
   const counters = loadArray<UsageCounter & { projectId: string }>(keys.usage);
   const index = counters.findIndex((item) => item.projectId === projectId && item.month === month);
@@ -154,7 +158,10 @@ export function incrementUsage(projectId: string, field: "datasets" | "apiReques
 export function loadPresence(area: string, recordId: string): CollabPresence[] {
   const cutoff = Date.now() - 5 * 60 * 1000;
   return loadArray<CollabPresence>(keys.presence).filter(
-    (item) => item.area === area && item.recordId === recordId && new Date(item.updatedAt).getTime() >= cutoff,
+    (item) =>
+      item.area === area &&
+      item.recordId === recordId &&
+      new Date(item.updatedAt).getTime() >= cutoff,
   );
 }
 
@@ -164,14 +171,19 @@ export function updatePresence(area: string, recordId: string, user: string): Co
     (item) => item.updatedAt && new Date(item.updatedAt).getTime() >= Date.now() - 5 * 60 * 1000,
   );
   const next = [
-    ...others.filter((item) => !(item.area === area && item.recordId === recordId && item.user === user)),
+    ...others.filter(
+      (item) => !(item.area === area && item.recordId === recordId && item.user === user),
+    ),
     { id: `presence_${area}_${recordId}_${user}`, user, area, recordId, updatedAt: now },
   ];
   saveArray(keys.presence, next);
   return next.filter((item) => item.area === area && item.recordId === recordId);
 }
 
-export async function testAndSendWebhook(webhook: IntegrationWebhook, payload: unknown): Promise<{ success: boolean; status: number | null }> {
+export async function testAndSendWebhook(
+  webhook: IntegrationWebhook,
+  payload: unknown,
+): Promise<{ success: boolean; status: number | null }> {
   if (!webhook.endpoint) return { success: false, status: null };
   try {
     const body = JSON.stringify(payload);
@@ -185,7 +197,9 @@ export async function testAndSendWebhook(webhook: IntegrationWebhook, payload: u
         false,
         ["sign"],
       );
-      signature = Array.from(new Uint8Array(await crypto.subtle.sign("HMAC", key, encoder.encode(body))))
+      signature = Array.from(
+        new Uint8Array(await crypto.subtle.sign("HMAC", key, encoder.encode(body))),
+      )
         .map((byte) => byte.toString(16).padStart(2, "0"))
         .join("");
     }

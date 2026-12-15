@@ -552,7 +552,9 @@ function SettingsPage() {
               onClick={async () => {
                 const webhook = webhooks[0];
                 if (!webhook?.endpoint) {
-                  toast.warning(t("Ange en webhook-endpoint först.", "Enter a webhook endpoint first."));
+                  toast.warning(
+                    t("Ange en webhook-endpoint först.", "Enter a webhook endpoint first."),
+                  );
                   return;
                 }
                 const result = await testAndSendWebhook(webhook, {
@@ -698,7 +700,9 @@ function SettingsPage() {
                   "dataforge:enterprise-runtime",
                   JSON.stringify(enterpriseRuntime),
                 );
-                toast.success(t("Enterprise-konfiguration sparad.", "Enterprise runtime configuration saved."));
+                toast.success(
+                  t("Enterprise-konfiguration sparad.", "Enterprise runtime configuration saved."),
+                );
               }}
             >
               {t("Spara driftkonfiguration", "Save runtime configuration")}

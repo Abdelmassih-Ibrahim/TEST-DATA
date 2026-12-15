@@ -29,7 +29,11 @@ function checkRateLimit(keyId: string): { allowed: boolean; remaining: number; r
     return { allowed: false, remaining: 0, resetAt: entry.resetAt };
   }
   entry.count += 1;
-  return { allowed: true, remaining: Math.max(0, RATE_LIMIT_MAX_REQUESTS - entry.count), resetAt: entry.resetAt };
+  return {
+    allowed: true,
+    remaining: Math.max(0, RATE_LIMIT_MAX_REQUESTS - entry.count),
+    resetAt: entry.resetAt,
+  };
 }
 
 const requestSchema = z.object({
