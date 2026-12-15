@@ -98,7 +98,20 @@ function SettingsPage() {
   );
   const [integrations, setIntegrations] = useState<IntegrationConfig[]>(loadIntegrations);
   const [enterpriseRuntime, setEnterpriseRuntime] = useState<EnterpriseRuntimeConfig>(
-    DEFAULT_ENTERPRISE_RUNTIME,
+    typeof window === "undefined"
+      ? DEFAULT_ENTERPRISE_RUNTIME
+      : (() => {
+          try {
+            return {
+              ...DEFAULT_ENTERPRISE_RUNTIME,
+              ...(JSON.parse(
+                window.localStorage.getItem("dataforge:enterprise-runtime") ?? "{}",
+              ) as Partial<EnterpriseRuntimeConfig>),
+            };
+          } catch {
+            return DEFAULT_ENTERPRISE_RUNTIME;
+          }
+        })(),
   );
   const [webhooks, setWebhooks] = useState<IntegrationWebhook[]>(loadWebhooks);
   const [selectedPlan, setSelectedPlan] = useState<"individual" | "team" | "enterprise">("team");
@@ -586,7 +599,13 @@ function SettingsPage() {
         </CardHeader>
         <CardContent className="grid gap-3 md:grid-cols-3">
           {COMMERCIAL_PLANS.map((plan) => (
-            <div key={plan.id} className="rounded-lg border border-border p-4">
+            <button
+              type="button"
+              key={plan.id}
+              aria-pressed={selectedPlan === plan.id}
+              onClick={() => setSelectedPlan(plan.id)}
+              className={`rounded-lg border p-4 text-left ${selectedPlan === plan.id ? "border-primary bg-primary/5" : "border-border"}`}
+            >
               <div className="font-display font-semibold">{plan.name}</div>
               <div className="mt-2 space-y-1 text-xs text-muted-foreground">
                 <div>
@@ -604,8 +623,33 @@ function SettingsPage() {
                   {plan.retentionDays === -1 ? "∞" : `${plan.retentionDays} d`}
                 </div>
               </div>
+            </button>
+          ))}
+        </CardContent>
+        <CardContent className="grid gap-3 border-t border-border pt-4 sm:grid-cols-4">
+          {[
+            [t("Dataset denna månad", "Datasets this month"), usageCounter.datasets],
+            [t("API-anrop", "API requests"), usageCounter.apiRequests],
+            [t("Exporter", "Exports"), usageCounter.exports],
+            [t("Lagring", "Storage"), `${Math.round(usageCounter.storageBytes / 1024)} KB`],
+          ].map(([label, value]) => (
+            <div key={String(label)} className="rounded-md bg-surface-subtle p-3">
+              <div className="text-xs text-muted-foreground">{label}</div>
+              <div className="mt-1 font-display text-xl font-semibold">{value}</div>
             </div>
           ))}
+          <Button
+            variant="outline"
+            className="sm:col-span-4"
+            onClick={() => {
+              incrementUsage("local", "datasets");
+              incrementUsage("local", "exports");
+              setUsageCounter(getUsageCounter("local"));
+              toast.success(t("Användning uppdaterad.", "Usage updated."));
+            }}
+          >
+            {t("Simulera användning", "Simulate usage")}
+          </Button>
         </CardContent>
       </Card>
 
@@ -645,6 +689,20 @@ function SettingsPage() {
           </div>
           <div className="rounded-md border border-border p-3 text-sm sm:col-span-2">
             {t("Isolering", "Isolation")}: <strong>{enterpriseRuntime.tenantIsolation}</strong>
+          </div>
+          <div className="sm:col-span-4">
+            <Button
+              variant="outline"
+              onClick={() => {
+                window.localStorage.setItem(
+                  "dataforge:enterprise-runtime",
+                  JSON.stringify(enterpriseRuntime),
+                );
+                toast.success(t("Enterprise-konfiguration sparad.", "Enterprise runtime configuration saved."));
+              }}
+            >
+              {t("Spara driftkonfiguration", "Save runtime configuration")}
+            </Button>
           </div>
         </CardContent>
       </Card>

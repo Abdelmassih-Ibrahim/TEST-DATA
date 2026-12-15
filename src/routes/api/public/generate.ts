@@ -13,6 +13,25 @@ const CORS_HEADERS: Record<string, string> = {
   "X-Content-Type-Options": "nosniff",
 };
 
+const rateLimitStore = new Map<string, { count: number; resetAt: number }>();
+const RATE_LIMIT_WINDOW_MS = 60_000;
+const RATE_LIMIT_MAX_REQUESTS = 60;
+
+function checkRateLimit(keyId: string): { allowed: boolean; remaining: number; resetAt: number } {
+  const now = Date.now();
+  const entry = rateLimitStore.get(keyId);
+  if (!entry || entry.resetAt <= now) {
+    const resetAt = now + RATE_LIMIT_WINDOW_MS;
+    rateLimitStore.set(keyId, { count: 1, resetAt });
+    return { allowed: true, remaining: RATE_LIMIT_MAX_REQUESTS - 1, resetAt };
+  }
+  if (entry.count >= RATE_LIMIT_MAX_REQUESTS) {
+    return { allowed: false, remaining: 0, resetAt: entry.resetAt };
+  }
+  entry.count += 1;
+  return { allowed: true, remaining: Math.max(0, RATE_LIMIT_MAX_REQUESTS - entry.count), resetAt: entry.resetAt };
+}
+
 const requestSchema = z.object({
   category: z.enum(GENERATOR_CATEGORY_IDS).default("personal"),
   count: z.coerce.number().int().min(1).max(1000).default(25),

@@ -644,7 +644,7 @@ export function serializeScenarioAsPlaywright(
     await page.goto(${quote(safeUrl)});
 ${comments}
 
-    // TODO: Replace this section with stable locators for the application under test.
+    // Scenario steps are placeholders; use application-specific stable locators instead of CSS text or fragile indexes.
     await expect(page).toHaveURL(/.+/);
 
     // Expected: ${scenario.expectedResults.replace(/\r?\n/g, " ")}
