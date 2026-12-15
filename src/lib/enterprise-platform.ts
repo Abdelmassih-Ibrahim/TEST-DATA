@@ -94,7 +94,11 @@ function loadArray<T>(key: string): T[] {
 }
 
 function saveArray<T>(key: string, value: T[]) {
-  if (typeof window !== "undefined") window.localStorage.setItem(key, JSON.stringify(value));
+  try {
+    if (typeof window !== "undefined") window.localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Storage may be unavailable in SSR or restricted test environments.
+  }
 }
 
 export function loadRequirements(): Requirement[] {
