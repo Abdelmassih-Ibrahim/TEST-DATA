@@ -484,6 +484,92 @@ function SettingsPage() {
             );
           })}
         </CardContent>
+        <CardContent className="border-t border-border pt-4">
+          <div className="grid gap-3 md:grid-cols-[1fr_1fr_auto]">
+            <div className="space-y-1.5">
+              <Label>{t("Webhook-endpoint", "Webhook endpoint")}</Label>
+              <Input
+                id="integration-webhook"
+                placeholder="https://example.test/hooks/dataforge"
+                onChange={(event) => {
+                  const endpoint = event.target.value.trim();
+                  setWebhooks((current) => {
+                    const existing = current[0];
+                    const next: IntegrationWebhook = existing
+                      ? { ...existing, endpoint, updatedAt: new Date().toISOString() }
+                      : {
+                          id: `webhook_${Date.now()}`,
+                          provider: "ci",
+                          name: "CI webhook",
+                          endpoint,
+                          secret: "",
+                          enabled: true,
+                          retryCount: 0,
+                          lastStatus: "never",
+                          lastAttemptAt: null,
+                          createdAt: new Date().toISOString(),
+                          updatedAt: new Date().toISOString(),
+                        };
+                    saveWebhooks([next, ...current.filter((item) => item.id !== next.id)]);
+                    return [next, ...current.filter((item) => item.id !== next.id)];
+                  });
+                }}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label>{t("HMAC-hemlighet", "HMAC secret")}</Label>
+              <Input
+                type="password"
+                placeholder="••••••••"
+                onChange={(event) => {
+                  const secret = event.target.value;
+                  setWebhooks((current) => {
+                    const next = current.map((item, index) =>
+                      index === 0 ? { ...item, secret, updatedAt: new Date().toISOString() } : item,
+                    );
+                    saveWebhooks(next);
+                    return next;
+                  });
+                }}
+              />
+            </div>
+            <Button
+              className="md:mt-6"
+              variant="outline"
+              onClick={async () => {
+                const webhook = webhooks[0];
+                if (!webhook?.endpoint) {
+                  toast.warning(t("Ange en webhook-endpoint först.", "Enter a webhook endpoint first."));
+                  return;
+                }
+                const result = await testAndSendWebhook(webhook, {
+                  event: "dataforge.test",
+                  createdAt: new Date().toISOString(),
+                });
+                const next = webhooks.map((item, index) =>
+                  index === 0
+                    ? {
+                        ...item,
+                        lastStatus: result.success ? ("success" as const) : ("failed" as const),
+                        lastAttemptAt: new Date().toISOString(),
+                        retryCount: item.retryCount + (result.success ? 0 : 1),
+                        updatedAt: new Date().toISOString(),
+                      }
+                    : item,
+                );
+                saveWebhooks(next);
+                setWebhooks(next);
+                toast[result.success ? "success" : "error"](
+                  result.success
+                    ? t("Webhook levererad.", "Webhook delivered.")
+                    : t("Webhook kunde inte levereras.", "Webhook delivery failed."),
+                );
+              }}
+            >
+              {t("Testa webhook", "Test webhook")}
+            </Button>
+          </div>
+        </CardContent>
       </Card>
 
       <Card>
