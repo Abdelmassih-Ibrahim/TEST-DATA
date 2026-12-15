@@ -29,6 +29,20 @@ export type Database = {
         Relationships: [];
         ComputedFields: never;
       },
+      project_members: {
+        Row: { id: string; project_id: string; user_id: string; role: string; created_at: string };
+        Insert: { id?: string; project_id: string; user_id: string; role: string; created_at?: string };
+        Update: { id?: string; project_id?: string; user_id?: string; role?: string; created_at?: string };
+        Relationships: [];
+        ComputedFields: never;
+      },
+      audit_logs: {
+        Row: { id: string; organization_id: string; actor_id: string | null; action: string; target_type: string; target_id: string; details: Json; created_at: string };
+        Insert: { id?: string; organization_id: string; actor_id?: string | null; action: string; target_type: string; target_id: string; details?: Json; created_at?: string };
+        Update: { id?: string; organization_id?: string; actor_id?: string | null; action?: string; target_type?: string; target_id?: string; details?: Json; created_at?: string };
+        Relationships: [];
+        ComputedFields: never;
+      },
       api_keys: {
         Row: {
           created_at: string;

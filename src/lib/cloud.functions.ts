@@ -169,3 +169,106 @@ export const revokeApiKeyFn = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     return { ok: true };
   });
+
+export const listOrganizationsFn = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data, error } = await context.supabase
+      .from("organizations")
+      .select("id,name,slug,owner_id,created_at,updated_at")
+      .order("updated_at", { ascending: false })
+      .limit(100);
+    if (error) throw new Error(error.message);
+    return data ?? [];
+  });
+
+export const createOrganizationFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) =>
+    z
+      .object({
+        name: z.string().trim().min(1).max(120),
+        slug: z
+          .string()
+          .trim()
+          .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
+          .max(80),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    const { data: organization, error } = await context.supabase
+      .from("organizations")
+      .insert({
+        owner_id: context.userId,
+        name: data.name,
+        slug: data.slug,
+      })
+      .select("id,name,slug,owner_id,created_at,updated_at")
+      .single();
+    if (error) throw new Error(error.message);
+
+    const { error: memberError } = await context.supabase
+      .from("organization_members")
+      .insert({
+        organization_id: organization.id,
+        user_id: context.userId,
+        role: "owner",
+        invited_by: context.userId,
+      });
+    if (memberError) throw new Error(memberError.message);
+
+    await context.supabase.from("audit_logs").insert({
+      organization_id: organization.id,
+      actor_id: context.userId,
+      action: "organization_created",
+      target_type: "organization",
+      target_id: organization.id,
+      details: { name: data.name } as unknown as Json,
+    });
+
+    return organization;
+  });
+
+export const createProjectFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) =>
+    z
+      .object({
+        organizationId: z.string().uuid(),
+        name: z.string().trim().min(1).max(120),
+        description: z.string().trim().max(1000).default(""),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    const { data: project, error } = await context.supabase
+      .from("projects")
+      .insert({
+        organization_id: data.organizationId,
+        name: data.name,
+        description: data.description,
+        status: "active",
+        created_by: context.userId,
+      })
+      .select("id,organization_id,name,description,status,created_by,created_at,updated_at")
+      .single();
+    if (error) throw new Error(error.message);
+
+    await context.supabase.from("project_members").insert({
+      project_id: project.id,
+      user_id: context.userId,
+      role: "project_admin",
+    });
+
+    await context.supabase.from("audit_logs").insert({
+      organization_id: data.organizationId,
+      actor_id: context.userId,
+      action: "project_created",
+      target_type: "project",
+      target_id: project.id,
+      details: { name: data.name } as unknown as Json,
+    });
+
+    return project;
+  });
