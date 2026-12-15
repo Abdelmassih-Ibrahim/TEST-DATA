@@ -47,3 +47,12 @@ export const COMMERCIAL_PLANS: CommercialPlan[] = [
     priceMonthly: null,
   },
 ];
+
+export function exceedsPlanLimit(
+  plan: CommercialPlan,
+  metric: "datasetsPerMonth" | "apiRequestsPerMonth" | "workspaces" | "users",
+  used: number,
+): boolean {
+  const limit = plan[metric];
+  return limit !== -1 && used >= limit;
+}

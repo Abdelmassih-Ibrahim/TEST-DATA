@@ -987,6 +987,29 @@ function ArtifactTools({
                       {t(language, "Markera som granskad", "Mark reviewed")}
                     </Button>
                   )}
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      const metrics = Object.entries(report.data)
+                        .map(([key, value]) => `<tr><td>${key}</td><td>${String(value)}</td></tr>`)
+                        .join("");
+                      const html = `<!doctype html><html><head><meta charset="utf-8"><title>${report.name}</title><style>body{font-family:Arial,sans-serif;max-width:800px;margin:40px auto;color:#111}table{width:100%;border-collapse:collapse}td{border:1px solid #ddd;padding:8px}code{word-break:break-all}</style></head><body><h1>${report.name}</h1><p>Project: ${report.projectId}<br>Environment: ${report.environment}<br>Created: ${report.createdAt}<br>Status: ${report.signed ? "Reviewed" : "Not reviewed"}<br>Content hash: <code>${report.contentHash}</code></p><h2>Metrics</h2><table>${metrics}</table></body></html>`;
+                      const url = URL.createObjectURL(
+                        new Blob([html], { type: "text/html;charset=utf-8" }),
+                      );
+                      const anchor = document.createElement("a");
+                      anchor.href = url;
+                      anchor.download = `${report.name.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}-report.html`;
+                      document.body.appendChild(anchor);
+                      anchor.click();
+                      anchor.remove();
+                      URL.revokeObjectURL(url);
+                    }}
+                  >
+                    <Download className="mr-1.5 h-3.5 w-3.5" />
+                    HTML
+                  </Button>
                 </div>
               </div>
             ))}

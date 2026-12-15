@@ -35,4 +35,11 @@ describe("enterprise foundation", () => {
   it("defines all commercial plan tiers", () => {
     expect(COMMERCIAL_PLANS.map((plan) => plan.id)).toEqual(["individual", "team", "enterprise"]);
   });
+
+  it("tracks enterprise usage per month", () => {
+    const projectId = "test-project";
+    const initial = getUsageCounter(projectId);
+    const incremented = incrementUsage(projectId, "datasets", 3);
+    expect(incremented.datasets).toBe(initial.datasets + 3);
+  });
 });
