@@ -97,6 +97,22 @@ async function handleGenerate(request: Request, rawInput: unknown): Promise<Resp
       { status: 401, headers: CORS_HEADERS },
     );
   }
+  const rateLimit = checkRateLimit(keyId);
+  if (!rateLimit.allowed) {
+    const retryAfter = Math.max(1, Math.ceil((rateLimit.resetAt - Date.now()) / 1000));
+    return Response.json(
+      { error: "Rate limit exceeded.", retryAfterSeconds: retryAfter },
+      {
+        status: 429,
+        headers: {
+          ...CORS_HEADERS,
+          "Retry-After": String(retryAfter),
+          "X-RateLimit-Limit": String(RATE_LIMIT_MAX_REQUESTS),
+          "X-RateLimit-Remaining": "0",
+        },
+      },
+    );
+  }
 
   const parsed = requestSchema.safeParse(rawInput);
   if (!parsed.success) {

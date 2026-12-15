@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { canManageOrganization, canManageProjects } from "@/lib/enterprise";
 import { DOMAIN_PROFILES } from "@/lib/domain-profiles";
 import { COMMERCIAL_PLANS } from "@/lib/commercial-plans";
+import { getUsageCounter, incrementUsage } from "@/lib/enterprise-platform";
 
 describe("enterprise foundation", () => {
   it("limits organization administration to owners and administrators", () => {
