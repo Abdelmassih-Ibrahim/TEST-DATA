@@ -120,6 +120,7 @@ function GeneratePage() {
         format: "preview",
         config: generatedConfig,
         created_at: generated.generatedAt,
+        chaos: generated.chaos,
       });
     }
     toast.success(

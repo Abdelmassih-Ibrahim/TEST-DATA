@@ -3,6 +3,7 @@ import { createDefaultConfig } from "@/lib/generator/defaults";
 import { generateDataset } from "@/lib/generator/engine";
 import type {
   ChaosConfig,
+  ChaosReport,
   GeneratedDataset,
   GeneratorCategory,
   GeneratorConfig,
@@ -20,6 +21,7 @@ export interface LocalDatasetRecord {
   lifecycle?: "draft" | "generated" | "validated" | "assigned" | "used" | "archived";
   project_id?: string;
   environment?: WorkspaceEnvironment;
+  chaos?: ChaosReport;
 }
 
 export interface LocalConfigRecord {
