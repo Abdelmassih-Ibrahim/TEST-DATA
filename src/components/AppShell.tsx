@@ -118,14 +118,16 @@ export function AppShell({ children }: { children: ReactNode }) {
       </nav>
 
       <div className="border-t border-sidebar-border p-3">
-        <div className="flex items-start gap-2 rounded-md bg-surface-subtle p-2.5 text-xs text-muted-foreground">
-          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-success" />
-          <span>
-            {t(
-              "100 % fiktiv syntetisk testdata. Inga riktiga personuppgifter.",
-              "100% fictional synthetic data. Zero real PII.",
-            )}
+        <div className="industrial-status flex items-start gap-2 p-2.5 text-[11px] text-muted-foreground">
+          <span className="relative mt-1 h-2 w-2 shrink-0 rounded-full bg-success shadow-[0_0_12px_var(--success)]">
+            <span className="absolute inset-0 animate-pulse rounded-full bg-success/40" />
           </span>
+          <div>
+            <div className="font-mono uppercase tracking-[0.12em] text-foreground/80">
+              {t("Policy system", "Policy system")}
+            </div>
+            <div className="mt-1">{t("Syntetisk · verifierad", "Synthetic · verified")}</div>
+          </div>
         </div>
       </div>
     </div>
@@ -139,7 +141,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       >
         {t("Hoppa till huvudinnehåll", "Skip to main content")}
       </a>
-      <aside className="hidden w-60 shrink-0 border-r border-sidebar-border lg:block">
+      <aside className="hidden w-64 shrink-0 border-r border-sidebar-border lg:block">
         {navContent}
       </aside>
 
