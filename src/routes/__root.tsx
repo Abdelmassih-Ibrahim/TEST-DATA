@@ -83,15 +83,15 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "DataForge — Synthetic Test Data Generator" },
+      { title: "DataForge — Industrial Quality Engineering" },
       {
         name: "description",
-        content: "Privacy-first synthetic test data generator for QA, staging, and analytics.",
+        content: "Industrial Quality Engineering for synthetic data, test intelligence, automation, and release decisions.",
       },
-      { property: "og:title", content: "DataForge — Synthetic Test Data Generator" },
+      { property: "og:title", content: "DataForge — Industrial Quality Engineering" },
       {
         property: "og:description",
-        content: "Privacy-first synthetic test data generator for QA, staging, and analytics.",
+        content: "Industrial Quality Engineering for synthetic data, test intelligence, automation, and release decisions.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

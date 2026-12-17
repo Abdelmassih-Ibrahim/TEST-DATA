@@ -108,7 +108,7 @@ function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      <section className="relative isolate overflow-hidden rounded-2xl border border-border bg-gradient-to-br from-primary/10 via-card to-card p-5 sm:p-8 lg:p-10">
+      <section className="industrial-grid relative isolate overflow-hidden rounded-lg border border-border bg-gradient-to-br from-primary/10 via-card to-card p-5 sm:p-8 lg:p-10">
         <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-primary/10 blur-3xl" />
         <div className="relative grid items-center gap-8 lg:grid-cols-[1.1fr_0.9fr]">
           <div className="max-w-2xl">
