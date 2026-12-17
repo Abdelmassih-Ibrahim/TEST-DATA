@@ -20,7 +20,6 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
-  CommandShortcut,
 } from "@/components/ui/command";
 import { Button } from "@/components/ui/button";
 import { useAppPrefs } from "@/lib/i18n";
@@ -145,16 +144,18 @@ export function GlobalCommandPalette() {
       <Button
         variant="outline"
         size="sm"
-        className="hidden min-w-44 justify-between gap-3 text-muted-foreground md:inline-flex"
+        className="h-9 min-w-0 justify-center gap-2 px-2 text-muted-foreground sm:min-w-44 sm:justify-between sm:px-3"
         onClick={() => setOpen(true)}
         aria-label={t("Öppna kommandopalett", "Open command palette")}
+        aria-keyshortcuts="Control+K Meta+K"
+        title={t("Sök och navigera (Ctrl/⌘ K)", "Search and navigate (Ctrl/⌘ K)")}
       >
         <span className="inline-flex items-center gap-2">
           <Search className="h-3.5 w-3.5" />
-          {t("Sök eller gå till...", "Search or go to...")}
+          <span className="hidden sm:inline">{t("Sök eller gå till...", "Search or go to...")}</span>
         </span>
-        <kbd className="pointer-events-none rounded border bg-muted px-1.5 py-0.5 font-mono text-[10px]">
-          ⌘K
+        <kbd className="pointer-events-none hidden rounded-sm border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px] sm:inline-flex">
+          Ctrl K
         </kbd>
       </Button>
       <CommandDialog open={open} onOpenChange={setOpen}>
@@ -177,7 +178,6 @@ export function GlobalCommandPalette() {
                 >
                   <Icon className="mr-2 h-4 w-4" />
                   <span>{lang === "sv" ? item.labelSv : item.labelEn}</span>
-                  {item.id === "generate" && <CommandShortcut>G</CommandShortcut>}
                 </CommandItem>
               );
             })}
@@ -198,9 +198,9 @@ export function GlobalCommandPalette() {
             </CommandGroup>
           )}
           <CommandGroup heading={t("Snabbkommandon", "Quick actions")}>
-            <CommandItem onSelect={() => goTo("/generate?mode=negative")}>
+            <CommandItem onSelect={() => goTo("/generate")}>
               <CommandIcon className="mr-2 h-4 w-4" />
-              {t("Skapa negativa testfall", "Create negative test cases")}
+              {t("Skapa syntetisk testdata", "Create synthetic test data")}
             </CommandItem>
             <CommandItem onSelect={() => goTo("/test-intelligence")}>
               <ClipboardCheck className="mr-2 h-4 w-4" />
