@@ -1,10 +1,11 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import {
   ArrowUpDown,
   CheckCircle2,
   Columns3,
   Copy,
+  GitBranch,
   Download,
   Search,
   ShieldAlert,
@@ -24,6 +25,7 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { DataUniverseGraph } from "@/components/DataUniverseGraph";
 import {
   Select,
   SelectContent,
@@ -69,12 +71,19 @@ export function DataPreviewTable({ dataset, isStale = false, onExported }: Props
   const [sortAsc, setSortAsc] = useState(true);
   const [page, setPage] = useState(1);
   const [hiddenCols, setHiddenCols] = useState<Record<string, boolean>>({});
+  const [previewMode, setPreviewMode] = useState<"rows" | "universe">("rows");
   const [sqlDialogOpen, setSqlDialogOpen] = useState(false);
   const [sqlDialect, setSqlDialect] = useState<SqlDialect>("sqlserver");
   const [createSqlTable, setCreateSqlTable] = useState(true);
   const [exportAllSqlTables, setExportAllSqlTables] = useState(false);
 
   const activeTable = dataset.tables[tableIdx] ?? dataset.tables[0]!;
+  useEffect(() => {
+    setTableIdx(0);
+    setPage(1);
+    setHiddenCols({});
+    setPreviewMode("rows");
+  }, [dataset.id]);
   const visibleCols = useMemo(
     () => activeTable.columns.filter((c) => !hiddenCols[c.key]),
     [activeTable.columns, hiddenCols],
@@ -235,7 +244,36 @@ export function DataPreviewTable({ dataset, isStale = false, onExported }: Props
             </div>
           </div>
 
-          {dataset.tables.length > 1 && (
+          <div
+            role="tablist"
+            aria-label={t("Vy för dataset", "Dataset views")}
+            className="flex w-fit items-center gap-1 border-b border-border/70"
+          >
+            <Button
+              type="button"
+              role="tab"
+              aria-selected={previewMode === "rows"}
+              variant={previewMode === "rows" ? "secondary" : "ghost"}
+              size="sm"
+              onClick={() => setPreviewMode("rows")}
+            >
+              <Columns3 className="mr-1.5 h-3.5 w-3.5" />
+              {t("Rader", "Rows")}
+            </Button>
+            <Button
+              type="button"
+              role="tab"
+              aria-selected={previewMode === "universe"}
+              variant={previewMode === "universe" ? "secondary" : "ghost"}
+              size="sm"
+              onClick={() => setPreviewMode("universe")}
+            >
+              <GitBranch className="mr-1.5 h-3.5 w-3.5" />
+              {t("Data Universe", "Data Universe")}
+            </Button>
+          </div>
+
+          {previewMode === "rows" && dataset.tables.length > 1 && (
             <div className="flex flex-wrap gap-1.5">
               {dataset.tables.map((tbl, idx) => (
                 <Button
@@ -254,7 +292,8 @@ export function DataPreviewTable({ dataset, isStale = false, onExported }: Props
             </div>
           )}
 
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          {previewMode === "rows" && (
+            <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex min-w-0 flex-1 items-center gap-2">
               <div className="relative w-full max-w-xs">
                 <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
@@ -321,10 +360,24 @@ export function DataPreviewTable({ dataset, isStale = false, onExported }: Props
                 </Button>
               ))}
             </div>
-          </div>
+            </div>
+          )}
         </CardHeader>
 
-        <CardContent className="space-y-3">
+        {previewMode === "universe" ? (
+          <CardContent>
+            <DataUniverseGraph
+              dataset={dataset}
+              selectedTableName={activeTable.name}
+              onSelectTable={(tableName) => {
+                const index = dataset.tables.findIndex((table) => table.name === tableName);
+                if (index >= 0) setTableIdx(index);
+              }}
+              language={lang}
+            />
+          </CardContent>
+        ) : (
+          <CardContent className="space-y-3">
           <div className="overflow-x-auto rounded-md border border-border">
             <Table>
               <TableHeader>
@@ -399,7 +452,8 @@ export function DataPreviewTable({ dataset, isStale = false, onExported }: Props
               </Button>
             </div>
           </div>
-        </CardContent>
+          </CardContent>
+        )}
       </Card>
       <Dialog open={sqlDialogOpen} onOpenChange={setSqlDialogOpen}>
         <DialogContent className="sm:max-w-lg">
