@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createDefaultConfig } from "@/lib/generator/defaults";
 import { generateDataset } from "@/lib/generator/engine";
+import { forgeBusinessScenario } from "@/lib/generator/scenario-forge";
 import { FLOWER_NAMES, FRUIT_NAMES } from "@/lib/generator/pools";
 import { GENERATOR_CATEGORY_IDS } from "@/lib/generator/types";
 
@@ -191,5 +192,29 @@ describe("synthetic data generator", () => {
     expect(dataset.integrity?.relationships).toHaveLength(0);
     expect(dataset.chaos?.outcomes[0]?.affected).toBe(0);
     expect(dataset.chaos?.outcomes[0]?.unavailableReason).toMatch(/foreign keys/i);
+  });
+
+  it("maps supported scenario requirements and calls out unsupported business events", () => {
+    const model = forgeBusinessScenario(
+      "A customer orders three products, cancels one, receives a partial refund and makes another purchase.",
+      "en",
+    );
+
+    expect(model?.config.count).toBe(1);
+    expect(model?.config.relational.ordersPerCustomer).toBe(2);
+    expect(model?.entities.map((entity) => entity.tableName)).toEqual([
+      "synthetic_customers",
+      "synthetic_orders",
+      "synthetic_transactions",
+    ]);
+    expect(model?.relationships).toHaveLength(3);
+    expect(model?.limitations).toEqual(
+      expect.arrayContaining([
+        expect.stringMatching(/refund/i),
+        expect.stringMatching(/cancellation/i),
+        expect.stringMatching(/products are fields/i),
+      ]),
+    );
+    expect(model?.candidates).toHaveLength(3);
   });
 });
