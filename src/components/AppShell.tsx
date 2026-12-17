@@ -3,8 +3,10 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import {
   Bell,
   ClipboardCheck,
+  Code2,
   Database,
   Dices,
+  FileText,
   LayoutDashboard,
   LogIn,
   LogOut,
@@ -12,6 +14,7 @@ import {
   Moon,
   Settings,
   ShieldCheck,
+  Shapes,
   Sun,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -25,12 +28,33 @@ import { useAppPrefs } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { loadNotifications, markNotificationsRead } from "@/lib/collaboration";
 
-const NAV_ITEMS = [
-  { to: "/", labelSv: "Hem", labelEn: "Home", icon: LayoutDashboard },
-  { to: "/generate", labelSv: "Skapa data", labelEn: "Create data", icon: Dices },
-  { to: "/test-intelligence", labelSv: "Testa", labelEn: "Test", icon: ClipboardCheck },
-  { to: "/datasets", labelSv: "Mina data", labelEn: "My data", icon: Database },
-  { to: "/settings", labelSv: "Inställningar", labelEn: "Settings", icon: Settings },
+const NAV_GROUPS = [
+  {
+    labelSv: "Kvalitetsnät",
+    labelEn: "Quality grid",
+    items: [
+      { to: "/", labelSv: "Översikt", labelEn: "Overview", icon: LayoutDashboard },
+      { to: "/generate", labelSv: "Skapa data", labelEn: "Create data", icon: Dices },
+      { to: "/test-intelligence", labelSv: "Test Intelligence", labelEn: "Test Intelligence", icon: ClipboardCheck },
+      { to: "/datasets", labelSv: "Data & livscykel", labelEn: "Data & lifecycle", icon: Database },
+    ],
+  },
+  {
+    labelSv: "Ingenjörsverktyg",
+    labelEn: "Engineering",
+    items: [
+      { to: "/templates", labelSv: "Mallar", labelEn: "Templates", icon: Shapes },
+      { to: "/api", labelSv: "API & CI", labelEn: "API & CI", icon: Code2 },
+      { to: "/docs", labelSv: "Styrning", labelEn: "Governance", icon: FileText },
+    ],
+  },
+  {
+    labelSv: "Administration",
+    labelEn: "Administration",
+    items: [
+      { to: "/settings", labelSv: "Arbetsyta", labelEn: "Workspace", icon: Settings },
+    ],
+  },
 ] as const;
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -49,41 +73,48 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const navContent = (
     <div className="flex h-full flex-col bg-sidebar text-sidebar-foreground">
-      <div className="flex items-center gap-2.5 border-b border-sidebar-border px-4 py-4">
-        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+      <div className="flex items-center gap-3 border-b border-sidebar-border px-4 py-4">
+        <div className="industrial-mark flex h-9 w-9 items-center justify-center text-primary-foreground">
           <Database className="h-4 w-4" />
         </div>
         <div className="min-w-0">
-          <div className="truncate font-display text-sm font-semibold tracking-tight">
+          <div className="truncate font-display text-sm font-semibold uppercase tracking-[0.14em]">
             DataForge
           </div>
-          <div className="truncate text-[11px] text-muted-foreground">
-            {t("Syntetisk testdata", "Synthetic Test Data")}
+          <div className="mt-0.5 truncate font-mono text-[9px] uppercase tracking-[0.18em] text-muted-foreground">
+            {t("Industrial Intelligence", "Industrial Intelligence")}
           </div>
         </div>
       </div>
 
-      <nav className="flex-1 space-y-1 p-2.5">
-        {NAV_ITEMS.map((item) => {
-          const active = item.to === "/" ? pathname === "/" : pathname.startsWith(item.to);
-          const Icon = item.icon;
-          return (
-            <Link
-              key={item.to}
-              to={item.to}
-              onClick={() => setMobileOpen(false)}
-              className={cn(
-                "flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors",
-                active
-                  ? "bg-sidebar-accent text-sidebar-accent-foreground"
-                  : "text-muted-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-foreground",
-              )}
-            >
-              <Icon className="h-4 w-4 shrink-0" />
-              <span className="truncate">{lang === "sv" ? item.labelSv : item.labelEn}</span>
-            </Link>
-          );
-        })}
+      <nav className="flex-1 space-y-5 p-3" aria-label={t("Huvudnavigering", "Primary navigation")}>
+        {NAV_GROUPS.map((group) => (
+          <div key={group.labelEn} className="space-y-1">
+            <div className="px-2 pb-1 font-mono text-[9px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
+              {lang === "sv" ? group.labelSv : group.labelEn}
+            </div>
+            {group.items.map((item) => {
+              const active = item.to === "/" ? pathname === "/" : pathname.startsWith(item.to);
+              const Icon = item.icon;
+              return (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  onClick={() => setMobileOpen(false)}
+                  className={cn(
+                    "group flex items-center gap-2.5 border-l-2 px-2.5 py-2 text-sm font-medium transition-colors",
+                    active
+                      ? "border-primary bg-sidebar-accent text-sidebar-accent-foreground"
+                      : "border-transparent text-muted-foreground hover:border-sidebar-border hover:bg-sidebar-accent/60 hover:text-sidebar-foreground",
+                  )}
+                >
+                  <Icon className="h-4 w-4 shrink-0" />
+                  <span className="truncate">{lang === "sv" ? item.labelSv : item.labelEn}</span>
+                </Link>
+              );
+            })}
+          </div>
+        ))}
       </nav>
 
       <div className="border-t border-sidebar-border p-3">
