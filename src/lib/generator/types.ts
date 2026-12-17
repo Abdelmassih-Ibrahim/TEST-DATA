@@ -121,6 +121,68 @@ export interface GeneratedTable {
   labelEn: string;
   columns: Array<{ key: string; label: string; type: FieldType; required: boolean }>;
   rows: Array<Record<string, string | number | boolean | null>>;
+  primaryKey?: string[];
+  foreignKeys?: GeneratedForeignKey[];
+}
+
+export interface GeneratedForeignKey {
+  column: string;
+  referencedTable: string;
+  referencedColumn: string;
+}
+
+export type RelationshipCardinality = "one-to-one" | "one-to-many";
+
+export type IntegrityStatus = "pass" | "warning" | "fail" | "unavailable";
+
+export interface DatasetIntegrityCheck {
+  id: string;
+  label: string;
+  status: IntegrityStatus;
+  affected: number;
+  total: number;
+}
+
+export interface DatasetRelationship {
+  id: string;
+  sourceTable: string;
+  sourceColumn: string;
+  targetTable: string;
+  targetColumn: string;
+  cardinality: RelationshipCardinality;
+  references: number;
+  orphanReferences: number;
+  status: IntegrityStatus;
+}
+
+export interface DatasetIntegrityReport {
+  checks: DatasetIntegrityCheck[];
+  relationships: DatasetRelationship[];
+}
+
+export type ChaosAnomaly =
+  | "missing_values"
+  | "duplicate_identifiers"
+  | "invalid_formats"
+  | "extreme_values"
+  | "broken_relationships"
+  | "inconsistent_timestamps";
+
+export interface ChaosConfig {
+  intensity: number;
+  enabled: ChaosAnomaly[];
+}
+
+export interface ChaosOutcome {
+  anomaly: ChaosAnomaly;
+  affected: number;
+  unavailableReason?: string;
+}
+
+export interface ChaosReport {
+  intensity: number;
+  enabled: ChaosAnomaly[];
+  outcomes: ChaosOutcome[];
 }
 
 export interface ValidationSummary {
@@ -139,6 +201,8 @@ export interface GeneratedDataset {
   generatedAt: string;
   tables: GeneratedTable[];
   validation: ValidationSummary;
+  integrity?: DatasetIntegrityReport;
+  chaos?: ChaosReport;
   config: GeneratorConfig;
 }
 
