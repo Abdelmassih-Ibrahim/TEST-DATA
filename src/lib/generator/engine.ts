@@ -393,7 +393,6 @@ export function generateDataset(
     return { ...column, key: occurrence === 1 ? safeBase : `${safeBase}_${occurrence}` };
   });
 
-  let nullCells = 0;
   let duplicateRows = 0;
   const rows: Row[] = [];
 
@@ -417,7 +416,6 @@ export function generateDataset(
         !col.required && cfg.nullPercentage > 0 && rng() * 100 < cfg.nullPercentage;
       if (shouldNull) {
         mapped[col.key] = null;
-        nullCells++;
       } else {
         mapped[col.key] = raw[col.sourceKey] ?? null;
       }

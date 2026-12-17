@@ -1,7 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { createDefaultConfig } from "@/lib/generator/defaults";
 import { generateDataset } from "@/lib/generator/engine";
-import type { GeneratedDataset, GeneratorCategory, GeneratorConfig } from "@/lib/generator/types";
+import type {
+  ChaosConfig,
+  GeneratedDataset,
+  GeneratorCategory,
+  GeneratorConfig,
+} from "@/lib/generator/types";
 
 export interface LocalDatasetRecord {
   id: string;
@@ -64,7 +69,7 @@ interface WorkspaceContextValue {
   applyCategory: (category: GeneratorCategory) => void;
   loadPartialConfig: (category: GeneratorCategory, partial: Partial<GeneratorConfig>) => void;
   dataset: GeneratedDataset | null;
-  runGenerate: (override?: GeneratorConfig) => GeneratedDataset;
+  runGenerate: (override?: GeneratorConfig, chaos?: ChaosConfig) => GeneratedDataset;
   localDatasets: LocalDatasetRecord[];
   addLocalDataset: (record: LocalDatasetRecord) => void;
   deleteLocalDataset: (id: string) => void;
@@ -211,9 +216,9 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   };
 
   const runGenerate = useCallback(
-    (override?: GeneratorConfig) => {
+    (override?: GeneratorConfig, chaos?: ChaosConfig) => {
       const active = override ?? config;
-      const result = generateDataset(active);
+      const result = generateDataset(active, chaos);
       setDataset(result);
       return result;
     },
