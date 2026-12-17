@@ -113,12 +113,7 @@ function FieldList({
   );
 }
 
-export function DataUniverseGraph({
-  dataset,
-  selectedTableName,
-  onSelectTable,
-  language,
-}: Props) {
+export function DataUniverseGraph({ dataset, selectedTableName, onSelectTable, language }: Props) {
   const sv = language === "sv";
   const t = (swedish: string, english: string) => (sv ? swedish : english);
   const integrity = dataset.integrity ?? inspectDataset(dataset.tables, dataset.config);
@@ -256,9 +251,13 @@ export function DataUniverseGraph({
               >
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center gap-2 font-mono text-[10px]">
-                    <span className="truncate">{relationship.targetTable}.{relationship.targetColumn}</span>
+                    <span className="truncate">
+                      {relationship.targetTable}.{relationship.targetColumn}
+                    </span>
                     <ArrowRight className="h-3 w-3 shrink-0 text-chart-2" />
-                    <span className="truncate">{relationship.sourceTable}.{relationship.sourceColumn}</span>
+                    <span className="truncate">
+                      {relationship.sourceTable}.{relationship.sourceColumn}
+                    </span>
                   </span>
                   <span className="mt-1 block text-[9px] text-muted-foreground">
                     {relationship.cardinality === "one-to-many" ? "1 → N" : "1 → 1"}

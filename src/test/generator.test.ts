@@ -126,18 +126,23 @@ describe("synthetic data generator", () => {
       "synthetic_transactions",
     ]);
     expect(dataset.integrity?.relationships).toHaveLength(3);
-    expect(dataset.integrity?.relationships.every((relationship) => relationship.status === "pass"))
-      .toBe(true);
-    expect(dataset.integrity?.checks.filter((check) => check.id.startsWith("primary:")).every(
-      (check) => check.status === "pass",
-    )).toBe(true);
+    expect(
+      dataset.integrity?.relationships.every((relationship) => relationship.status === "pass"),
+    ).toBe(true);
+    expect(
+      dataset.integrity?.checks
+        .filter((check) => check.id.startsWith("primary:"))
+        .every((check) => check.status === "pass"),
+    ).toBe(true);
 
     const sql = serializeExport(dataset, "sql", 0, undefined, {
       dialect: "sqlite",
       allTables: true,
     });
     expect(sql).toContain('PRIMARY KEY ("customer_id")');
-    expect(sql).toContain('FOREIGN KEY ("customer_id") REFERENCES "synthetic_customers" ("customer_id")');
+    expect(sql).toContain(
+      'FOREIGN KEY ("customer_id") REFERENCES "synthetic_customers" ("customer_id")',
+    );
   });
 
   it("injects deterministic chaos and reports the integrity failures it creates", () => {
@@ -170,16 +175,27 @@ describe("synthetic data generator", () => {
     expect(first.chaos?.outcomes).toEqual(second.chaos?.outcomes);
     expect(first.chaos?.outcomes.every((outcome) => outcome.affected > 0)).toBe(true);
     expect(first.validation.nullCells).toBeGreaterThan(0);
-    expect(first.integrity?.checks.some((check) => check.id.startsWith("primary:") && check.status === "fail"))
-      .toBe(true);
-    expect(first.integrity?.relationships.some((relationship) => relationship.orphanReferences > 0))
-      .toBe(true);
-    expect(first.integrity?.checks.some((check) => check.id.startsWith("format:") && check.status === "fail"))
-      .toBe(true);
-    expect(first.integrity?.checks.some((check) => check.id === "extreme-values" && check.status === "fail"))
-      .toBe(true);
-    expect(first.integrity?.checks.some((check) => check.id === "date-range" && check.status === "fail"))
-      .toBe(true);
+    expect(
+      first.integrity?.checks.some(
+        (check) => check.id.startsWith("primary:") && check.status === "fail",
+      ),
+    ).toBe(true);
+    expect(
+      first.integrity?.relationships.some((relationship) => relationship.orphanReferences > 0),
+    ).toBe(true);
+    expect(
+      first.integrity?.checks.some(
+        (check) => check.id.startsWith("format:") && check.status === "fail",
+      ),
+    ).toBe(true);
+    expect(
+      first.integrity?.checks.some(
+        (check) => check.id === "extreme-values" && check.status === "fail",
+      ),
+    ).toBe(true);
+    expect(
+      first.integrity?.checks.some((check) => check.id === "date-range" && check.status === "fail"),
+    ).toBe(true);
   });
 
   it("reports relationship corruption as unavailable when the generator has no declared foreign keys", () => {

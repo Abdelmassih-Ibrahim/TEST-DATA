@@ -51,8 +51,11 @@ export function forgeBusinessScenario(
 
   const sv = language === "sv";
   const customerCount = requestedCount(prompt, /(?:customers?|kunder?)/, 1);
-  const orderCount = requestedCount(prompt, /(?:orders?|purchases?|ordrar?|köp)/, 0) ||
-    (/(another|one more|ytterligare|ännu ett|en till).{0,30}(purchase|order|köp|order)/i.test(prompt)
+  const orderCount =
+    requestedCount(prompt, /(?:orders?|purchases?|ordrar?|köp)/, 0) ||
+    (/(another|one more|ytterligare|ännu ett|en till).{0,30}(purchase|order|köp|order)/i.test(
+      prompt,
+    )
       ? 2
       : 1);
   const config = createDefaultConfig("ecommerce");
@@ -96,7 +99,10 @@ export function forgeBusinessScenario(
         : "Products are fields on an order row, not separate product records. Quantity and product choice are randomized within engine limits.",
     );
   }
-  if (/(partial|delvis|partiell)/i.test(prompt) && !limitations.some((item) => /refund|återbetal/i.test(item))) {
+  if (
+    /(partial|delvis|partiell)/i.test(prompt) &&
+    !limitations.some((item) => /refund|återbetal/i.test(item))
+  ) {
     limitations.push(
       sv
         ? "Delvisa tillstånd representeras inte som fristående händelser i den nuvarande modellen."
@@ -205,7 +211,9 @@ export function forgeBusinessScenario(
     sv ? "Order utan kundreferens." : "Order with a missing customer reference.",
     sv ? "Två ordrar med samma order-ID." : "Two orders with the same order ID.",
     sv ? "Transaktion som pekar på en saknad order." : "Transaction referencing a missing order.",
-    sv ? "Tomma obligatoriska värden eller ogiltiga format." : "Missing required values or invalid formats.",
+    sv
+      ? "Tomma obligatoriska värden eller ogiltiga format."
+      : "Missing required values or invalid formats.",
   ];
 
   if (/(refund|återbetal|refundera)/i.test(prompt)) {
@@ -225,7 +233,9 @@ export function forgeBusinessScenario(
 
   const candidates: ScenarioTestCandidate[] = [
     {
-      title: sv ? "Kundens ordrar har giltiga relationer" : "Customer orders resolve to valid records",
+      title: sv
+        ? "Kundens ordrar har giltiga relationer"
+        : "Customer orders resolve to valid records",
       description: sv
         ? "Verifiera att orderraderna är kopplade till den avsedda kunden."
         : "Verify that generated order rows link to the intended customer.",
@@ -242,7 +252,9 @@ export function forgeBusinessScenario(
         : "Every order customer key exists in synthetic_customers and the check reports zero orphan references.",
     },
     {
-      title: sv ? "Transaktioner pekar på order och kund" : "Transactions resolve to orders and customers",
+      title: sv
+        ? "Transaktioner pekar på order och kund"
+        : "Transactions resolve to orders and customers",
       description: sv
         ? "Verifiera båda främmande nycklarna för varje betalningsrad."
         : "Verify both foreign keys for every payment row.",
@@ -250,8 +262,12 @@ export function forgeBusinessScenario(
         ? "Ett dataset med kunder, ordrar och transaktioner finns."
         : "A dataset with customers, orders and transactions is available.",
       steps: [
-        sv ? "Välj synthetic_transactions i Data Universe." : "Select synthetic_transactions in Data Universe.",
-        sv ? "Granska relationerna för order_id och customer_id." : "Inspect the order_id and customer_id relationships.",
+        sv
+          ? "Välj synthetic_transactions i Data Universe."
+          : "Select synthetic_transactions in Data Universe.",
+        sv
+          ? "Granska relationerna för order_id och customer_id."
+          : "Inspect the order_id and customer_id relationships.",
         sv ? "Verifiera referens- och nyckelkontrollerna." : "Verify the reference and key checks.",
       ],
       expectedResults: sv
@@ -267,8 +283,12 @@ export function forgeBusinessScenario(
         ? "Chaos Engine har injicerat en bruten främmande nyckel."
         : "Chaos Engine has injected a broken foreign key.",
       steps: [
-        sv ? "Generera med Brutna relationer aktiverat." : "Generate with Broken relationships enabled.",
-        sv ? "Öppna Data Universe och relationen till synthetic_orders." : "Open Data Universe and the relationship to synthetic_orders.",
+        sv
+          ? "Generera med Brutna relationer aktiverat."
+          : "Generate with Broken relationships enabled.",
+        sv
+          ? "Öppna Data Universe och relationen till synthetic_orders."
+          : "Open Data Universe and the relationship to synthetic_orders.",
         sv ? "Granska antalet föräldralösa referenser." : "Review the orphan reference count.",
       ],
       expectedResults: sv

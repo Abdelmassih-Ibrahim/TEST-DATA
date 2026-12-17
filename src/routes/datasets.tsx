@@ -17,7 +17,7 @@ import {
 } from "@/lib/cloud.functions";
 import { getGeneratorCategoryLabel } from "@/lib/generator/types";
 import type { GeneratorCategory, GeneratorConfig } from "@/lib/generator/types";
-import { stripChaosMetadata } from "@/lib/generator/quality";
+import { readChaosReportFromConfig, stripChaosMetadata } from "@/lib/generator/quality";
 import { useAppPrefs } from "@/lib/i18n";
 import { useWorkspace } from "@/lib/workspace-store";
 import { isGeneratorConfig } from "@/lib/test-intelligence/workflows";
@@ -75,7 +75,12 @@ function DatasetsPage() {
   const openInGenerator = (category: string, cfg: unknown) => {
     const generatorConfig = stripChaosMetadata(cfg);
     if (!isGeneratorConfig(generatorConfig)) {
-      toast.error(t("Den sparade datasetkonfigurationen är ogiltig.", "The saved dataset configuration is invalid."));
+      toast.error(
+        t(
+          "Den sparade datasetkonfigurationen är ogiltig.",
+          "The saved dataset configuration is invalid.",
+        ),
+      );
       return;
     }
     loadPartialConfig(category as GeneratorCategory, generatorConfig);
@@ -232,68 +237,74 @@ function DatasetsPage() {
               </CardContent>
             </Card>
           ) : (
-            datasets.map((ds) => (
-              <Card key={ds.id}>
-                <CardContent className="flex flex-wrap items-center justify-between gap-3 py-4">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="truncate font-medium">{ds.name}</span>
-                      <Badge variant="secondary">
-                        {getGeneratorCategoryLabel(ds.category, lang)}
-                      </Badge>
-                      <Badge variant="outline">{ds.format ?? "preview"}</Badge>
-                      {"chaos" in ds && ds.chaos && ds.chaos.enabled.length > 0 && (
-                        <Badge variant="outline" className="border-warning/45 text-warning">
-                          {t("Chaos", "Chaos")} · {ds.chaos.enabled.length} ·{" "}
-                          {ds.chaos.intensity}%
+            datasets.map((ds) => {
+              const chaos =
+                ("chaos" in ds ? ds.chaos : undefined) ?? readChaosReportFromConfig(ds.config);
+              return (
+                <Card key={ds.id}>
+                  <CardContent className="flex flex-wrap items-center justify-between gap-3 py-4">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="truncate font-medium">{ds.name}</span>
+                        <Badge variant="secondary">
+                          {getGeneratorCategoryLabel(ds.category, lang)}
                         </Badge>
+                        <Badge variant="outline">{ds.format ?? "preview"}</Badge>
+                        {chaos && chaos.enabled.length > 0 && (
+                          <Badge variant="outline" className="border-warning/45 text-warning">
+                            {t("Chaos", "Chaos")} · {chaos.enabled.length} · {chaos.intensity}%
+                          </Badge>
+                        )}
+                      </div>
+                      <div className="text-xs text-muted-foreground">
+                        {ds.record_count} {t("rader", "rows")} ·{" "}
+                        {new Date(ds.created_at).toLocaleString()}
+                      </div>
+                      {!user && (
+                        <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+                          <span>{t("Livscykel", "Lifecycle")}:</span>
+                          <select
+                            className="rounded border border-border bg-background px-1.5 py-0.5 text-[11px]"
+                            value={ds.lifecycle ?? "generated"}
+                            onChange={(event) =>
+                              updateDatasetLifecycle(
+                                ds.id,
+                                event.target.value as typeof ds.lifecycle,
+                              )
+                            }
+                            aria-label={t("Datasetets livscykel", "Dataset lifecycle")}
+                          >
+                            <option value="draft">{t("Utkast", "Draft")}</option>
+                            <option value="generated">{t("Genererat", "Generated")}</option>
+                            <option value="validated">{t("Validerat", "Validated")}</option>
+                            <option value="assigned">{t("Tilldelat", "Assigned")}</option>
+                            <option value="used">{t("Använt i test", "Used in test")}</option>
+                            <option value="archived">{t("Arkiverat", "Archived")}</option>
+                          </select>
+                        </div>
                       )}
                     </div>
-                    <div className="text-xs text-muted-foreground">
-                      {ds.record_count} {t("rader", "rows")} ·{" "}
-                      {new Date(ds.created_at).toLocaleString()}
+                    <div className="flex items-center gap-1.5">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => openInGenerator(ds.category, ds.config)}
+                      >
+                        <Play className="mr-1 h-3.5 w-3.5" />
+                        {t("Öppna", "Open")}
+                      </Button>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        onClick={() => void handleDeleteDataset(ds.id)}
+                      >
+                        <Trash2 className="h-4 w-4 text-destructive" />
+                      </Button>
                     </div>
-                    {!user && (
-                      <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
-                        <span>{t("Livscykel", "Lifecycle")}:</span>
-                        <select
-                          className="rounded border border-border bg-background px-1.5 py-0.5 text-[11px]"
-                          value={ds.lifecycle ?? "generated"}
-                          onChange={(event) =>
-                            updateDatasetLifecycle(ds.id, event.target.value as typeof ds.lifecycle)
-                          }
-                          aria-label={t("Datasetets livscykel", "Dataset lifecycle")}
-                        >
-                          <option value="draft">{t("Utkast", "Draft")}</option>
-                          <option value="generated">{t("Genererat", "Generated")}</option>
-                          <option value="validated">{t("Validerat", "Validated")}</option>
-                          <option value="assigned">{t("Tilldelat", "Assigned")}</option>
-                          <option value="used">{t("Använt i test", "Used in test")}</option>
-                          <option value="archived">{t("Arkiverat", "Archived")}</option>
-                        </select>
-                      </div>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => openInGenerator(ds.category, ds.config)}
-                    >
-                      <Play className="mr-1 h-3.5 w-3.5" />
-                      {t("Öppna", "Open")}
-                    </Button>
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      onClick={() => void handleDeleteDataset(ds.id)}
-                    >
-                      <Trash2 className="h-4 w-4 text-destructive" />
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-            ))
+                  </CardContent>
+                </Card>
+              );
+            })
           )}
         </TabsContent>
       </Tabs>

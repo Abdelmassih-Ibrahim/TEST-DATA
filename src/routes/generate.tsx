@@ -21,10 +21,7 @@ import { ScenarioForge } from "@/components/ScenarioForge";
 import { useAuth } from "@/lib/auth";
 import { recordDatasetFn, saveConfigurationFn } from "@/lib/cloud.functions";
 import type { ChaosConfig, ExportFormat, GeneratorConfig } from "@/lib/generator/types";
-import {
-  configWithChaosMetadata,
-  DEFAULT_CHAOS_CONFIG,
-} from "@/lib/generator/quality";
+import { configWithChaosMetadata, DEFAULT_CHAOS_CONFIG } from "@/lib/generator/quality";
 import { useAppPrefs } from "@/lib/i18n";
 import { useWorkspace } from "@/lib/workspace-store";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -52,7 +49,7 @@ export const Route = createFileRoute("/generate")({
 });
 
 function GeneratePage() {
-  const { t } = useAppPrefs();
+  const { t, lang } = useAppPrefs();
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const {
@@ -74,15 +71,14 @@ function GeneratePage() {
     ...DEFAULT_CHAOS_CONFIG,
     enabled: [...DEFAULT_CHAOS_CONFIG.enabled],
   }));
-  const [activeExperience, setActiveExperience] = useState<"laboratory" | "scenario">(
-    "laboratory",
-  );
+  const [activeExperience, setActiveExperience] = useState<"laboratory" | "scenario">("laboratory");
   const chaosStale = Boolean(
     dataset &&
-      (dataset.chaos?.intensity !== chaosConfig.intensity ||
-        [...(dataset.chaos?.enabled ?? [])].sort().join(",") !==
-          [...chaosConfig.enabled].sort().join(",")),
+    (dataset.chaos?.intensity !== chaosConfig.intensity ||
+      [...(dataset.chaos?.enabled ?? [])].sort().join(",") !==
+        [...chaosConfig.enabled].sort().join(",")),
   );
+  const generationStale = Boolean(dataset && (config !== dataset.config || chaosStale));
 
   useEffect(() => {
     if (!dataset) {
@@ -213,7 +209,10 @@ function GeneratePage() {
           </p>
         </div>
 
-        <div className="hidden gap-2 xl:grid xl:grid-cols-3" aria-label={t("Arbetsflöde", "Workflow")}>
+        <div
+          className="hidden gap-2 xl:grid xl:grid-cols-3"
+          aria-label={t("Arbetsflöde", "Workflow")}
+        >
           {[
             t("1. Välj vad datan ska handla om", "1. Choose what the data represents"),
             t("2. Välj antal rader", "2. Choose the number of rows"),
@@ -267,7 +266,7 @@ function GeneratePage() {
                 config={chaosConfig}
                 onChange={setChaosConfig}
                 dataset={dataset}
-                stale={chaosStale}
+                stale={generationStale}
                 language={lang}
               />
             </div>
@@ -275,7 +274,7 @@ function GeneratePage() {
               {dataset && (
                 <DataPreviewTable
                   dataset={dataset}
-                  isStale={config !== dataset.config || chaosStale}
+                  isStale={generationStale}
                   onExported={(fmt) => void handleExported(fmt)}
                 />
               )}

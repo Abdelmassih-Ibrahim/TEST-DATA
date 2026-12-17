@@ -467,8 +467,7 @@ export function generateDataset(
       (total, table) =>
         total +
         table.rows.reduce(
-          (rowTotal, row) =>
-            rowTotal + Object.values(row).filter((value) => value === null).length,
+          (rowTotal, row) => rowTotal + Object.values(row).filter((value) => value === null).length,
           0,
         ),
       0,
@@ -479,7 +478,9 @@ export function generateDataset(
       ...(cfg.duplicatePercentage > 20 ? ["High duplicate rate (>20%) configured"] : []),
       ...chaosResult.outcomes
         .filter((outcome) => outcome.affected > 0)
-        .map((outcome) => `${outcome.affected} controlled ${outcome.anomaly} anomaly changes applied`),
+        .map(
+          (outcome) => `${outcome.affected} controlled ${outcome.anomaly} anomaly changes applied`,
+        ),
     ],
   };
 
@@ -491,8 +492,8 @@ export function generateDataset(
     validation,
     integrity: inspectDataset(tables, cfg),
     chaos: {
-      intensity: Math.max(0, Math.min(100, chaos.intensity)),
-      enabled: chaos.enabled,
+      intensity: chaosResult.intensity,
+      enabled: chaosResult.enabled,
       outcomes: chaosResult.outcomes,
     },
     config: cfg,

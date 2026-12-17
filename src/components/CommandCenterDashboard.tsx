@@ -37,11 +37,7 @@ import {
   type TestScenario,
 } from "@/lib/test-intelligence/workflows";
 import { loadReportSnapshots, type ReportSnapshot } from "@/lib/report-snapshots";
-import type {
-  ChaosReport,
-  GeneratorCategory,
-  GeneratedDataset,
-} from "@/lib/generator/types";
+import type { ChaosReport, GeneratorCategory, GeneratedDataset } from "@/lib/generator/types";
 import type { LocalProjectRecord, WorkspaceActivity } from "@/lib/workspace-store";
 
 type DataStatus = "loading" | "ready" | "error";

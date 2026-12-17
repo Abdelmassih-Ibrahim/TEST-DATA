@@ -53,17 +53,27 @@ export function readChaosReportFromConfig(config: unknown): ChaosReport | undefi
   if (
     typeof report["intensity"] !== "number" ||
     !Number.isFinite(report["intensity"]) ||
+    report["intensity"] < 0 ||
+    report["intensity"] > 100 ||
     !Array.isArray(report["enabled"]) ||
     !report["enabled"].every(isChaosAnomaly) ||
     !Array.isArray(report["outcomes"])
   ) {
     return undefined;
   }
+  const enabled = report["enabled"].filter(isChaosAnomaly);
   const outcomes: ChaosOutcome[] = [];
   for (const outcome of report["outcomes"]) {
     if (typeof outcome !== "object" || outcome === null || Array.isArray(outcome)) return undefined;
     const item = outcome as Record<string, unknown>;
-    if (!isChaosAnomaly(item["anomaly"]) || typeof item["affected"] !== "number") return undefined;
+    if (
+      !isChaosAnomaly(item["anomaly"]) ||
+      typeof item["affected"] !== "number" ||
+      !Number.isInteger(item["affected"]) ||
+      item["affected"] < 0
+    ) {
+      return undefined;
+    }
     outcomes.push({
       anomaly: item["anomaly"],
       affected: item["affected"],
@@ -74,7 +84,7 @@ export function readChaosReportFromConfig(config: unknown): ChaosReport | undefi
   }
   return {
     intensity: report["intensity"],
-    enabled: report["enabled"],
+    enabled,
     outcomes,
   };
 }
@@ -102,8 +112,7 @@ function validDate(value: unknown): value is string {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}(?:$|T)/.test(value)) return false;
   const parsed = new Date(value);
   return (
-    Number.isFinite(parsed.getTime()) &&
-    parsed.toISOString().slice(0, 10) === value.slice(0, 10)
+    Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value.slice(0, 10)
   );
 }
 
@@ -253,7 +262,8 @@ export function inspectDataset(
   );
   const datedCells = dateCells.filter((cell) => validDate(cell.value));
   const outOfRange = datedCells.filter(
-    (cell) => String(cell.value).slice(0, 10) < cell.start || String(cell.value).slice(0, 10) > cell.end,
+    (cell) =>
+      String(cell.value).slice(0, 10) < cell.start || String(cell.value).slice(0, 10) > cell.end,
   ).length;
   checks.push({
     id: "date-range",
@@ -362,15 +372,25 @@ export function applyChaos(
   tables: GeneratedTable[],
   config: GeneratorConfig,
   chaos: ChaosConfig,
-): { tables: GeneratedTable[]; outcomes: ChaosOutcome[] } {
+): {
+  tables: GeneratedTable[];
+  outcomes: ChaosOutcome[];
+  intensity: number;
+  enabled: ChaosAnomaly[];
+} {
   const clonedTables = tables.map((table) => ({
     ...table,
     rows: table.rows.map((row) => ({ ...row })),
   }));
   const outcomes: ChaosOutcome[] = [];
-  const enabled = CHAOS_ORDER.filter((anomaly) => chaos.enabled.includes(anomaly));
+  const intensity = Number.isFinite(chaos.intensity)
+    ? Math.max(0, Math.min(100, chaos.intensity))
+    : 0;
+  const enabled = CHAOS_ORDER.filter(
+    (anomaly) => Array.isArray(chaos.enabled) && chaos.enabled.includes(anomaly),
+  );
   const totalRows = clonedTables.reduce((sum, table) => sum + table.rows.length, 0);
-  const count = targetCount(totalRows, chaos.intensity);
+  const count = targetCount(totalRows, intensity);
   const rng = mulberry32((config.seed ^ 0x9e3779b9) >>> 0);
 
   for (const anomaly of enabled) {
@@ -411,9 +431,7 @@ export function applyChaos(
 
     if (anomaly === "invalid_formats") {
       const cells = clonedTables.flatMap((table) =>
-        table.rows.flatMap((row) =>
-          table.columns.map((column) => ({ table, row, column })),
-        ),
+        table.rows.flatMap((row) => table.columns.map((column) => ({ table, row, column }))),
       );
       const selected = sample(cells, count, rng);
       for (const target of selected) {
@@ -483,10 +501,13 @@ export function applyChaos(
       anomaly,
       affected: selected.length,
       ...(selected.length === 0
-        ? { unavailableReason: "This dataset has no date fields to move outside the configured window." }
+        ? {
+            unavailableReason:
+              "This dataset has no date fields to move outside the configured window.",
+          }
         : {}),
     });
   }
 
-  return { tables: clonedTables, outcomes };
+  return { tables: clonedTables, outcomes, intensity, enabled };
 }

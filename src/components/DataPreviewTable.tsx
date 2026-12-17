@@ -294,72 +294,72 @@ export function DataPreviewTable({ dataset, isStale = false, onExported }: Props
 
           {previewMode === "rows" && (
             <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex min-w-0 flex-1 items-center gap-2">
-              <div className="relative w-full max-w-xs">
-                <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                <Input
-                  value={query}
-                  onChange={(e) => {
-                    setQuery(e.target.value);
-                    setPage(1);
-                  }}
-                  placeholder={t("Sök i rader...", "Search rows...")}
-                  aria-label={t("Sök i genererade rader", "Search generated rows")}
-                  className="pl-8"
-                />
+              <div className="flex min-w-0 flex-1 items-center gap-2">
+                <div className="relative w-full max-w-xs">
+                  <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    value={query}
+                    onChange={(e) => {
+                      setQuery(e.target.value);
+                      setPage(1);
+                    }}
+                    placeholder={t("Sök i rader...", "Search rows...")}
+                    aria-label={t("Sök i genererade rader", "Search generated rows")}
+                    className="pl-8"
+                  />
+                </div>
+
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button variant="outline" size="sm">
+                      <Columns3 className="mr-1.5 h-3.5 w-3.5" />
+                      {t("Kolumner", "Columns")} ({visibleCols.length}/{activeTable.columns.length})
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-56 p-3" align="start">
+                    <div className="space-y-2">
+                      {activeTable.columns.map((col) => (
+                        <label
+                          key={col.key}
+                          className="flex cursor-pointer items-center gap-2 text-xs"
+                        >
+                          <Checkbox
+                            checked={!hiddenCols[col.key]}
+                            onCheckedChange={(checked) => toggleColumn(col.key, checked === true)}
+                          />
+                          <span className="truncate font-mono">{col.key}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </PopoverContent>
+                </Popover>
               </div>
 
-              <Popover>
-                <PopoverTrigger asChild>
-                  <Button variant="outline" size="sm">
-                    <Columns3 className="mr-1.5 h-3.5 w-3.5" />
-                    {t("Kolumner", "Columns")} ({visibleCols.length}/{activeTable.columns.length})
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-56 p-3" align="start">
-                  <div className="space-y-2">
-                    {activeTable.columns.map((col) => (
-                      <label
-                        key={col.key}
-                        className="flex cursor-pointer items-center gap-2 text-xs"
-                      >
-                        <Checkbox
-                          checked={!hiddenCols[col.key]}
-                          onCheckedChange={(checked) => toggleColumn(col.key, checked === true)}
-                        />
-                        <span className="truncate font-mono">{col.key}</span>
-                      </label>
-                    ))}
-                  </div>
-                </PopoverContent>
-              </Popover>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-1.5">
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={visibleCols.length === 0}
-                onClick={() => void handleCopyJson()}
-              >
-                <Copy className="mr-1.5 h-3.5 w-3.5" />
-                {t("Kopiera JSON", "Copy JSON")}
-              </Button>
-              {EXPORT_FORMATS.map((fmt) => (
+              <div className="flex flex-wrap items-center gap-1.5">
                 <Button
-                  key={fmt.id}
-                  variant="secondary"
+                  variant="outline"
                   size="sm"
                   disabled={visibleCols.length === 0}
-                  onClick={() =>
-                    fmt.id === "sql" ? setSqlDialogOpen(true) : handleDownload(fmt.id)
-                  }
+                  onClick={() => void handleCopyJson()}
                 >
-                  <Download className="mr-1 h-3 w-3" />
-                  {fmt.label}
+                  <Copy className="mr-1.5 h-3.5 w-3.5" />
+                  {t("Kopiera JSON", "Copy JSON")}
                 </Button>
-              ))}
-            </div>
+                {EXPORT_FORMATS.map((fmt) => (
+                  <Button
+                    key={fmt.id}
+                    variant="secondary"
+                    size="sm"
+                    disabled={visibleCols.length === 0}
+                    onClick={() =>
+                      fmt.id === "sql" ? setSqlDialogOpen(true) : handleDownload(fmt.id)
+                    }
+                  >
+                    <Download className="mr-1 h-3 w-3" />
+                    {fmt.label}
+                  </Button>
+                ))}
+              </div>
             </div>
           )}
         </CardHeader>
@@ -378,80 +378,83 @@ export function DataPreviewTable({ dataset, isStale = false, onExported }: Props
           </CardContent>
         ) : (
           <CardContent className="space-y-3">
-          <div className="overflow-x-auto rounded-md border border-border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  {visibleCols.map((col) => (
-                    <TableHead key={col.key} className="whitespace-nowrap">
-                      <button
-                        type="button"
-                        onClick={() => toggleSort(col.key)}
-                        className="inline-flex items-center gap-1 font-mono text-xs hover:text-foreground"
-                      >
-                        {col.key}
-                        <ArrowUpDown className="h-3 w-3 opacity-60" />
-                      </button>
-                    </TableHead>
-                  ))}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {pageRows.length === 0 ? (
+            <div className="overflow-x-auto rounded-md border border-border">
+              <Table>
+                <TableHeader>
                   <TableRow>
-                    <TableCell
-                      colSpan={Math.max(1, visibleCols.length)}
-                      className="py-8 text-center text-sm text-muted-foreground"
-                    >
-                      {t("Inga matchande rader.", "No matching rows.")}
-                    </TableCell>
+                    {visibleCols.map((col) => (
+                      <TableHead key={col.key} className="whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={() => toggleSort(col.key)}
+                          className="inline-flex items-center gap-1 font-mono text-xs hover:text-foreground"
+                        >
+                          {col.key}
+                          <ArrowUpDown className="h-3 w-3 opacity-60" />
+                        </button>
+                      </TableHead>
+                    ))}
                   </TableRow>
-                ) : (
-                  pageRows.map((row, rIdx) => (
-                    <TableRow key={rIdx}>
-                      {visibleCols.map((col) => {
-                        const val = row[col.key];
-                        return (
-                          <TableCell key={col.key} className="max-w-56 truncate font-mono text-xs">
-                            {val === null || val === undefined ? (
-                              <span className="italic text-muted-foreground">NULL</span>
-                            ) : (
-                              String(val)
-                            )}
-                          </TableCell>
-                        );
-                      })}
+                </TableHeader>
+                <TableBody>
+                  {pageRows.length === 0 ? (
+                    <TableRow>
+                      <TableCell
+                        colSpan={Math.max(1, visibleCols.length)}
+                        className="py-8 text-center text-sm text-muted-foreground"
+                      >
+                        {t("Inga matchande rader.", "No matching rows.")}
+                      </TableCell>
                     </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
-          </div>
-
-          <div className="flex items-center justify-between text-xs text-muted-foreground">
-            <span>
-              {t("Sida", "Page")} {safePage} / {totalPages} ({filteredRows.length}{" "}
-              {t("rader", "rows")})
-            </span>
-            <div className="flex gap-1.5">
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={safePage <= 1}
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-              >
-                {t("Föregående", "Previous")}
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={safePage >= totalPages}
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              >
-                {t("Nästa", "Next")}
-              </Button>
+                  ) : (
+                    pageRows.map((row, rIdx) => (
+                      <TableRow key={rIdx}>
+                        {visibleCols.map((col) => {
+                          const val = row[col.key];
+                          return (
+                            <TableCell
+                              key={col.key}
+                              className="max-w-56 truncate font-mono text-xs"
+                            >
+                              {val === null || val === undefined ? (
+                                <span className="italic text-muted-foreground">NULL</span>
+                              ) : (
+                                String(val)
+                              )}
+                            </TableCell>
+                          );
+                        })}
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
             </div>
-          </div>
+
+            <div className="flex items-center justify-between text-xs text-muted-foreground">
+              <span>
+                {t("Sida", "Page")} {safePage} / {totalPages} ({filteredRows.length}{" "}
+                {t("rader", "rows")})
+              </span>
+              <div className="flex gap-1.5">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={safePage <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                >
+                  {t("Föregående", "Previous")}
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={safePage >= totalPages}
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                >
+                  {t("Nästa", "Next")}
+                </Button>
+              </div>
+            </div>
           </CardContent>
         )}
       </Card>

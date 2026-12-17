@@ -15,11 +15,7 @@ import {
   type ScenarioTestCandidate,
 } from "@/lib/generator/scenario-forge";
 import { generateLocalAIFlowFn } from "@/lib/test-intelligence/local-ai";
-import {
-  loadScenarios,
-  saveScenarios,
-  type TestScenario,
-} from "@/lib/test-intelligence/workflows";
+import { loadScenarios, saveScenarios, type TestScenario } from "@/lib/test-intelligence/workflows";
 
 interface Props {
   language: "sv" | "en";
@@ -50,9 +46,7 @@ export function ScenarioForge({ language, config, dataset, onApplyConfig }: Prop
   const [aiGenerating, setAiGenerating] = useState(false);
   const [saving, setSaving] = useState(false);
   const stale = Boolean(model && model.prompt !== prompt.trim().replace(/\s+/g, " "));
-  const candidates = model
-    ? [...model.candidates, ...(aiCandidate ? [aiCandidate] : [])]
-    : [];
+  const candidates = model ? [...model.candidates, ...(aiCandidate ? [aiCandidate] : [])] : [];
 
   const forge = () => {
     const result = forgeBusinessScenario(prompt, language);
@@ -86,10 +80,7 @@ export function ScenarioForge({ language, config, dataset, onApplyConfig }: Prop
       }
       setAiCandidate(candidateFromAI(result.draft));
       toast.success(
-        t(
-          "AI-kandidat genererad via lokal Ollama.",
-          "AI candidate generated with local Ollama.",
-        ),
+        t("AI-kandidat genererad via lokal Ollama.", "AI candidate generated with local Ollama."),
       );
     } catch (error) {
       toast.error(
@@ -178,7 +169,8 @@ export function ScenarioForge({ language, config, dataset, onApplyConfig }: Prop
           />
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="font-mono text-[10px] text-muted-foreground">
-              {prompt.length}/4000 · {t("Lokal regelbaserad modellering", "Local rule-based modeling")}
+              {prompt.length}/4000 ·{" "}
+              {t("Lokal regelbaserad modellering", "Local rule-based modeling")}
             </span>
             <Button onClick={forge} disabled={!prompt.trim()}>
               <GitBranch className="mr-1.5 h-4 w-4" />
@@ -191,7 +183,10 @@ export function ScenarioForge({ language, config, dataset, onApplyConfig }: Prop
       {model && (
         <div className="space-y-4">
           {stale && (
-            <p role="status" className="border border-warning/40 bg-warning/5 px-3 py-2 text-xs text-warning">
+            <p
+              role="status"
+              className="border border-warning/40 bg-warning/5 px-3 py-2 text-xs text-warning"
+            >
               {t(
                 "Prompten ändrades. Bygg om scenariot innan du använder eller sparar det.",
                 "The prompt changed. Rebuild the scenario before applying or saving it.",

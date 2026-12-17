@@ -23,22 +23,34 @@ const ANOMALIES: Array<{
   {
     id: "invalid_formats",
     title: ["Ogiltiga format", "Invalid formats"],
-    description: ["Skapa värden som bryter mot fälttypen.", "Create values that violate field types."],
+    description: [
+      "Skapa värden som bryter mot fälttypen.",
+      "Create values that violate field types.",
+    ],
   },
   {
     id: "extreme_values",
     title: ["Extremvärden", "Extreme values"],
-    description: ["Sätt numeriska fält till gränsvärden.", "Set numeric fields to boundary values."],
+    description: [
+      "Sätt numeriska fält till gränsvärden.",
+      "Set numeric fields to boundary values.",
+    ],
   },
   {
     id: "broken_relationships",
     title: ["Brutna relationer", "Broken relationships"],
-    description: ["Lägg in referenser utan motsvarande nyckel.", "Insert references with no matching key."],
+    description: [
+      "Lägg in referenser utan motsvarande nyckel.",
+      "Insert references with no matching key.",
+    ],
   },
   {
     id: "inconsistent_timestamps",
     title: ["Inkonsekventa tidsstämplar", "Inconsistent timestamps"],
-    description: ["Flytta datum utanför det valda intervallet.", "Move dates outside the configured range."],
+    description: [
+      "Flytta datum utanför det valda intervallet.",
+      "Move dates outside the configured range.",
+    ],
   },
 ];
 
@@ -106,7 +118,10 @@ export function ChaosEngineControls({ config, onChange, dataset, stale, language
         <Badge variant={config.enabled.length ? "outline" : "secondary"}>
           <ShieldAlert className="mr-1 h-3 w-3" />
           {config.enabled.length
-            ? t(`${config.enabled.length} aktiva feltyper`, `${config.enabled.length} anomaly types`)
+            ? t(
+                `${config.enabled.length} aktiva feltyper`,
+                `${config.enabled.length} anomaly types`,
+              )
             : t("Rent dataset", "Clean dataset")}
         </Badge>
       </header>
