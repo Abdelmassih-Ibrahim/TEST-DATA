@@ -1,5 +1,25 @@
 # DataForge – prioriterad QA-roadmap
 
+## Stage 01 — Industrial Intelligence foundation
+
+- [x] Product vision defined as a premium Quality Engineering Platform.
+- [x] Design direction established around deep graphite surfaces, technical
+  editorial typography, safety accents and compact architectural layouts.
+- [x] Navigation reorganized into Quality grid, Engineering and Administration.
+- [x] Connected product chain defined:
+  data -> relationships -> test intelligence -> automation -> evidence -> decision.
+- [x] Component principles and Stage 02 priorities documented in
+  [INDUSTRIAL_INTELLIGENCE.md](./INDUSTRIAL_INTELLIGENCE.md).
+
+## Stage 02 — next implementation cycle
+
+- [ ] Add a shared route-level context header with project, environment and
+  lifecycle state.
+- [ ] Build reusable evidence rails for datasets, test runs and release decisions.
+- [ ] Rebuild the generator around intent, configuration and evidence stages.
+- [ ] Make Traceability Map and next-action behavior consistent across the QA flow.
+- [ ] Add route and visual smoke coverage for desktop, mobile and dark/light themes.
+
 ## Test Intelligence – levererat i denna version
 
 - [x] Edge cases samt numeriska, text- och datumgränser med förväntad validering.
