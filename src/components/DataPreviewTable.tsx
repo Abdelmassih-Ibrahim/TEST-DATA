@@ -513,8 +513,8 @@ export function DataPreviewTable({ dataset, isStale = false, onExported }: Props
                   </span>
                   <span className="mt-0.5 block text-xs text-muted-foreground">
                     {t(
-                      "Annars exporteras bara den valda tabellen.",
-                      "Otherwise, only the selected table is exported.",
+                      "Exporten tar med deklarerade primär- och främmande nycklar. Annars exporteras bara tabellen utan relationsbegränsningar.",
+                      "Declared primary and foreign keys are included. Otherwise, only the selected table is exported without relationship constraints.",
                     )}
                   </span>
                 </span>

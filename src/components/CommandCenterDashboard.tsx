@@ -37,7 +37,11 @@ import {
   type TestScenario,
 } from "@/lib/test-intelligence/workflows";
 import { loadReportSnapshots, type ReportSnapshot } from "@/lib/report-snapshots";
-import type { GeneratorCategory, GeneratorConfig, GeneratedDataset } from "@/lib/generator/types";
+import type {
+  ChaosReport,
+  GeneratorCategory,
+  GeneratedDataset,
+} from "@/lib/generator/types";
 import type { LocalProjectRecord, WorkspaceActivity } from "@/lib/workspace-store";
 
 type DataStatus = "loading" | "ready" | "error";
@@ -52,6 +56,7 @@ export interface DashboardDataset {
   config: unknown;
   created_at: string;
   project_id?: string;
+  chaos?: ChaosReport;
 }
 
 export interface DashboardConfiguration {
@@ -897,6 +902,9 @@ export function CommandCenterDashboard({
                     <span className="block truncate font-mono text-[9px] text-muted-foreground">
                       {item.record_count.toLocaleString()} {t("rader", "rows")} ·{" "}
                       {item.format ?? "preview"}
+                      {item.chaos?.enabled.length
+                        ? ` · ${t("Chaos", "Chaos")} ${item.chaos.intensity}%`
+                        : ""}
                     </span>
                   </span>
                   <span className="hidden text-[9px] text-muted-foreground sm:block">

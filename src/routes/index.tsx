@@ -9,6 +9,7 @@ import type { GeneratorCategory } from "@/lib/generator/types";
 import { useWorkspace } from "@/lib/workspace-store";
 import { useAppPrefs } from "@/lib/i18n";
 import { isGeneratorConfig } from "@/lib/test-intelligence/workflows";
+import { readChaosReportFromConfig, stripChaosMetadata } from "@/lib/generator/quality";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -74,8 +75,9 @@ function DashboardPage() {
         format: item.format,
         config: item.config,
         created_at: item.created_at,
+        chaos: readChaosReportFromConfig(item.config),
       }))
-    : localDatasets;
+    : localDatasets.map((item) => ({ ...item, chaos: item.chaos }));
   const configurations: DashboardConfiguration[] = user
     ? (cloudOverview?.configurations ?? []).map((item) => ({
         id: item.id,
@@ -88,7 +90,8 @@ function DashboardPage() {
     : localConfigs;
 
   const resumeConfig = (category: GeneratorCategory, config: unknown) => {
-    if (!isGeneratorConfig(config)) {
+    const generatorConfig = stripChaosMetadata(config);
+    if (!isGeneratorConfig(generatorConfig)) {
       toast.error(
         lang === "sv"
           ? "Den sparade datasetkonfigurationen är ogiltig och kunde inte öppnas."
@@ -96,7 +99,7 @@ function DashboardPage() {
       );
       return;
     }
-    loadPartialConfig(category, config);
+    loadPartialConfig(category, generatorConfig);
     void navigate({ to: "/generate" });
   };
 

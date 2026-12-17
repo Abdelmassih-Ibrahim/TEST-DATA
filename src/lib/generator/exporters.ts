@@ -188,12 +188,31 @@ export function toSql(
   const target = sqlTableName(filtered.name, dialect);
   const colList = filtered.columns.map((c) => quoteSqlIdentifier(c.key, dialect)).join(", ");
   const header = `-- DataForge synthetic test data; dialect: ${dialect}\n`;
-  const tableColumns = filtered.columns
-    .map(
+  const tableDefinition = [
+    ...filtered.columns.map(
       (column) =>
         `  ${quoteSqlIdentifier(column.key, dialect)} ${sqlType(column.type, dialect)} NULL`,
-    )
-    .join(",\n");
+    ),
+    ...(options.allTables && filtered.primaryKey?.length
+      ? [
+          `  CONSTRAINT ${quoteSqlIdentifier(`pk_${filtered.name}`, dialect)} PRIMARY KEY (${filtered.primaryKey
+            .map((column) => quoteSqlIdentifier(column, dialect))
+            .join(", ")})`,
+        ]
+      : []),
+    ...(options.allTables
+      ? (filtered.foreignKeys ?? []).map(
+          (foreignKey) =>
+            `  CONSTRAINT ${quoteSqlIdentifier(
+              `fk_${filtered.name}_${foreignKey.column}`,
+              dialect,
+            )} FOREIGN KEY (${quoteSqlIdentifier(foreignKey.column, dialect)}) REFERENCES ${sqlTableName(
+              foreignKey.referencedTable,
+              dialect,
+            )} (${quoteSqlIdentifier(foreignKey.referencedColumn, dialect)})`,
+        )
+      : []),
+  ].join(",\n");
   let create = "";
   if (options.createTable !== false) {
     if (dialect === "sqlserver") {
@@ -202,9 +221,9 @@ export function toSql(
           /'/g,
           "''",
         );
-      create = `IF OBJECT_ID(N'${objectName}', N'U') IS NULL\nBEGIN\n  CREATE TABLE ${target} (\n${tableColumns}\n  );\nEND;\n\n`;
+      create = `IF OBJECT_ID(N'${objectName}', N'U') IS NULL\nBEGIN\n  CREATE TABLE ${target} (\n${tableDefinition}\n  );\nEND;\n\n`;
     } else {
-      create = `CREATE TABLE IF NOT EXISTS ${target} (\n${tableColumns}\n);\n\n`;
+      create = `CREATE TABLE IF NOT EXISTS ${target} (\n${tableDefinition}\n);\n\n`;
     }
   }
   const lines = filtered.rows.map(

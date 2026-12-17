@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createDefaultConfig } from "@/lib/generator/defaults";
 import { generateDataset } from "@/lib/generator/engine";
+import { serializeExport } from "@/lib/generator/exporters";
 import { forgeBusinessScenario } from "@/lib/generator/scenario-forge";
 import { FLOWER_NAMES, FRUIT_NAMES } from "@/lib/generator/pools";
 import { GENERATOR_CATEGORY_IDS } from "@/lib/generator/types";
@@ -130,6 +131,13 @@ describe("synthetic data generator", () => {
     expect(dataset.integrity?.checks.filter((check) => check.id.startsWith("primary:")).every(
       (check) => check.status === "pass",
     )).toBe(true);
+
+    const sql = serializeExport(dataset, "sql", 0, undefined, {
+      dialect: "sqlite",
+      allTables: true,
+    });
+    expect(sql).toContain('PRIMARY KEY ("customer_id")');
+    expect(sql).toContain('FOREIGN KEY ("customer_id") REFERENCES "synthetic_customers" ("customer_id")');
   });
 
   it("injects deterministic chaos and reports the integrity failures it creates", () => {

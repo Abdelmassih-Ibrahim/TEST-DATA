@@ -17,8 +17,10 @@ import {
 } from "@/lib/cloud.functions";
 import { getGeneratorCategoryLabel } from "@/lib/generator/types";
 import type { GeneratorCategory, GeneratorConfig } from "@/lib/generator/types";
+import { stripChaosMetadata } from "@/lib/generator/quality";
 import { useAppPrefs } from "@/lib/i18n";
 import { useWorkspace } from "@/lib/workspace-store";
+import { isGeneratorConfig } from "@/lib/test-intelligence/workflows";
 
 export const Route = createFileRoute("/datasets")({
   head: () => ({
@@ -71,7 +73,12 @@ function DatasetsPage() {
   const datasets = user ? (cloudQuery.data?.datasets ?? []) : localDatasets;
 
   const openInGenerator = (category: string, cfg: unknown) => {
-    loadPartialConfig(category as GeneratorCategory, (cfg ?? {}) as Partial<GeneratorConfig>);
+    const generatorConfig = stripChaosMetadata(cfg);
+    if (!isGeneratorConfig(generatorConfig)) {
+      toast.error(t("Den sparade datasetkonfigurationen är ogiltig.", "The saved dataset configuration is invalid."));
+      return;
+    }
+    loadPartialConfig(category as GeneratorCategory, generatorConfig);
     void navigate({ to: "/generate" });
   };
 
