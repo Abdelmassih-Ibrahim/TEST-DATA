@@ -430,7 +430,7 @@ function TestIntelligencePage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="route-view space-y-6">
       <header className="space-y-2">
         <div className="flex items-center gap-2">
           <ClipboardCheck className="h-6 w-6 text-primary" />

@@ -1,7 +1,6 @@
 import { useState } from "react";
 import {
   Archive,
-  Check,
   FolderKanban,
   Lock,
   MoreHorizontal,
@@ -90,7 +89,7 @@ export function WorkspaceSwitcher() {
           <Select value={activeProject.id} onValueChange={setActiveProject}>
             <SelectTrigger
               id="active-project"
-              className="h-8 w-[92px] border-0 bg-transparent px-1 text-[11px] font-semibold shadow-none hover:bg-accent/70 focus:ring-0 sm:w-36 sm:px-2 sm:text-xs"
+              className="h-8 w-[86px] border-0 bg-transparent px-1 text-[11px] font-semibold shadow-none hover:bg-accent/70 focus:ring-0 sm:w-24 sm:px-2 sm:text-xs xl:w-32"
               aria-label={t("Välj projekt", "Select project")}
             >
               <SelectValue />
@@ -113,7 +112,7 @@ export function WorkspaceSwitcher() {
           >
             <SelectTrigger
               id="active-environment"
-              className="h-6 w-[92px] border-0 bg-transparent px-1 font-mono text-[9px] uppercase tracking-[0.08em] text-muted-foreground shadow-none hover:bg-accent/70 focus:ring-0 sm:w-36 sm:px-2"
+              className="h-6 w-[86px] border-0 bg-transparent px-1 font-mono text-[9px] uppercase tracking-[0.08em] text-muted-foreground shadow-none hover:bg-accent/70 focus:ring-0 sm:w-24 sm:px-2 xl:w-32"
               aria-label={t("Välj miljö", "Select environment")}
             >
               <SelectValue />
@@ -136,17 +135,6 @@ export function WorkspaceSwitcher() {
               : t("Miljön är aktiv", "Environment is active")
           }
         />
-        <Button
-          variant="ghost"
-          size="icon"
-          className="hidden h-8 w-8 shrink-0 sm:inline-flex"
-          onClick={() => setCreateOpen(true)}
-          aria-label={t("Skapa projekt", "Create project")}
-          title={t("Skapa projekt", "Create project")}
-        >
-          <Plus className="h-4 w-4" />
-        </Button>
-
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
@@ -219,7 +207,7 @@ export function WorkspaceSwitcher() {
                 {t("Avbryt", "Cancel")}
               </Button>
               <Button type="submit" disabled={!name.trim()}>
-                <Check className="h-4 w-4" />
+                <Plus className="h-4 w-4" />
                 {t("Skapa projekt", "Create project")}
               </Button>
             </DialogFooter>

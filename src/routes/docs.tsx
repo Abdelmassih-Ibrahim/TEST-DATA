@@ -29,7 +29,7 @@ function DocsPage() {
   const { t } = useAppPrefs();
 
   return (
-    <div className="space-y-6">
+    <div className="route-view space-y-6">
       <div>
         <h1 className="font-display text-2xl font-semibold tracking-tight">
           {t("Dokumentation & Integritet", "Documentation & Privacy")}

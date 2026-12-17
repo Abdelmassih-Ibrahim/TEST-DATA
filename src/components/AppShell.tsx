@@ -9,6 +9,7 @@ import {
   Dices,
   FileText,
   LayoutDashboard,
+  Languages,
   LogIn,
   LogOut,
   Menu,
@@ -26,6 +27,8 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
@@ -280,31 +283,53 @@ export function AppShell({ children }: { children: ReactNode }) {
                 )}
               </DropdownMenuContent>
             </DropdownMenu>
-            <Button asChild size="sm" className="hidden sm:inline-flex">
+            <Button
+              asChild
+              size="sm"
+              className="hidden h-9 w-9 shrink-0 px-0 sm:inline-flex xl:h-9 xl:w-auto xl:px-3"
+              title={t("Skapa syntetisk testdata", "Create synthetic test data")}
+            >
               <Link to="/generate">
                 <Dices className="mr-1.5 h-3.5 w-3.5" />
-                {t("Generera data", "Generate Data")}
+                <span className="sr-only xl:not-sr-only">
+                  {t("Generera data", "Generate Data")}
+                </span>
               </Link>
             </Button>
 
-            <Button
-              variant="ghost"
-              size="sm"
-              className="px-2 font-mono text-[10px]"
-              onClick={() => setLang(lang === "sv" ? "en" : "sv")}
-              aria-label={t("Byt språk", "Switch language")}
-            >
-              {lang === "sv" ? "SV" : "EN"}
-            </Button>
-
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => setTheme(theme === "light" ? "dark" : "light")}
-              aria-label={t("Byt tema", "Toggle theme")}
-            >
-              {theme === "light" ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
-            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label={t("Språk och utseende", "Language and appearance")}
+                >
+                  <Languages className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-52">
+                <DropdownMenuLabel>{t("Språk", "Language")}</DropdownMenuLabel>
+                <DropdownMenuRadioGroup value={lang} onValueChange={(value) => setLang(value as typeof lang)}>
+                  <DropdownMenuRadioItem value="sv">Svenska</DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="en">English</DropdownMenuRadioItem>
+                </DropdownMenuRadioGroup>
+                <DropdownMenuSeparator />
+                <DropdownMenuLabel>{t("Utseende", "Appearance")}</DropdownMenuLabel>
+                <DropdownMenuRadioGroup
+                  value={theme}
+                  onValueChange={(value) => setTheme(value as typeof theme)}
+                >
+                  <DropdownMenuRadioItem value="light">
+                    <Sun className="h-4 w-4" />
+                    {t("Ljust", "Light")}
+                  </DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="dark">
+                    <Moon className="h-4 w-4" />
+                    {t("Mörkt", "Dark")}
+                  </DropdownMenuRadioItem>
+                </DropdownMenuRadioGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
 
             {user ? (
               <DropdownMenu>
@@ -341,15 +366,18 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </DropdownMenuContent>
               </DropdownMenu>
             ) : (
-              <Button variant="outline" size="sm" onClick={() => setAuthModalOpen(true)}>
+              <Button variant="ghost" size="sm" className="h-9 w-9 px-0 xl:w-auto xl:px-3" onClick={() => setAuthModalOpen(true)} aria-label={t("Logga in", "Sign in")}>
                 <LogIn className="mr-1.5 h-3.5 w-3.5" />
-                {t("Logga in", "Sign in")}
+                <span className="sr-only xl:not-sr-only">{t("Logga in", "Sign in")}</span>
               </Button>
             )}
           </div>
         </header>
 
-        <main id="main-content" className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6">
+        <main
+          id="main-content"
+          className="app-main mx-auto w-full max-w-[1600px] flex-1 px-3 py-5 sm:px-6 sm:py-7 xl:px-8"
+        >
           {children}
         </main>
       </div>

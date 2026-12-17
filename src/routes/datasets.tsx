@@ -121,7 +121,7 @@ function DatasetsPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="route-view space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-semibold tracking-tight">

@@ -71,7 +71,7 @@ function TemplatesPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="route-view space-y-6">
       <div>
         <h1 className="font-display text-2xl font-semibold tracking-tight">
           {t("Förkonfigurerade mallar", "Preset Templates")}
