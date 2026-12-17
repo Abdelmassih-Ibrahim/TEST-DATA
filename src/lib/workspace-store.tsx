@@ -58,6 +58,7 @@ export interface WorkspaceActivity {
 }
 
 interface WorkspaceContextValue {
+  isHydrated: boolean;
   config: GeneratorConfig;
   setConfig: (next: GeneratorConfig | ((prev: GeneratorConfig) => GeneratorConfig)) => void;
   applyCategory: (category: GeneratorCategory) => void;
@@ -114,6 +115,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const [projects, setProjects] = useState<LocalProjectRecord[]>([DEFAULT_PROJECT]);
   const [activeProjectId, setActiveProjectId] = useState(DEFAULT_PROJECT.id);
   const [activityLog, setActivityLog] = useState<WorkspaceActivity[]>([]);
+  const [isHydrated, setIsHydrated] = useState(false);
 
   useEffect(() => {
     try {
@@ -141,6 +143,8 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       }
     } catch {
       // ignore corrupted local storage
+    } finally {
+      setIsHydrated(true);
     }
   }, []);
 
@@ -386,6 +390,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   return (
     <WorkspaceContext.Provider
       value={{
+        isHydrated,
         config,
         setConfig,
         applyCategory,

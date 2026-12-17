@@ -53,7 +53,12 @@ const NAV_GROUPS = [
     items: [
       { to: "/", labelSv: "Översikt", labelEn: "Overview", icon: LayoutDashboard },
       { to: "/generate", labelSv: "Skapa data", labelEn: "Create data", icon: Dices },
-      { to: "/test-intelligence", labelSv: "Test Intelligence", labelEn: "Test Intelligence", icon: ClipboardCheck },
+      {
+        to: "/test-intelligence",
+        labelSv: "Test Intelligence",
+        labelEn: "Test Intelligence",
+        icon: ClipboardCheck,
+      },
       { to: "/datasets", labelSv: "Data & livscykel", labelEn: "Data & lifecycle", icon: Database },
     ],
   },
@@ -69,9 +74,7 @@ const NAV_GROUPS = [
   {
     labelSv: "Administration",
     labelEn: "Administration",
-    items: [
-      { to: "/settings", labelSv: "Arbetsyta", labelEn: "Workspace", icon: Settings },
-    ],
+    items: [{ to: "/settings", labelSv: "Arbetsyta", labelEn: "Workspace", icon: Settings }],
   },
 ] as const;
 
@@ -186,14 +189,19 @@ export function AppShell({ children }: { children: ReactNode }) {
                 {navContent}
               </SheetContent>
             </Sheet>
-            <nav aria-label={t("Brödsmulor", "Breadcrumb")} className="hidden min-w-0 items-center gap-2 sm:flex">
+            <nav
+              aria-label={t("Brödsmulor", "Breadcrumb")}
+              className="hidden min-w-0 items-center gap-2 sm:flex"
+            >
               <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-muted-foreground">
                 {currentPage
                   ? lang === "sv"
-                    ? NAV_GROUPS.find((group) => group.items.some((item) => item.to === currentPage.to))
-                        ?.labelSv
-                    : NAV_GROUPS.find((group) => group.items.some((item) => item.to === currentPage.to))
-                        ?.labelEn
+                    ? NAV_GROUPS.find((group) =>
+                        group.items.some((item) => item.to === currentPage.to),
+                      )?.labelSv
+                    : NAV_GROUPS.find((group) =>
+                        group.items.some((item) => item.to === currentPage.to),
+                      )?.labelEn
                   : t("Arbetsyta", "Workspace")}
               </span>
               <ChevronRight className="h-3 w-3 shrink-0 text-muted-foreground/60" />
@@ -265,7 +273,9 @@ export function AppShell({ children }: { children: ReactNode }) {
                           {notification.detail}
                         </div>
                         <div className="mt-1 font-mono text-[9px] text-muted-foreground/80">
-                          {new Date(notification.createdAt).toLocaleString(lang === "sv" ? "sv-SE" : "en-US")}
+                          {new Date(notification.createdAt).toLocaleString(
+                            lang === "sv" ? "sv-SE" : "en-US",
+                          )}
                         </div>
                       </div>
                     </div>
@@ -313,7 +323,10 @@ export function AppShell({ children }: { children: ReactNode }) {
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-52">
                 <DropdownMenuLabel>{t("Språk", "Language")}</DropdownMenuLabel>
-                <DropdownMenuRadioGroup value={lang} onValueChange={(value) => setLang(value as typeof lang)}>
+                <DropdownMenuRadioGroup
+                  value={lang}
+                  onValueChange={(value) => setLang(value as typeof lang)}
+                >
                   <DropdownMenuRadioItem value="sv">Svenska</DropdownMenuRadioItem>
                   <DropdownMenuRadioItem value="en">English</DropdownMenuRadioItem>
                 </DropdownMenuRadioGroup>
@@ -338,7 +351,11 @@ export function AppShell({ children }: { children: ReactNode }) {
             {user ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" className="h-9 gap-2 px-1.5" aria-label={t("Öppna konto", "Open account menu")}>
+                  <Button
+                    variant="ghost"
+                    className="h-9 gap-2 px-1.5"
+                    aria-label={t("Öppna konto", "Open account menu")}
+                  >
                     <Avatar className="h-7 w-7 rounded-sm">
                       <AvatarFallback className="rounded-sm bg-primary/15 font-mono text-[10px] text-primary">
                         {initials}
@@ -370,7 +387,13 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </DropdownMenuContent>
               </DropdownMenu>
             ) : (
-              <Button variant="ghost" size="sm" className="h-9 w-9 px-0 xl:w-auto xl:px-3" onClick={() => setAuthModalOpen(true)} aria-label={t("Logga in", "Sign in")}>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-9 w-9 px-0 xl:w-auto xl:px-3"
+                onClick={() => setAuthModalOpen(true)}
+                aria-label={t("Logga in", "Sign in")}
+              >
                 <LogIn className="mr-0 h-3.5 w-3.5 xl:mr-1.5" />
                 <span className="sr-only xl:not-sr-only">{t("Logga in", "Sign in")}</span>
               </Button>

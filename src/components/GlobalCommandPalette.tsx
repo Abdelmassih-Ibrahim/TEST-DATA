@@ -152,7 +152,9 @@ export function GlobalCommandPalette() {
       >
         <span className="inline-flex items-center gap-2">
           <Search className="h-3.5 w-3.5" />
-          <span className="hidden sm:inline">{t("Sök eller gå till...", "Search or go to...")}</span>
+          <span className="hidden sm:inline">
+            {t("Sök eller gå till...", "Search or go to...")}
+          </span>
         </span>
         <kbd className="pointer-events-none hidden rounded-sm border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px] sm:inline-flex">
           Ctrl K
