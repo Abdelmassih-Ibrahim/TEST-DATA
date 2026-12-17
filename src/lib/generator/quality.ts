@@ -2,6 +2,7 @@ import type {
   ChaosAnomaly,
   ChaosConfig,
   ChaosOutcome,
+  ChaosReport,
   DatasetIntegrityReport,
   DatasetRelationship,
   GeneratedTable,
@@ -22,6 +23,61 @@ const CHAOS_ORDER: ChaosAnomaly[] = [
   "broken_relationships",
   "inconsistent_timestamps",
 ];
+const CHAOS_METADATA_KEY = "__dataforgeChaos";
+
+function isChaosAnomaly(value: unknown): value is ChaosAnomaly {
+  return typeof value === "string" && CHAOS_ORDER.includes(value as ChaosAnomaly);
+}
+
+export function configWithChaosMetadata(
+  config: GeneratorConfig,
+  chaos: ChaosReport | undefined,
+): Record<string, unknown> {
+  return chaos ? { ...config, [CHAOS_METADATA_KEY]: chaos } : { ...config };
+}
+
+export function stripChaosMetadata(config: unknown): unknown {
+  if (typeof config !== "object" || config === null || Array.isArray(config)) return config;
+  const cleaned = { ...(config as Record<string, unknown>) };
+  delete cleaned[CHAOS_METADATA_KEY];
+  return cleaned;
+}
+
+export function readChaosReportFromConfig(config: unknown): ChaosReport | undefined {
+  if (typeof config !== "object" || config === null || Array.isArray(config)) return undefined;
+  const candidate = (config as Record<string, unknown>)[CHAOS_METADATA_KEY];
+  if (typeof candidate !== "object" || candidate === null || Array.isArray(candidate)) {
+    return undefined;
+  }
+  const report = candidate as Record<string, unknown>;
+  if (
+    typeof report["intensity"] !== "number" ||
+    !Number.isFinite(report["intensity"]) ||
+    !Array.isArray(report["enabled"]) ||
+    !report["enabled"].every(isChaosAnomaly) ||
+    !Array.isArray(report["outcomes"])
+  ) {
+    return undefined;
+  }
+  const outcomes: ChaosOutcome[] = [];
+  for (const outcome of report["outcomes"]) {
+    if (typeof outcome !== "object" || outcome === null || Array.isArray(outcome)) return undefined;
+    const item = outcome as Record<string, unknown>;
+    if (!isChaosAnomaly(item["anomaly"]) || typeof item["affected"] !== "number") return undefined;
+    outcomes.push({
+      anomaly: item["anomaly"],
+      affected: item["affected"],
+      ...(typeof item["unavailableReason"] === "string"
+        ? { unavailableReason: item["unavailableReason"] }
+        : {}),
+    });
+  }
+  return {
+    intensity: report["intensity"],
+    enabled: report["enabled"],
+    outcomes,
+  };
+}
 
 function mulberry32(seed: number) {
   let a = seed >>> 0;

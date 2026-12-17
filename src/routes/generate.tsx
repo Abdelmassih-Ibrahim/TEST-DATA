@@ -21,7 +21,10 @@ import { ScenarioForge } from "@/components/ScenarioForge";
 import { useAuth } from "@/lib/auth";
 import { recordDatasetFn, saveConfigurationFn } from "@/lib/cloud.functions";
 import type { ChaosConfig, ExportFormat, GeneratorConfig } from "@/lib/generator/types";
-import { DEFAULT_CHAOS_CONFIG } from "@/lib/generator/quality";
+import {
+  configWithChaosMetadata,
+  DEFAULT_CHAOS_CONFIG,
+} from "@/lib/generator/quality";
 import { useAppPrefs } from "@/lib/i18n";
 import { useWorkspace } from "@/lib/workspace-store";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -99,7 +102,7 @@ function GeneratePage() {
             category: generatedConfig.category,
             recordCount: generated.validation.totalRows,
             format: "preview",
-            config: generatedConfig as unknown as Record<string, unknown>,
+            config: configWithChaosMetadata(generatedConfig, generated.chaos),
           },
         });
         void queryClient.invalidateQueries({ queryKey: ["cloud-overview"] });
@@ -143,7 +146,7 @@ function GeneratePage() {
             category: exportedConfig.category,
             recordCount: dataset.validation.totalRows,
             format,
-            config: exportedConfig as unknown as Record<string, unknown>,
+            config: configWithChaosMetadata(exportedConfig, dataset.chaos),
           },
         });
         void queryClient.invalidateQueries({ queryKey: ["cloud-overview"] });
