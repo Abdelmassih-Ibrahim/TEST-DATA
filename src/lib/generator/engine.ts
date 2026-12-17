@@ -18,7 +18,14 @@ import {
 import { makePersonName } from "./names";
 import { dateBetween, intBetween, pick } from "./random";
 import { buildScenarioRow } from "./scenario-generators";
-import type { GeneratedDataset, GeneratedTable, GeneratorConfig, ValidationSummary } from "./types";
+import type {
+  ChaosConfig,
+  GeneratedDataset,
+  GeneratedTable,
+  GeneratorConfig,
+  ValidationSummary,
+} from "./types";
+import { applyChaos, DEFAULT_CHAOS_CONFIG, inspectDataset } from "./quality";
 
 type Row = Record<string, string | number | boolean | null>;
 
@@ -291,6 +298,7 @@ function buildRelationalTables(rng: () => number, cfg: GeneratorConfig): Generat
         { key: "country", label: "country", type: "string", required: true },
       ],
       rows: customers,
+      primaryKey: ["customer_id"],
     },
     {
       name: "synthetic_orders",
@@ -306,6 +314,14 @@ function buildRelationalTables(rng: () => number, cfg: GeneratorConfig): Generat
         { key: "order_date", label: "order_date", type: "date", required: true },
       ],
       rows: orders,
+      primaryKey: ["order_id"],
+      foreignKeys: [
+        {
+          column: "customer_id",
+          referencedTable: "synthetic_customers",
+          referencedColumn: "customer_id",
+        },
+      ],
     },
     {
       name: "synthetic_transactions",
@@ -321,11 +337,27 @@ function buildRelationalTables(rng: () => number, cfg: GeneratorConfig): Generat
         { key: "payment_status", label: "payment_status", type: "string", required: true },
       ],
       rows: transactions,
+      primaryKey: ["transaction_id"],
+      foreignKeys: [
+        {
+          column: "order_id",
+          referencedTable: "synthetic_orders",
+          referencedColumn: "order_id",
+        },
+        {
+          column: "customer_id",
+          referencedTable: "synthetic_customers",
+          referencedColumn: "customer_id",
+        },
+      ],
     },
   ];
 }
 
-export function generateDataset(cfg: GeneratorConfig): GeneratedDataset {
+export function generateDataset(
+  cfg: GeneratorConfig,
+  chaos: ChaosConfig = DEFAULT_CHAOS_CONFIG,
+): GeneratedDataset {
   const safeCount = Math.max(1, Math.min(5000, Math.floor(cfg.count || 1)));
   const dynamicSalt =
     cfg.randomization === "deterministic" ? 0 : Math.floor(Math.random() * 1_000_000);
@@ -401,10 +433,12 @@ export function generateDataset(cfg: GeneratorConfig): GeneratedDataset {
     rows,
   };
 
-  const tables =
+  const generatedTables =
     cfg.relational.enabled && (cfg.category === "ecommerce" || cfg.category === "personal")
       ? buildRelationalTables(rng, cfg)
       : [primaryTable];
+  const chaosResult = applyChaos(generatedTables, cfg, chaos);
+  const tables = chaosResult.tables;
 
   const totalRows = tables.reduce((acc, t) => acc + t.rows.length, 0);
   const pnrPattern = /\b\d{6}[-+]\d{4}\b/;
@@ -431,11 +465,23 @@ export function generateDataset(cfg: GeneratorConfig): GeneratedDataset {
     reservedDomainsOnly,
     noRealPersonalIds,
     totalRows,
-    nullCells,
+    nullCells: tables.reduce(
+      (total, table) =>
+        total +
+        table.rows.reduce(
+          (rowTotal, row) =>
+            rowTotal + Object.values(row).filter((value) => value === null).length,
+          0,
+        ),
+      0,
+    ),
     duplicateRows,
     warnings: [
       ...(cfg.nullPercentage > 30 ? ["High null percentage (>30%) configured"] : []),
       ...(cfg.duplicatePercentage > 20 ? ["High duplicate rate (>20%) configured"] : []),
+      ...chaosResult.outcomes
+        .filter((outcome) => outcome.affected > 0)
+        .map((outcome) => `${outcome.affected} controlled ${outcome.anomaly} anomaly changes applied`),
     ],
   };
 
@@ -445,6 +491,12 @@ export function generateDataset(cfg: GeneratorConfig): GeneratedDataset {
     generatedAt: new Date().toISOString(),
     tables,
     validation,
+    integrity: inspectDataset(tables, cfg),
+    chaos: {
+      intensity: Math.max(0, Math.min(100, chaos.intensity)),
+      enabled: chaos.enabled,
+      outcomes: chaosResult.outcomes,
+    },
     config: cfg,
   };
 }
