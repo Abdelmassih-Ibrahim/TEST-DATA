@@ -1,10 +1,11 @@
 # DataForge
 
-**Syntetisk testdata för utveckling, QA och API-testning.**
+**Industrial Intelligence — kvalitetsplatform för syntetisk data, testning och releasebeslut.**
 
 DataForge är en webbaserad applikation som genererar realistiska, men fiktiva,
-dataset. Den är byggd för utvecklare och testare som behöver testdata utan att
-lägga verkliga person- eller kunduppgifter i utvecklings- och testmiljöer.
+dataset. Produktvisionen kopplar datagenerering, relationer, Test Intelligence,
+automation, AI-assistans, kvalitetsanalys och ingenjörsflöden i en gemensam
+Quality Engineering Platform.
 
 Projektet kombinerar en konfigurerbar datagenerator med exportverktyg,
 förkonfigurerade mallar och en lokal **Test Intelligence**-yta för edge cases,
