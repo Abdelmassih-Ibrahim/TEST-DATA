@@ -64,6 +64,17 @@ export function forgeBusinessScenario(
   };
 
   const limitations: string[] = [];
+  if (
+    !/(customer|customers|kund|kunder|order|orders|purchase|purchases|köp|product|products|produkt)/i.test(
+      prompt,
+    )
+  ) {
+    limitations.push(
+      sv
+        ? "Den första versionen använder e-handelsmodellen. Prompten matchade inte tydligt en kund-, order- eller produktresa; granska entiteterna innan generering."
+        : "The first version uses the e-commerce model. The prompt did not clearly match a customer, order or product journey; review the entities before generating.",
+    );
+  }
   if (/(refund|återbetal|refundera)/i.test(prompt)) {
     limitations.push(
       sv
