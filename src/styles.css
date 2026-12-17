@@ -117,14 +117,14 @@
   --chart-3: oklch(0.6 0.12 205);
   --chart-4: oklch(0.68 0.14 75);
   --chart-5: oklch(0.54 0.12 230);
-  --sidebar: oklch(0.976 0.005 244);
-  --sidebar-foreground: oklch(0.2 0.02 252);
-  --sidebar-primary: oklch(0.45 0.135 250);
-  --sidebar-primary-foreground: oklch(0.99 0.002 245);
-  --sidebar-accent: oklch(0.938 0.012 248);
-  --sidebar-accent-foreground: oklch(0.18 0.02 252);
-  --sidebar-border: oklch(0.91 0.009 246);
-  --sidebar-ring: oklch(0.45 0.135 250);
+  --sidebar: oklch(0.19 0.014 252);
+  --sidebar-foreground: oklch(0.93 0.006 245);
+  --sidebar-primary: oklch(0.74 0.16 92);
+  --sidebar-primary-foreground: oklch(0.17 0.022 92);
+  --sidebar-accent: oklch(0.25 0.018 252);
+  --sidebar-accent-foreground: oklch(0.96 0.004 245);
+  --sidebar-border: oklch(0.82 0.018 252 / 12%);
+  --sidebar-ring: oklch(0.74 0.16 92);
 }
 
 .dark {
@@ -176,12 +176,18 @@
     border-color: var(--color-border);
   }
 
+  ::selection {
+    background: color-mix(in oklch, var(--signal) 35%, transparent);
+    color: var(--foreground);
+  }
+
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
   }
 
   h1,
@@ -190,6 +196,79 @@
   .font-display {
     font-family: var(--font-display);
     letter-spacing: -0.02em;
+  }
+
+  .app-main {
+    background:
+      radial-gradient(ellipse at 86% 0%, color-mix(in oklch, var(--primary) 4%, transparent), transparent 34rem),
+      var(--background);
+  }
+
+  .route-view {
+    animation: route-arrive 260ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+
+  .route-view h1 {
+    letter-spacing: -0.035em;
+  }
+
+  .route-view > :first-child:not(section) {
+    position: relative;
+  }
+
+  .route-view > :first-child:not(section)::after {
+    color: var(--steel);
+  }
+
+  .dark {
+    --sidebar: oklch(0.145 0.012 252);
+    --sidebar-foreground: oklch(0.93 0.006 245);
+    --sidebar-primary: oklch(0.72 0.15 92);
+    --sidebar-primary-foreground: oklch(0.14 0.018 252);
+    --sidebar-accent: oklch(0.21 0.015 252);
+    --sidebar-accent-foreground: oklch(0.95 0.006 245);
+    --sidebar-border: oklch(0.82 0.018 252 / 10%);
+    --sidebar-ring: oklch(0.72 0.15 92);
+  }
+
+  .dark .app-main {
+    background:
+      radial-gradient(ellipse at 85% 0%, color-mix(in oklch, var(--signal) 4%, transparent), transparent 34rem),
+      linear-gradient(180deg, oklch(0.14 0.012 252), var(--background) 32rem);
+  }
+
+  .dark .industrial-grid {
+    background-image:
+      linear-gradient(oklch(0.8 0.02 252 / 5%) 1px, transparent 1px),
+      linear-gradient(90deg, oklch(0.8 0.02 252 / 5%) 1px, transparent 1px);
+  }
+
+  .dark .premium-panel {
+    border-color: color-mix(in oklch, var(--border) 80%, var(--signal) 5%);
+    background:
+      linear-gradient(135deg, color-mix(in oklch, var(--signal) 3%, transparent), transparent 48%),
+      var(--card);
+    box-shadow: inset 0 1px 0 oklch(1 0 0 / 3%);
+  }
+
+  .dark .premium-stat {
+    background: color-mix(in oklch, var(--surface-subtle) 86%, transparent);
+  }
+
+  .dark .premium-stat:hover {
+    border-color: color-mix(in oklch, var(--signal) 32%, var(--border));
+    box-shadow: 0 8px 26px oklch(0 0 0 / 22%);
+  }
+
+  @keyframes route-arrive {
+    from {
+      opacity: 0.72;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
   }
 
   code,
@@ -245,16 +324,10 @@
 .premium-panel {
   position: relative;
   background:
-    radial-gradient(
-      circle at 100% 0%,
-      color-mix(in oklch, var(--primary) 8%, transparent),
-      transparent 38%
-    ),
+    linear-gradient(120deg, color-mix(in oklch, var(--primary) 4%, transparent), transparent 50%),
     var(--card);
-  box-shadow:
-    0 1px 2px rgb(15 23 42 / 3%),
-    0 14px 38px rgb(15 23 42 / 5%);
-  animation: premium-enter 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  box-shadow: inset 0 1px 0 oklch(1 0 0 / 45%);
+  animation: premium-enter 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .premium-stat {
@@ -266,15 +339,13 @@
 }
 
 .premium-stat:hover {
-  transform: translateY(-2px);
+  transform: translateY(-1px);
   border-color: color-mix(in oklch, var(--primary) 35%, var(--border));
   box-shadow: 0 10px 24px rgb(15 23 42 / 7%);
 }
 
 .dark .premium-panel {
-  box-shadow:
-    0 1px 2px rgb(0 0 0 / 12%),
-    0 18px 44px rgb(0 0 0 / 16%);
+  box-shadow: inset 0 1px 0 oklch(1 0 0 / 3%);
 }
 
 @keyframes premium-enter {
@@ -305,7 +376,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .premium-panel,
-  .premium-stat {
+  .premium-stat,
+  .route-view {
     animation: none;
     transition: none;
   }
