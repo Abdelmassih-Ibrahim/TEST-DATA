@@ -1,5 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { useAuth } from "@/lib/auth";
 import { CommandCenterDashboard } from "@/components/CommandCenterDashboard";
 import type {
@@ -7,9 +8,10 @@ import type {
   DashboardDataset,
 } from "@/components/CommandCenterDashboard";
 import { getCloudOverview } from "@/lib/cloud.functions";
-import type { GeneratorCategory, GeneratorConfig } from "@/lib/generator/types";
+import type { GeneratorCategory } from "@/lib/generator/types";
 import { useWorkspace } from "@/lib/workspace-store";
 import { useAppPrefs } from "@/lib/i18n";
+import { isGeneratorConfig } from "@/lib/test-intelligence/workflows";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -37,7 +39,6 @@ function DashboardPage() {
   const { lang } = useAppPrefs();
   const { user } = useAuth();
   const {
-    applyCategory,
     loadPartialConfig,
     localDatasets,
     localConfigs,
@@ -90,12 +91,15 @@ function DashboardPage() {
     : localConfigs;
 
   const resumeConfig = (category: GeneratorCategory, config: unknown) => {
-    loadPartialConfig(category, config as Partial<GeneratorConfig>);
-    void navigate({ to: "/generate" });
-  };
-
-  const startCategory = (category: GeneratorCategory) => {
-    applyCategory(category);
+    if (!isGeneratorConfig(config)) {
+      toast.error(
+        lang === "sv"
+          ? "Den sparade datasetkonfigurationen är ogiltig och kunde inte öppnas."
+          : "The saved dataset configuration is invalid and could not be opened.",
+      );
+      return;
+    }
+    loadPartialConfig(category, config);
     void navigate({ to: "/generate" });
   };
 
