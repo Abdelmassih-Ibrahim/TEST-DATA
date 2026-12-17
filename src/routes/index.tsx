@@ -117,12 +117,12 @@ function DashboardPage() {
               {t("Syntetisk data för utvecklingsteam", "Synthetic data for development teams")}
             </Badge>
             <h1 className="font-display text-3xl font-semibold leading-tight tracking-tight sm:text-4xl lg:text-4xl 2xl:text-5xl">
-              {t("Fiktiv data. Riktiga resultat.", "Synthetic data. Real results.")}
+              {t("Quality engineering, under kontroll.", "Quality engineering, in control.")}
             </h1>
             <p className="mt-4 max-w-xl text-sm leading-6 text-muted-foreground sm:text-base">
               {t(
-                "Skapa realistiska, helt fiktiva dataset för QA, staging och demos — direkt från dina egna konfigurationer.",
-                "Create realistic, entirely fictional datasets for QA, staging, and demos — using your own configurations.",
+                "Från syntetisk data till reproducerbara tester, spårbara defekter och releasebeslut — i en sammanhållen arbetsyta.",
+                "From synthetic data to reproducible tests, traceable defects and release decisions — in one connected workspace.",
               )}
             </p>
             <div className="mt-6 flex flex-wrap gap-2.5">
