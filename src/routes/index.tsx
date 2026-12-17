@@ -3,10 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useAuth } from "@/lib/auth";
 import { CommandCenterDashboard } from "@/components/CommandCenterDashboard";
-import type {
-  DashboardConfiguration,
-  DashboardDataset,
-} from "@/components/CommandCenterDashboard";
+import type { DashboardConfiguration, DashboardDataset } from "@/components/CommandCenterDashboard";
 import { getCloudOverview } from "@/lib/cloud.functions";
 import type { GeneratorCategory } from "@/lib/generator/types";
 import { useWorkspace } from "@/lib/workspace-store";

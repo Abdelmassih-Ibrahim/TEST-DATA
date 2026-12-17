@@ -1,8 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import {
   Activity,
-  ArrowDownRight,
   ArrowRight,
   ArrowUpRight,
   Archive,
@@ -10,13 +9,11 @@ import {
   CheckCircle2,
   CircleDashed,
   ClipboardCheck,
-  Clock3,
   Database,
   Dices,
   FileCheck2,
   FolderKanban,
   Layers3,
-  Play,
   ShieldAlert,
   Sparkles,
   TestTube2,
@@ -24,13 +21,7 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { loadContractRunHistory, type ContractTestRun } from "@/lib/test-intelligence/advanced";
 import {
@@ -45,19 +36,9 @@ import {
   type BugReport,
   type TestScenario,
 } from "@/lib/test-intelligence/workflows";
-import {
-  loadReportSnapshots,
-  type ReportSnapshot,
-} from "@/lib/report-snapshots";
-import type {
-  GeneratorCategory,
-  GeneratorConfig,
-  GeneratedDataset,
-} from "@/lib/generator/types";
-import type {
-  LocalProjectRecord,
-  WorkspaceActivity,
-} from "@/lib/workspace-store";
+import { loadReportSnapshots, type ReportSnapshot } from "@/lib/report-snapshots";
+import type { GeneratorCategory, GeneratorConfig, GeneratedDataset } from "@/lib/generator/types";
+import type { LocalProjectRecord, WorkspaceActivity } from "@/lib/workspace-store";
 
 type DataStatus = "loading" | "ready" | "error";
 type ActivityKind = "data" | "quality" | "defect" | "artifact" | "workspace";
@@ -150,7 +131,10 @@ function activityForDay(events: ActivityEvent[], day: string): DailyActivity {
 }
 
 function localDayLabel(day: string, language: "sv" | "en", options?: Intl.DateTimeFormatOptions) {
-  return new Date(`${day}T12:00:00`).toLocaleDateString(language === "sv" ? "sv-SE" : "en-US", options);
+  return new Date(`${day}T12:00:00`).toLocaleDateString(
+    language === "sv" ? "sv-SE" : "en-US",
+    options,
+  );
 }
 
 function sortNewest<T>(items: T[], getDate: (item: T) => string): T[] {
@@ -163,9 +147,7 @@ function loadDashboardSignals(): DashboardSignals {
     try {
       return reader();
     } catch (error) {
-      errors.push(
-        `${label}: ${error instanceof Error ? error.message : "unknown storage error"}`,
-      );
+      errors.push(`${label}: ${error instanceof Error ? error.message : "unknown storage error"}`);
       return [];
     }
   };
@@ -205,7 +187,7 @@ export function CommandCenterDashboard({
   onResumeConfig,
 }: CommandCenterDashboardProps) {
   const sv = language === "sv";
-  const t = (swedish: string, english: string) => (sv ? swedish : english);
+  const t = useCallback((swedish: string, english: string) => (sv ? swedish : english), [sv]);
   const [signals, setSignals] = useState<DashboardSignals | null>(null);
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
 
@@ -222,9 +204,9 @@ export function CommandCenterDashboard({
     };
   }, []);
 
-  const contractRuns = signals?.contractRuns ?? [];
-  const scenarios = signals?.scenarios ?? [];
-  const bugReports = signals?.bugReports ?? [];
+  const contractRuns = useMemo(() => signals?.contractRuns ?? [], [signals]);
+  const scenarios = useMemo(() => signals?.scenarios ?? [], [signals]);
+  const bugReports = useMemo(() => signals?.bugReports ?? [], [signals]);
   const recentContractRuns = useMemo(
     () => sortNewest(contractRuns, (run) => run.createdAt),
     [contractRuns],
@@ -364,7 +346,12 @@ export function CommandCenterDashboard({
   const latestActivityDay = events[0] ? dateKey(events[0].timestamp) : today;
   const focusedDay = selectedDay ?? latestActivityDay;
   const focusedEvents = events.filter((event) => dateKey(event.timestamp) === focusedDay);
-  const maxDailyEvents = Math.max(1, ...dailyActivity.map((item) => item.data + item.tests + item.defects + item.artifacts + item.workspace));
+  const maxDailyEvents = Math.max(
+    1,
+    ...dailyActivity.map(
+      (item) => item.data + item.tests + item.defects + item.artifacts + item.workspace,
+    ),
+  );
 
   const recentDatasets = sortNewest(datasets, (item) => item.created_at).slice(0, 5);
   const recentArtifacts = signals
@@ -453,7 +440,12 @@ export function CommandCenterDashboard({
   const metrics = [
     {
       label: t("Dataset", "Datasets"),
-      value: dataStatus === "ready" ? datasets.length.toLocaleString() : dataStatus === "loading" ? "…" : "—",
+      value:
+        dataStatus === "ready"
+          ? datasets.length.toLocaleString()
+          : dataStatus === "loading"
+            ? "…"
+            : "—",
       detail:
         dataStatus === "error"
           ? t("Kunde inte läsa datalistan", "Dataset list unavailable")
@@ -463,7 +455,8 @@ export function CommandCenterDashboard({
     },
     {
       label: t("Syntetiska rader", "Synthetic rows"),
-      value: dataStatus === "ready" ? totalRows.toLocaleString() : dataStatus === "loading" ? "…" : "—",
+      value:
+        dataStatus === "ready" ? totalRows.toLocaleString() : dataStatus === "loading" ? "…" : "—",
       detail: t("Summerat från datasetens historik", "Summed from dataset history"),
       icon: Layers3,
       accent: "text-chart-3",
@@ -545,14 +538,19 @@ export function CommandCenterDashboard({
         })}
       </section>
 
-      {dataStatus === "error" && (
+      {dataError && (
         <div
           role="status"
           className="flex items-start gap-2 border border-warning/35 bg-warning/5 px-3 py-2.5 text-xs text-muted-foreground"
         >
           <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
           <span>
-            {t("Datalistan kunde inte hämtas.", "The dataset list could not be loaded.")}{" "}
+            {dataStatus === "error"
+              ? t("Datalistan kunde inte hämtas.", "The dataset list could not be loaded.")
+              : t(
+                  "Visar senast hämtade data; uppdateringen misslyckades.",
+                  "Showing the last loaded data; refresh failed.",
+                )}{" "}
             {dataError}
           </span>
         </div>
@@ -584,7 +582,10 @@ export function CommandCenterDashboard({
                 </CardTitle>
               </div>
               <CardDescription className="text-xs">
-                {t("Faktisk aktivitet de senaste 14 dagarna.", "Recorded activity over the last 14 days.")}
+                {t(
+                  "Faktisk aktivitet de senaste 14 dagarna.",
+                  "Recorded activity over the last 14 days.",
+                )}
               </CardDescription>
             </div>
             <Badge variant="outline" className="shrink-0">
@@ -601,14 +602,16 @@ export function CommandCenterDashboard({
               <>
                 <div
                   role="group"
-                  aria-label={t("Välj dag i aktivitetsgrafen", "Select a day in the activity graph")}
+                  aria-label={t(
+                    "Välj dag i aktivitetsgrafen",
+                    "Select a day in the activity graph",
+                  )}
                   className="grid grid-cols-14 items-end gap-1 border-b border-border/70 pb-2"
                 >
                   {dailyActivity.map((day) => {
-                    const total = day.data + day.tests + day.defects + day.artifacts + day.workspace;
-                    const chartHeight = total
-                      ? Math.max(8, (total / maxDailyEvents) * 78)
-                      : 2;
+                    const total =
+                      day.data + day.tests + day.defects + day.artifacts + day.workspace;
+                    const chartHeight = total ? Math.max(8, (total / maxDailyEvents) * 78) : 2;
                     const isSelected = focusedDay === day.date;
                     const segments = [
                       { key: "data", value: day.data, color: "bg-primary" },
@@ -658,13 +661,19 @@ export function CommandCenterDashboard({
                     ["bg-chart-3", t("Artefakter", "Artifacts")],
                     ["bg-muted-foreground/55", t("Arbetsyta", "Workspace")],
                   ].map(([color, label]) => (
-                    <span key={label} className="inline-flex items-center gap-1.5 text-[10px] text-muted-foreground">
+                    <span
+                      key={label}
+                      className="inline-flex items-center gap-1.5 text-[10px] text-muted-foreground"
+                    >
                       <span className={`h-1.5 w-1.5 ${color}`} />
                       {label}
                     </span>
                   ))}
                   <span className="ml-auto font-mono text-[10px] text-muted-foreground">
-                    {localDayLabel(dailyActivity[0]?.date ?? today, language, { day: "numeric", month: "short" })}
+                    {localDayLabel(dailyActivity[0]?.date ?? today, language, {
+                      day: "numeric",
+                      month: "short",
+                    })}
                     {" — "}
                     {localDayLabel(today, language, { day: "numeric", month: "short" })}
                   </span>
@@ -692,8 +701,12 @@ export function CommandCenterDashboard({
                         >
                           <EventIcon kind={event.kind} />
                           <span className="min-w-0 flex-1">
-                            <span className="block truncate text-xs font-medium">{event.title}</span>
-                            <span className="block truncate text-[10px] text-muted-foreground">{event.detail}</span>
+                            <span className="block truncate text-xs font-medium">
+                              {event.title}
+                            </span>
+                            <span className="block truncate text-[10px] text-muted-foreground">
+                              {event.detail}
+                            </span>
                           </span>
                           <ArrowUpRight className="h-3 w-3 shrink-0 text-muted-foreground" />
                         </Link>
@@ -748,7 +761,11 @@ export function CommandCenterDashboard({
                       )}
                       {t("Aktivt dataset", "Active dataset")}
                     </span>
-                    <Badge variant={currentDataset.validation.syntheticVerified ? "secondary" : "outline"}>
+                    <Badge
+                      variant={
+                        currentDataset.validation.syntheticVerified ? "secondary" : "outline"
+                      }
+                    >
                       {currentDataset.validation.syntheticVerified
                         ? t("Syntetiskt verifierat", "Synthetic verified")
                         : t("Behöver granskas", "Review required")}
@@ -762,13 +779,17 @@ export function CommandCenterDashboard({
                       </span>
                     </div>
                     <div className="border border-border/60 px-2 py-1.5">
-                      <span className="block text-muted-foreground">{t("Nullceller", "Null cells")}</span>
+                      <span className="block text-muted-foreground">
+                        {t("Nullceller", "Null cells")}
+                      </span>
                       <span className="mt-0.5 block text-sm text-foreground">
                         {currentDataset.validation.nullCells.toLocaleString()}
                       </span>
                     </div>
                     <div className="border border-border/60 px-2 py-1.5">
-                      <span className="block text-muted-foreground">{t("Dubbletter", "Duplicates")}</span>
+                      <span className="block text-muted-foreground">
+                        {t("Dubbletter", "Duplicates")}
+                      </span>
                       <span className="mt-0.5 block text-sm text-foreground">
                         {currentDataset.validation.duplicateRows.toLocaleString()}
                       </span>
@@ -801,12 +822,18 @@ export function CommandCenterDashboard({
                       <span className="mt-0.5 block text-sm text-success">{latestRun.passed}</span>
                     </div>
                     <div className="border border-border/60 px-2 py-1.5">
-                      <span className="block text-muted-foreground">{t("Misslyckade", "Failed")}</span>
+                      <span className="block text-muted-foreground">
+                        {t("Misslyckade", "Failed")}
+                      </span>
                       <span className="mt-0.5 block text-sm text-warning">{latestRun.failed}</span>
                     </div>
                     <div className="border border-border/60 px-2 py-1.5">
-                      <span className="block text-muted-foreground">{t("Fälttäckning", "Field coverage")}</span>
-                      <span className="mt-0.5 block text-sm text-foreground">{latestRun.fieldCoverage}%</span>
+                      <span className="block text-muted-foreground">
+                        {t("Fälttäckning", "Field coverage")}
+                      </span>
+                      <span className="mt-0.5 block text-sm text-foreground">
+                        {latestRun.fieldCoverage}%
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -838,10 +865,14 @@ export function CommandCenterDashboard({
           <CardHeader className="flex flex-row items-center justify-between gap-2 border-b border-border/70 px-4 py-3.5">
             <div className="flex items-center gap-2">
               <Database className="h-4 w-4 text-primary" />
-              <CardTitle className="font-display text-sm">{t("Senaste dataset", "Recent datasets")}</CardTitle>
+              <CardTitle className="font-display text-sm">
+                {t("Senaste dataset", "Recent datasets")}
+              </CardTitle>
             </div>
             <Button asChild variant="ghost" size="sm" className="h-7 px-2 text-[10px]">
-              <Link to="/datasets">{t("Alla", "All")} <ArrowRight /></Link>
+              <Link to="/datasets">
+                {t("Alla", "All")} <ArrowRight />
+              </Link>
             </Button>
           </CardHeader>
           <CardContent className="space-y-1.5 p-3">
@@ -864,7 +895,8 @@ export function CommandCenterDashboard({
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-xs font-medium">{item.name}</span>
                     <span className="block truncate font-mono text-[9px] text-muted-foreground">
-                      {item.record_count.toLocaleString()} {t("rader", "rows")} · {item.format ?? "preview"}
+                      {item.record_count.toLocaleString()} {t("rader", "rows")} ·{" "}
+                      {item.format ?? "preview"}
                     </span>
                   </span>
                   <span className="hidden text-[9px] text-muted-foreground sm:block">
@@ -875,15 +907,22 @@ export function CommandCenterDashboard({
               ))
             ) : (
               <div className="px-2 py-5">
-                <div className="font-display text-sm">{t("Inga dataset ännu", "No datasets yet")}</div>
+                <div className="font-display text-sm">
+                  {t("Inga dataset ännu", "No datasets yet")}
+                </div>
                 <p className="mt-1 text-xs text-muted-foreground">
                   {dataStatus === "error"
                     ? t("Datasetlistan är otillgänglig.", "Dataset history is unavailable.")
-                    : t("Dina senaste genereringar visas här.", "Your recent generations will appear here.")}
+                    : t(
+                        "Dina senaste genereringar visas här.",
+                        "Your recent generations will appear here.",
+                      )}
                 </p>
                 {dataStatus === "ready" && (
                   <Button asChild variant="link" size="sm" className="mt-2 h-auto p-0">
-                    <Link to="/generate">{t("Skapa första datasetet", "Create the first dataset")}</Link>
+                    <Link to="/generate">
+                      {t("Skapa första datasetet", "Create the first dataset")}
+                    </Link>
                   </Button>
                 )}
               </div>
@@ -895,10 +934,14 @@ export function CommandCenterDashboard({
           <CardHeader className="flex flex-row items-center justify-between gap-2 border-b border-border/70 px-4 py-3.5">
             <div className="flex items-center gap-2">
               <ClipboardCheck className="h-4 w-4 text-chart-2" />
-              <CardTitle className="font-display text-sm">{t("QA-aktivitet", "Testing activity")}</CardTitle>
+              <CardTitle className="font-display text-sm">
+                {t("QA-aktivitet", "Testing activity")}
+              </CardTitle>
             </div>
             <Button asChild variant="ghost" size="sm" className="h-7 px-2 text-[10px]">
-              <Link to="/test-intelligence">{t("Testverktyg", "Test tools")} <ArrowRight /></Link>
+              <Link to="/test-intelligence">
+                {t("Testverktyg", "Test tools")} <ArrowRight />
+              </Link>
             </Button>
           </CardHeader>
           <CardContent className="space-y-1.5 p-3">
@@ -920,7 +963,9 @@ export function CommandCenterDashboard({
                     <EventIcon kind={item.kind} />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-xs font-medium">{item.title}</span>
-                      <span className="block truncate text-[10px] text-muted-foreground">{item.detail}</span>
+                      <span className="block truncate text-[10px] text-muted-foreground">
+                        {item.detail}
+                      </span>
                     </span>
                     <span className="hidden font-mono text-[9px] text-muted-foreground sm:block">
                       {new Date(item.timestamp).toLocaleDateString(sv ? "sv-SE" : "en-US")}
@@ -929,9 +974,12 @@ export function CommandCenterDashboard({
                 ))
             )}
             {signals &&
-              events.filter((item) => item.kind === "quality" || item.kind === "defect").length === 0 && (
+              events.filter((item) => item.kind === "quality" || item.kind === "defect").length ===
+                0 && (
                 <div className="px-2 py-5">
-                  <div className="font-display text-sm">{t("Inga QA-händelser ännu", "No QA activity yet")}</div>
+                  <div className="font-display text-sm">
+                    {t("Inga QA-händelser ännu", "No QA activity yet")}
+                  </div>
                   <p className="mt-1 text-xs text-muted-foreground">
                     {t(
                       "Testkörningar, scenarier och defekter visas när de sparas.",
@@ -939,7 +987,9 @@ export function CommandCenterDashboard({
                     )}
                   </p>
                   <Button asChild variant="link" size="sm" className="mt-2 h-auto p-0">
-                    <Link to="/test-intelligence">{t("Öppna testverktyg", "Open testing tools")}</Link>
+                    <Link to="/test-intelligence">
+                      {t("Öppna testverktyg", "Open testing tools")}
+                    </Link>
                   </Button>
                 </div>
               )}
@@ -950,7 +1000,9 @@ export function CommandCenterDashboard({
           <CardHeader className="flex flex-row items-center justify-between gap-2 border-b border-border/70 px-4 py-3.5">
             <div className="flex items-center gap-2">
               <Archive className="h-4 w-4 text-chart-3" />
-              <CardTitle className="font-display text-sm">{t("QA-artefakter", "QA artifacts")}</CardTitle>
+              <CardTitle className="font-display text-sm">
+                {t("QA-artefakter", "QA artifacts")}
+              </CardTitle>
             </div>
             <Badge variant="outline">{signals ? recentArtifacts.length : "…"}</Badge>
           </CardHeader>
@@ -970,14 +1022,18 @@ export function CommandCenterDashboard({
                   <FileCheck2 className="h-4 w-4 shrink-0 text-chart-3" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-xs font-medium">{item.name}</span>
-                    <span className="block truncate text-[10px] text-muted-foreground">{item.detail}</span>
+                    <span className="block truncate text-[10px] text-muted-foreground">
+                      {item.detail}
+                    </span>
                   </span>
                   <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                 </Link>
               ))
             ) : (
               <div className="px-2 py-5">
-                <div className="font-display text-sm">{t("Inga sparade artefakter", "No saved artifacts")}</div>
+                <div className="font-display text-sm">
+                  {t("Inga sparade artefakter", "No saved artifacts")}
+                </div>
                 <p className="mt-1 text-xs text-muted-foreground">
                   {t(
                     "Jämförelser, testrecept och signerade rapporter visas här.",
@@ -985,7 +1041,9 @@ export function CommandCenterDashboard({
                   )}
                 </p>
                 <Button asChild variant="link" size="sm" className="mt-2 h-auto p-0">
-                  <Link to="/test-intelligence">{t("Utforska artefakter", "Explore artifacts")}</Link>
+                  <Link to="/test-intelligence">
+                    {t("Utforska artefakter", "Explore artifacts")}
+                  </Link>
                 </Button>
               </div>
             )}
@@ -999,13 +1057,20 @@ export function CommandCenterDashboard({
             <div>
               <div className="mb-1 flex items-center gap-2">
                 <FolderKanban className="h-4 w-4 text-primary" />
-                <CardTitle className="font-display text-sm">{t("Projektaktivitet", "Project activity")}</CardTitle>
+                <CardTitle className="font-display text-sm">
+                  {t("Projektaktivitet", "Project activity")}
+                </CardTitle>
               </div>
               <CardDescription className="text-xs">
-                {t("Byt arbetskontext direkt från översikten.", "Switch project context without leaving the dashboard.")}
+                {t(
+                  "Byt arbetskontext direkt från översikten.",
+                  "Switch project context without leaving the dashboard.",
+                )}
               </CardDescription>
             </div>
-            <Badge variant="secondary">{projects.length} {t("projekt", "projects")}</Badge>
+            <Badge variant="secondary">
+              {projects.length} {t("projekt", "projects")}
+            </Badge>
           </CardHeader>
           <CardContent className="grid gap-2 p-3 sm:grid-cols-2 sm:p-4">
             {recentProjects.map((project) => {
@@ -1018,13 +1083,18 @@ export function CommandCenterDashboard({
                   onClick={() => setActiveProject(project.id)}
                   className={`flex min-w-0 items-center gap-3 border p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${isActive ? "border-primary/45 bg-primary/5" : "border-border/70 hover:border-primary/30 hover:bg-accent/35"}`}
                 >
-                  <span className={`flex h-9 w-9 shrink-0 items-center justify-center ${isActive ? "bg-primary text-primary-foreground" : "bg-surface-subtle text-muted-foreground"}`}>
+                  <span
+                    className={`flex h-9 w-9 shrink-0 items-center justify-center ${isActive ? "bg-primary text-primary-foreground" : "bg-surface-subtle text-muted-foreground"}`}
+                  >
                     <FolderKanban className="h-4 w-4" />
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-xs font-semibold">{project.name}</span>
                     <span className="mt-0.5 block truncate font-mono text-[9px] uppercase tracking-wider text-muted-foreground">
-                      {project.environment} · {project.status === "archived" ? t("arkiverat", "archived") : t("aktivt", "active")}
+                      {project.environment} ·{" "}
+                      {project.status === "archived"
+                        ? t("arkiverat", "archived")
+                        : t("aktivt", "active")}
                     </span>
                   </span>
                   {isActive ? (
@@ -1037,7 +1107,10 @@ export function CommandCenterDashboard({
             })}
             {recentProjects.length === 0 && (
               <div className="px-2 py-5 text-xs text-muted-foreground">
-                {t("Inga projekt finns i den här webbläsaren.", "No projects are stored in this browser.")}
+                {t(
+                  "Inga projekt finns i den här webbläsaren.",
+                  "No projects are stored in this browser.",
+                )}
               </div>
             )}
           </CardContent>
@@ -1047,34 +1120,51 @@ export function CommandCenterDashboard({
           <CardHeader className="border-b border-border/70 px-4 py-4 sm:px-5">
             <div className="mb-1 flex items-center gap-2">
               <Activity className="h-4 w-4 text-signal" />
-              <CardTitle className="font-display text-sm">{t("Användning & kapacitet", "Usage & capacity")}</CardTitle>
+              <CardTitle className="font-display text-sm">
+                {t("Användning & kapacitet", "Usage & capacity")}
+              </CardTitle>
             </div>
             <CardDescription className="text-xs">
-              {t("Summerat från tillgänglig data, utan uppskattningar.", "Summarized from available records, with no estimates.")}
+              {t(
+                "Summerat från tillgänglig data, utan uppskattningar.",
+                "Summarized from available records, with no estimates.",
+              )}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3 p-4 sm:px-5">
             <div className="grid grid-cols-2 gap-2">
               <div className="border border-border/70 p-3">
-                <span className="block text-[10px] text-muted-foreground">{t("Sparade konfigurationer", "Saved configurations")}</span>
+                <span className="block text-[10px] text-muted-foreground">
+                  {t("Sparade konfigurationer", "Saved configurations")}
+                </span>
                 <span className="mt-1 block font-display text-xl font-semibold tabular-nums">
-                  {dataStatus === "ready" ? configurations.length : dataStatus === "loading" ? "…" : "—"}
+                  {dataStatus === "ready"
+                    ? configurations.length
+                    : dataStatus === "loading"
+                      ? "…"
+                      : "—"}
                 </span>
               </div>
               <div className="border border-border/70 p-3">
-                <span className="block text-[10px] text-muted-foreground">{t("Testfall", "Test cases")}</span>
+                <span className="block text-[10px] text-muted-foreground">
+                  {t("Testfall", "Test cases")}
+                </span>
                 <span className="mt-1 block font-display text-xl font-semibold tabular-nums">
                   {signals ? scenarios.length.toLocaleString() : "…"}
                 </span>
               </div>
               <div className="border border-border/70 p-3">
-                <span className="block text-[10px] text-muted-foreground">{t("Sparade testkörningar", "Saved test runs")}</span>
+                <span className="block text-[10px] text-muted-foreground">
+                  {t("Sparade testkörningar", "Saved test runs")}
+                </span>
                 <span className="mt-1 block font-display text-xl font-semibold tabular-nums">
                   {signals ? contractRuns.length.toLocaleString() : "…"}
                 </span>
               </div>
               <div className="border border-border/70 p-3">
-                <span className="block text-[10px] text-muted-foreground">{t("Aktiva API-nycklar", "Active API keys")}</span>
+                <span className="block text-[10px] text-muted-foreground">
+                  {t("Aktiva API-nycklar", "Active API keys")}
+                </span>
                 <span className="mt-1 block font-display text-xl font-semibold tabular-nums">
                   {apiKeyCount === undefined ? "—" : apiKeyCount.toLocaleString()}
                 </span>
@@ -1089,7 +1179,9 @@ export function CommandCenterDashboard({
               </p>
             )}
             <div className="flex items-center justify-between border-t border-border/70 pt-3 text-xs">
-              <span className="text-muted-foreground">{t("Rader i datasetshistoriken", "Rows in dataset history")}</span>
+              <span className="text-muted-foreground">
+                {t("Rader i datasetshistoriken", "Rows in dataset history")}
+              </span>
               <span className="font-mono font-medium tabular-nums">
                 {dataStatus === "ready" ? totalRows.toLocaleString() : "—"}
               </span>
@@ -1098,7 +1190,10 @@ export function CommandCenterDashboard({
         </Card>
       </section>
 
-      <section className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4" aria-label={t("Snabbåtgärder", "Quick actions")}>
+      <section
+        className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4"
+        aria-label={t("Snabbåtgärder", "Quick actions")}
+      >
         {[
           {
             to: "/generate" as const,
@@ -1137,7 +1232,9 @@ export function CommandCenterDashboard({
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block text-xs font-semibold">{action.label}</span>
-                <span className="block truncate text-[10px] text-muted-foreground">{action.detail}</span>
+                <span className="block truncate text-[10px] text-muted-foreground">
+                  {action.detail}
+                </span>
               </span>
               <ArrowRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
             </Link>
