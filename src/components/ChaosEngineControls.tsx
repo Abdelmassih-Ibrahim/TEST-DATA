@@ -42,6 +42,27 @@ const ANOMALIES: Array<{
   },
 ];
 
+function unavailableReason(anomaly: ChaosAnomaly, sv: boolean): string {
+  switch (anomaly) {
+    case "duplicate_identifiers":
+      return sv
+        ? "Ingen deklarerad primärnyckel med tillräckligt många rader."
+        : "No declared primary key has enough rows.";
+    case "invalid_formats":
+      return sv ? "Inga fält med definierat format." : "No fields have a defined format.";
+    case "extreme_values":
+      return sv ? "Inga numeriska fält." : "No numeric fields.";
+    case "broken_relationships":
+      return sv
+        ? "Aktivera relationell generering för att skapa främmande nycklar."
+        : "Enable relational generation to create foreign keys.";
+    case "inconsistent_timestamps":
+      return sv ? "Inga datumfält i schemat." : "No date fields in the schema.";
+    case "missing_values":
+      return sv ? "Inga genererade celler." : "No generated cells.";
+  }
+}
+
 interface Props {
   config: ChaosConfig;
   onChange: (config: ChaosConfig) => void;
@@ -173,9 +194,13 @@ export function ChaosEngineControls({ config, onChange, dataset, stale, language
               >
                 <span className="text-xs">{sv ? anomaly.title[0] : anomaly.title[1]}</span>
                 <span className="text-right font-mono text-[10px] text-muted-foreground">
-                  {outcome.unavailableReason
-                    ? t("Ej tillgänglig", "Unavailable")
-                    : t(`${outcome.affected} ändringar`, `${outcome.affected} changes`)}
+                  {outcome.unavailableReason ? (
+                    <span title={outcome.unavailableReason}>
+                      {unavailableReason(outcome.anomaly, sv)}
+                    </span>
+                  ) : (
+                    t(`${outcome.affected} ändringar`, `${outcome.affected} changes`)
+                  )}
                 </span>
               </div>
             );

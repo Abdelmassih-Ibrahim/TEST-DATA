@@ -235,6 +235,12 @@ function DatasetsPage() {
                         {getGeneratorCategoryLabel(ds.category, lang)}
                       </Badge>
                       <Badge variant="outline">{ds.format ?? "preview"}</Badge>
+                      {"chaos" in ds && ds.chaos && ds.chaos.enabled.length > 0 && (
+                        <Badge variant="outline" className="border-warning/45 text-warning">
+                          {t("Chaos", "Chaos")} · {ds.chaos.enabled.length} ·{" "}
+                          {ds.chaos.intensity}%
+                        </Badge>
+                      )}
                     </div>
                     <div className="text-xs text-muted-foreground">
                       {ds.record_count} {t("rader", "rows")} ·{" "}
