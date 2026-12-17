@@ -129,19 +129,19 @@
 
 .dark {
   color-scheme: dark;
-  --background: oklch(0.145 0.014 252);
+  --background: oklch(0.125 0.012 252);
   --foreground: oklch(0.945 0.006 245);
-  --card: oklch(0.182 0.016 252);
+  --card: oklch(0.168 0.014 252);
   --card-foreground: oklch(0.945 0.006 245);
-  --popover: oklch(0.195 0.017 252);
+  --popover: oklch(0.178 0.015 252);
   --popover-foreground: oklch(0.945 0.006 245);
-  --primary: oklch(0.66 0.14 248);
+  --primary: oklch(0.72 0.15 92);
   --primary-foreground: oklch(0.14 0.018 252);
-  --secondary: oklch(0.235 0.018 252);
+  --secondary: oklch(0.215 0.016 252);
   --secondary-foreground: oklch(0.92 0.008 245);
-  --muted: oklch(0.225 0.016 252);
+  --muted: oklch(0.205 0.014 252);
   --muted-foreground: oklch(0.66 0.018 250);
-  --accent: oklch(0.245 0.022 250);
+  --accent: oklch(0.225 0.018 250);
   --accent-foreground: oklch(0.95 0.006 245);
   --destructive: oklch(0.64 0.2 24);
   --destructive-foreground: oklch(0.98 0.003 245);
@@ -149,10 +149,13 @@
   --success-foreground: oklch(0.14 0.02 158);
   --warning: oklch(0.75 0.145 74);
   --warning-foreground: oklch(0.16 0.025 70);
-  --surface-subtle: oklch(0.165 0.015 252);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 14%);
-  --ring: oklch(0.66 0.14 248);
+  --surface-subtle: oklch(0.145 0.013 252);
+  --border: oklch(0.82 0.018 252 / 12%);
+  --input: oklch(0.82 0.018 252 / 16%);
+  --ring: oklch(0.72 0.15 92);
+  --signal: oklch(0.72 0.15 92);
+  --signal-foreground: oklch(0.14 0.018 252);
+  --steel: oklch(0.68 0.02 250);
   --chart-1: oklch(0.66 0.14 248);
   --chart-2: oklch(0.68 0.145 162);
   --chart-3: oklch(0.72 0.125 205);
@@ -209,6 +212,34 @@
   font-family: var(--font-mono);
   font-size: 0.78rem;
   line-height: 1.55;
+}
+
+.industrial-mark {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid color-mix(in oklch, var(--primary) 55%, transparent);
+  background:
+    linear-gradient(135deg, transparent 55%, color-mix(in oklch, var(--primary) 28%, transparent) 55%)
+      100% 100% / 58% 58% no-repeat,
+    var(--primary);
+  clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 7px 100%, 0 calc(100% - 7px));
+  box-shadow: 0 0 18px color-mix(in oklch, var(--primary) 18%, transparent);
+}
+
+.industrial-status {
+  border: 1px solid var(--border);
+  background:
+    linear-gradient(90deg, color-mix(in oklch, var(--success) 8%, transparent), transparent 70%),
+    var(--surface-subtle);
+  clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 0 100%);
+}
+
+.industrial-grid {
+  background-image:
+    linear-gradient(color-mix(in oklch, var(--border) 70%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in oklch, var(--border) 70%, transparent) 1px, transparent 1px);
+  background-size: 24px 24px;
+  mask-image: linear-gradient(to bottom, black 0%, transparent 82%);
 }
 
 .premium-panel {
