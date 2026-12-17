@@ -39,7 +39,11 @@ import { WorkspaceSwitcher } from "@/components/WorkspaceSwitcher";
 import { useAuth } from "@/lib/auth";
 import { useAppPrefs } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { loadNotifications, markNotificationsRead } from "@/lib/collaboration";
+import {
+  loadNotifications,
+  markNotificationsRead,
+  type CollaborationNotification,
+} from "@/lib/collaboration";
 import { Link as RouterLink } from "@tanstack/react-router";
 
 const NAV_GROUPS = [
@@ -76,7 +80,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { user, setAuthModalOpen, signOut } = useAuth();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [notifications, setNotifications] = useState(loadNotifications);
+  const [notifications, setNotifications] = useState<CollaborationNotification[]>([]);
   const unreadCount = notifications.filter((item) => !item.read).length;
   const currentPage = NAV_GROUPS.flatMap((group) => group.items).find((item) =>
     item.to === "/" ? pathname === "/" : pathname.startsWith(item.to),
