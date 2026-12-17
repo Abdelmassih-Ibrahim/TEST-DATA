@@ -1,9 +1,33 @@
 import { useState } from "react";
-import { Archive, FolderKanban, Lock, Plus, RotateCcw, Unlock } from "lucide-react";
+import {
+  Archive,
+  Check,
+  FolderKanban,
+  Lock,
+  MoreHorizontal,
+  Plus,
+  RotateCcw,
+  Unlock,
+} from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   Select,
   SelectContent,
@@ -37,115 +61,171 @@ export function WorkspaceSwitcher() {
     unlockActiveEnvironment,
   } = useWorkspace();
   const [name, setName] = useState("");
+  const [createOpen, setCreateOpen] = useState(false);
+  const currentEnvironment = (activeProject.environments ?? []).find(
+    (item) => item.key === activeProject.environment,
+  );
+  const environmentLocked = currentEnvironment?.status === "locked";
 
-  const addProject = () => {
-    if (!name.trim()) return;
-    createProject(name);
+  const addProject = (event: React.FormEvent) => {
+    event.preventDefault();
+    const projectName = name.trim();
+    if (!projectName) return;
+    createProject(projectName);
     setName("");
+    setCreateOpen(false);
     toast.success(t("Projekt skapat.", "Project created."));
   };
 
   return (
-    <div className="hidden items-center gap-2 xl:flex">
-      <div className="flex items-center gap-1.5 rounded-md border border-border bg-surface-subtle px-2 py-1">
-        <FolderKanban className="h-3.5 w-3.5 text-primary" />
-        <Select value={activeProject.id} onValueChange={setActiveProject}>
-          <SelectTrigger className="h-7 w-36 border-0 bg-transparent px-1 text-xs shadow-none">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {projects.map((project) => (
-              <SelectItem key={project.id} value={project.id}>
-                {project.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <div className="h-4 w-px bg-border" />
-        <Select
-          value={activeProject.environment}
-          onValueChange={(value) => setActiveEnvironment(value as WorkspaceEnvironment)}
-        >
-          <SelectTrigger className="h-7 w-28 border-0 bg-transparent px-1 text-xs shadow-none">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {ENVIRONMENTS.map((environment) => (
-              <SelectItem key={environment.id} value={environment.id}>
-                {lang === "sv" ? environment.sv : environment.en}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        {activeProject.status === "archived" ? (
-          <Button
-            size="icon"
-            variant="ghost"
-            className="h-7 w-7"
-            onClick={() => restoreProject(activeProject.id)}
-            aria-label={t("Återställ projekt", "Restore project")}
+    <>
+      <div className="flex min-w-0 items-center gap-1 border-l border-border/70 pl-2 sm:pl-3">
+        <div className="hidden h-8 w-8 shrink-0 items-center justify-center bg-primary/10 text-primary sm:flex">
+          <FolderKanban className="h-4 w-4" />
+        </div>
+        <div className="min-w-0">
+          <Label htmlFor="active-project" className="sr-only">
+            {t("Aktivt projekt", "Active project")}
+          </Label>
+          <Select value={activeProject.id} onValueChange={setActiveProject}>
+            <SelectTrigger
+              id="active-project"
+              className="h-8 w-[92px] border-0 bg-transparent px-1 text-[11px] font-semibold shadow-none hover:bg-accent/70 focus:ring-0 sm:w-36 sm:px-2 sm:text-xs"
+              aria-label={t("Välj projekt", "Select project")}
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {projects.map((project) => (
+                <SelectItem key={project.id} value={project.id}>
+                  {project.name}
+                  {project.status === "archived" ? ` · ${t("arkiverat", "archived")}` : ""}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Label htmlFor="active-environment" className="sr-only">
+            {t("Aktiv miljö", "Active environment")}
+          </Label>
+          <Select
+            value={activeProject.environment}
+            onValueChange={(value) => setActiveEnvironment(value as WorkspaceEnvironment)}
           >
-            <RotateCcw className="h-3.5 w-3.5" />
-          </Button>
-        ) : (
-          <Button
-            size="icon"
-            variant="ghost"
-            className="h-7 w-7"
-            onClick={() => archiveProject(activeProject.id)}
-            aria-label={t("Arkivera projekt", "Archive project")}
-          >
-            <Archive className="h-3.5 w-3.5" />
-          </Button>
-        )}
-        {(activeProject.environments ?? []).find((item) => item.key === activeProject.environment)
-          ?.status === "locked" ? (
-          <Button
-            size="icon"
-            variant="ghost"
-            className="h-7 w-7"
-            onClick={unlockActiveEnvironment}
-            aria-label={t("Lås upp miljö", "Unlock environment")}
-          >
-            <Unlock className="h-3.5 w-3.5" />
-          </Button>
-        ) : (
-          <Button
-            size="icon"
-            variant="ghost"
-            className="h-7 w-7"
-            onClick={lockActiveEnvironment}
-            aria-label={t("Lås miljö", "Lock environment")}
-          >
-            <Lock className="h-3.5 w-3.5" />
-          </Button>
-        )}
-      </div>
-      <div className="flex items-center gap-1">
-        <Label htmlFor="new-project" className="sr-only">
-          {t("Nytt projekt", "New project")}
-        </Label>
-        <Input
-          id="new-project"
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Enter") addProject();
-          }}
-          placeholder={t("Nytt projekt", "New project")}
-          className="h-8 w-28 text-xs"
+            <SelectTrigger
+              id="active-environment"
+              className="h-6 w-[92px] border-0 bg-transparent px-1 font-mono text-[9px] uppercase tracking-[0.08em] text-muted-foreground shadow-none hover:bg-accent/70 focus:ring-0 sm:w-36 sm:px-2"
+              aria-label={t("Välj miljö", "Select environment")}
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {ENVIRONMENTS.map((environment) => (
+                <SelectItem key={environment.id} value={environment.id}>
+                  {lang === "sv" ? environment.sv : environment.en}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        <span
+          className={`hidden h-2 w-2 shrink-0 sm:block ${environmentLocked ? "bg-warning" : "bg-success"}`}
+          title={
+            environmentLocked
+              ? t("Miljön är låst", "Environment is locked")
+              : t("Miljön är aktiv", "Environment is active")
+          }
         />
         <Button
+          variant="ghost"
           size="icon"
-          variant="outline"
-          className="h-8 w-8"
-          onClick={addProject}
-          disabled={!name.trim()}
+          className="hidden h-8 w-8 shrink-0 sm:inline-flex"
+          onClick={() => setCreateOpen(true)}
           aria-label={t("Skapa projekt", "Create project")}
+          title={t("Skapa projekt", "Create project")}
         >
-          <Plus className="h-3.5 w-3.5" />
+          <Plus className="h-4 w-4" />
         </Button>
+
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8 shrink-0"
+              aria-label={t("Projektåtgärder", "Project actions")}
+            >
+              <MoreHorizontal className="h-4 w-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-52">
+            <DropdownMenuItem onSelect={() => setCreateOpen(true)}>
+              <Plus className="h-4 w-4" />
+              {t("Skapa projekt", "Create project")}
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            {activeProject.status === "archived" ? (
+              <DropdownMenuItem onSelect={() => restoreProject(activeProject.id)}>
+                <RotateCcw className="h-4 w-4" />
+                {t("Återställ projekt", "Restore project")}
+              </DropdownMenuItem>
+            ) : (
+              <DropdownMenuItem onSelect={() => archiveProject(activeProject.id)}>
+                <Archive className="h-4 w-4" />
+                {t("Arkivera projekt", "Archive project")}
+              </DropdownMenuItem>
+            )}
+            {environmentLocked ? (
+              <DropdownMenuItem onSelect={unlockActiveEnvironment}>
+                <Unlock className="h-4 w-4" />
+                {t("Lås upp aktiv miljö", "Unlock active environment")}
+              </DropdownMenuItem>
+            ) : (
+              <DropdownMenuItem onSelect={lockActiveEnvironment}>
+                <Lock className="h-4 w-4" />
+                {t("Lås aktiv miljö", "Lock active environment")}
+              </DropdownMenuItem>
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
-    </div>
+
+      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{t("Skapa projekt", "Create project")}</DialogTitle>
+            <DialogDescription>
+              {t(
+                "Ett projekt samlar data, testflöden och miljöer.",
+                "A project brings together data, test workflows and environments.",
+              )}
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={addProject} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="new-project-name">{t("Projektnamn", "Project name")}</Label>
+              <Input
+                autoFocus
+                id="new-project-name"
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                placeholder={t("t.ex. Betalningar", "e.g. Payments")}
+                required
+                maxLength={60}
+              />
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>
+                {t("Avbryt", "Cancel")}
+              </Button>
+              <Button type="submit" disabled={!name.trim()}>
+                <Check className="h-4 w-4" />
+                {t("Skapa projekt", "Create project")}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
