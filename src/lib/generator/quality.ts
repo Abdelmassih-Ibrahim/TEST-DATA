@@ -201,7 +201,7 @@ export function inspectDataset(
           .filter((value) => value !== null && value !== undefined && value !== "")
           .map(String),
       );
-      const orphanReferences = references.filter((value) => !targetKeys.has(String(value)).length;
+      const orphanReferences = references.filter((value) => !targetKeys.has(String(value))).length;
       const uniqueReferences = new Set(references.map(String)).size;
       const relationship: DatasetRelationship = {
         id: `${source.name}.${foreignKey.column}`,
