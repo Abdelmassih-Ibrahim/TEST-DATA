@@ -367,7 +367,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               </DropdownMenu>
             ) : (
               <Button variant="ghost" size="sm" className="h-9 w-9 px-0 xl:w-auto xl:px-3" onClick={() => setAuthModalOpen(true)} aria-label={t("Logga in", "Sign in")}>
-                <LogIn className="mr-1.5 h-3.5 w-3.5" />
+                <LogIn className="mr-0 h-3.5 w-3.5 xl:mr-1.5" />
                 <span className="sr-only xl:not-sr-only">{t("Logga in", "Sign in")}</span>
               </Button>
             )}

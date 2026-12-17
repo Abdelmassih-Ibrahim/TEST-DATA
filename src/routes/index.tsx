@@ -34,17 +34,17 @@ import { PremiumDashboard } from "@/components/PremiumWorkspace";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Dashboard — DataForge Synthetic Data Generator" },
+      { title: "DataForge — Quality Engineering Workspace" },
       {
         name: "description",
         content:
-          "Overview of synthetic datasets, saved configurations, and quick generator actions.",
+          "A connected quality engineering workspace for synthetic data, testing and release evidence.",
       },
-      { property: "og:title", content: "Dashboard — DataForge Synthetic Data Generator" },
+      { property: "og:title", content: "DataForge — Quality Engineering Workspace" },
       {
         property: "og:description",
         content:
-          "Overview of synthetic datasets, saved configurations, and quick generator actions.",
+          "A connected quality engineering workspace for synthetic data, testing and release evidence.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
