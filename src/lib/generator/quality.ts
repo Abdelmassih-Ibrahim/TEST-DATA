@@ -63,12 +63,27 @@ function isValidFormat(type: GeneratedTable["columns"][number]["type"], value: u
       return typeof value === "number" && Number.isFinite(value);
     case "boolean":
       return typeof value === "boolean";
-    case "id":
     case "phone":
-    case "string":
+      return (
+        typeof value === "string" &&
+        (/^\+[\d\s()-]+$/.test(value) || /^TEST-[A-Z]{2}-\d{6}$/.test(value))
+      );
     case "json":
+      if (typeof value !== "string") return false;
+      try {
+        JSON.parse(value);
+        return true;
+      } catch {
+        return false;
+      }
+    case "id":
+    case "string":
       return typeof value === "string" && value.length > 0;
   }
+}
+
+function supportsFormatChaos(type: GeneratedTable["columns"][number]["type"]): boolean {
+  return type !== "string";
 }
 
 function checkStatus(affected: number, total: number): IntegrityStatus {
@@ -150,6 +165,24 @@ export function inspectDataset(
       total: checkedFormats,
     });
   }
+
+  const numericCells = tables.flatMap((table) =>
+    table.columns
+      .filter((column) => column.type === "number" || column.type === "currency")
+      .flatMap((column) =>
+        table.rows.map((row) => row[column.key]).filter((value) => typeof value === "number"),
+      ),
+  );
+  const extremeValues = numericCells.filter(
+    (value) => Math.abs(value as number) >= 1_000_000_000_000,
+  ).length;
+  checks.push({
+    id: "extreme-values",
+    label: "Extreme numeric values (±1e12)",
+    status: checkStatus(extremeValues, numericCells.length),
+    affected: extremeValues,
+    total: numericCells.length,
+  });
 
   const dateCells = tables.flatMap((table) =>
     table.columns
@@ -288,7 +321,9 @@ export function applyChaos(
     if (anomaly === "missing_values") {
       const cells = clonedTables.flatMap((table) =>
         table.rows.flatMap((row) =>
-          table.columns.map((column) => ({ table, row, column })),
+          table.columns
+            .filter((column) => supportsFormatChaos(column.type))
+            .map((column) => ({ table, row, column })),
         ),
       );
       for (const target of sample(cells, count, rng)) target.row[target.column.key] = null;
@@ -331,7 +366,9 @@ export function applyChaos(
       outcomes.push({
         anomaly,
         affected: selected.length,
-        ...(selected.length === 0 ? { unavailableReason: "No generated fields are available." } : {}),
+        ...(selected.length === 0
+          ? { unavailableReason: "No generated fields have a defined format to violate." }
+          : {}),
       });
       continue;
     }

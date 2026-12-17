@@ -103,4 +103,93 @@ describe("synthetic data generator", () => {
       }),
     ).toBe(true);
   });
+
+  it("declares and validates the generated customer, order and transaction relationships", () => {
+    const config = {
+      ...createDefaultConfig("ecommerce"),
+      count: 3,
+      nullPercentage: 0,
+      randomization: "deterministic" as const,
+      relational: {
+        enabled: true,
+        ordersPerCustomer: 2,
+        transactionsPerOrder: 2,
+      },
+    };
+    const dataset = generateDataset(config);
+
+    expect(dataset.tables.map((table) => table.name)).toEqual([
+      "synthetic_customers",
+      "synthetic_orders",
+      "synthetic_transactions",
+    ]);
+    expect(dataset.integrity?.relationships).toHaveLength(3);
+    expect(dataset.integrity?.relationships.every((relationship) => relationship.status === "pass"))
+      .toBe(true);
+    expect(dataset.integrity?.checks.filter((check) => check.id.startsWith("primary:")).every(
+      (check) => check.status === "pass",
+    )).toBe(true);
+  });
+
+  it("injects deterministic chaos and reports the integrity failures it creates", () => {
+    const config = {
+      ...createDefaultConfig("ecommerce"),
+      count: 4,
+      nullPercentage: 0,
+      randomization: "deterministic" as const,
+      relational: {
+        enabled: true,
+        ordersPerCustomer: 2,
+        transactionsPerOrder: 2,
+      },
+    };
+    const chaos = {
+      intensity: 30,
+      enabled: [
+        "missing_values",
+        "duplicate_identifiers",
+        "invalid_formats",
+        "extreme_values",
+        "broken_relationships",
+        "inconsistent_timestamps",
+      ] as const,
+    };
+    const first = generateDataset(config, chaos);
+    const second = generateDataset(config, chaos);
+
+    expect(first.tables).toEqual(second.tables);
+    expect(first.chaos?.outcomes).toEqual(second.chaos?.outcomes);
+    expect(first.chaos?.outcomes.every((outcome) => outcome.affected > 0)).toBe(true);
+    expect(first.validation.nullCells).toBeGreaterThan(0);
+    expect(first.integrity?.checks.some((check) => check.id.startsWith("primary:") && check.status === "fail"))
+      .toBe(true);
+    expect(first.integrity?.relationships.some((relationship) => relationship.orphanReferences > 0))
+      .toBe(true);
+    expect(first.integrity?.checks.some((check) => check.id.startsWith("format:") && check.status === "fail"))
+      .toBe(true);
+    expect(first.integrity?.checks.some((check) => check.id === "extreme-values" && check.status === "fail"))
+      .toBe(true);
+    expect(first.integrity?.checks.some((check) => check.id === "date-range" && check.status === "fail"))
+      .toBe(true);
+  });
+
+  it("reports relationship corruption as unavailable when the generator has no declared foreign keys", () => {
+    const config = {
+      ...createDefaultConfig("personal"),
+      count: 4,
+      relational: {
+        enabled: false,
+        ordersPerCustomer: 2,
+        transactionsPerOrder: 1,
+      },
+    };
+    const dataset = generateDataset(config, {
+      intensity: 40,
+      enabled: ["broken_relationships"],
+    });
+
+    expect(dataset.integrity?.relationships).toHaveLength(0);
+    expect(dataset.chaos?.outcomes[0]?.affected).toBe(0);
+    expect(dataset.chaos?.outcomes[0]?.unavailableReason).toMatch(/foreign keys/i);
+  });
 });

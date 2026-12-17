@@ -15,12 +15,16 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { DataPreviewTable } from "@/components/DataPreviewTable";
+import { ChaosEngineControls } from "@/components/ChaosEngineControls";
 import { GeneratorForm } from "@/components/GeneratorForm";
+import { ScenarioForge } from "@/components/ScenarioForge";
 import { useAuth } from "@/lib/auth";
 import { recordDatasetFn, saveConfigurationFn } from "@/lib/cloud.functions";
-import type { ExportFormat } from "@/lib/generator/types";
+import type { ChaosConfig, ExportFormat, GeneratorConfig } from "@/lib/generator/types";
+import { DEFAULT_CHAOS_CONFIG } from "@/lib/generator/quality";
 import { useAppPrefs } from "@/lib/i18n";
 import { useWorkspace } from "@/lib/workspace-store";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export const Route = createFileRoute("/generate")({
   head: () => ({
@@ -63,6 +67,19 @@ function GeneratePage() {
   const [saveOpen, setSaveOpen] = useState(false);
   const [configName, setConfigName] = useState("");
   const [saving, setSaving] = useState(false);
+  const [chaosConfig, setChaosConfig] = useState<ChaosConfig>(() => ({
+    ...DEFAULT_CHAOS_CONFIG,
+    enabled: [...DEFAULT_CHAOS_CONFIG.enabled],
+  }));
+  const [activeExperience, setActiveExperience] = useState<"laboratory" | "scenario">(
+    "laboratory",
+  );
+  const chaosStale = Boolean(
+    dataset &&
+      (dataset.chaos?.intensity !== chaosConfig.intensity ||
+        [...(dataset.chaos?.enabled ?? [])].sort().join(",") !==
+          [...chaosConfig.enabled].sort().join(",")),
+  );
 
   useEffect(() => {
     if (!dataset) {
@@ -71,7 +88,7 @@ function GeneratePage() {
   }, [dataset, runGenerate]);
 
   const handleGenerate = async () => {
-    const generated = runGenerate();
+    const generated = runGenerate(undefined, chaosConfig);
     const generatedConfig = generated.config;
     const dsName = generatedConfig.tableName.trim() || `synthetic_${generatedConfig.category}`;
     if (user) {
@@ -178,21 +195,21 @@ function GeneratePage() {
     <div className="route-view space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl font-semibold tracking-tight">
-            {t("Skapa ett dataset i tre steg", "Create a dataset in three steps")}
+          <div className="mb-1 font-mono text-[10px] uppercase tracking-[0.15em] text-signal">
+            {t("Data engineering workspace", "Data engineering workspace")}
+          </div>
+          <h1 className="font-display text-2xl font-semibold tracking-tight sm:text-3xl">
+            {t("Data Laboratory", "Data Laboratory")}
           </h1>
-          <p className="text-sm text-muted-foreground">
+          <p className="max-w-2xl text-sm text-muted-foreground">
             {t(
-              "Du kan börja enkelt: 1) välj typ 2) välj antal 3) tryck generera.",
-              "You can start simply: 1) choose a type 2) choose a quantity 3) click generate.",
+              "Utforska schema, skapa syntetiska dataset, injicera kontrollerade felbilder och verifiera relationer.",
+              "Explore schemas, generate synthetic datasets, inject controlled anomalies and verify relationships.",
             )}
           </p>
         </div>
 
-        <div
-          className="grid gap-2 sm:grid-cols-3"
-          aria-label={t("Enkel startguide", "Simple start guide")}
-        >
+        <div className="hidden gap-2 xl:grid xl:grid-cols-3" aria-label={t("Arbetsflöde", "Workflow")}>
           {[
             t("1. Välj vad datan ska handla om", "1. Choose what the data represents"),
             t("2. Välj antal rader", "2. Choose the number of rows"),
@@ -200,7 +217,7 @@ function GeneratePage() {
           ].map((text, index) => (
             <div
               key={text}
-              className="flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-2.5 text-sm"
+              className="flex items-center gap-2 border border-border bg-card px-3 py-2.5 text-sm"
             >
               <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
                 {index + 1}
@@ -225,20 +242,54 @@ function GeneratePage() {
         </div>
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-12">
-        <div className="xl:col-span-5">
-          <GeneratorForm config={config} onChange={setConfig} onCategoryChange={applyCategory} />
-        </div>
-        <div className="min-w-0 xl:col-span-7">
-          {dataset && (
-            <DataPreviewTable
-              dataset={dataset}
-              isStale={config !== dataset.config}
-              onExported={(fmt) => void handleExported(fmt)}
-            />
-          )}
-        </div>
-      </div>
+      <Tabs
+        value={activeExperience}
+        onValueChange={(value) => setActiveExperience(value as "laboratory" | "scenario")}
+        className="space-y-4"
+      >
+        <TabsList aria-label={t("Generatorupplevelser", "Generator experiences")}>
+          <TabsTrigger value="laboratory">{t("Laboratorium", "Laboratory")}</TabsTrigger>
+          <TabsTrigger value="scenario">{t("Scenario Forge", "Scenario Forge")}</TabsTrigger>
+        </TabsList>
+        <TabsContent value="laboratory" className="space-y-5">
+          <div className="grid gap-5 xl:grid-cols-12">
+            <div className="space-y-4 xl:col-span-5">
+              <GeneratorForm
+                config={config}
+                onChange={setConfig}
+                onCategoryChange={applyCategory}
+              />
+              <ChaosEngineControls
+                config={chaosConfig}
+                onChange={setChaosConfig}
+                dataset={dataset}
+                stale={chaosStale}
+                language={lang}
+              />
+            </div>
+            <div className="min-w-0 xl:col-span-7">
+              {dataset && (
+                <DataPreviewTable
+                  dataset={dataset}
+                  isStale={config !== dataset.config || chaosStale}
+                  onExported={(fmt) => void handleExported(fmt)}
+                />
+              )}
+            </div>
+          </div>
+        </TabsContent>
+        <TabsContent value="scenario">
+          <ScenarioForge
+            language={lang}
+            config={config}
+            dataset={dataset}
+            onApplyConfig={(next: GeneratorConfig) => {
+              setConfig(next);
+              setActiveExperience("laboratory");
+            }}
+          />
+        </TabsContent>
+      </Tabs>
 
       <Dialog open={saveOpen} onOpenChange={setSaveOpen}>
         <DialogContent className="sm:max-w-md">
