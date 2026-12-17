@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
   Bell,
+  ChevronRight,
   ClipboardCheck,
   Code2,
   Database,
@@ -11,14 +12,23 @@ import {
   LogIn,
   LogOut,
   Menu,
+  MoreHorizontal,
   Moon,
   Settings,
-  ShieldCheck,
   Shapes,
   Sun,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { AuthModal } from "@/components/AuthModal";
 import { GlobalCommandPalette } from "@/components/GlobalCommandPalette";
 import { OnboardingDialog } from "@/components/OnboardingDialog";
@@ -27,6 +37,7 @@ import { useAuth } from "@/lib/auth";
 import { useAppPrefs } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { loadNotifications, markNotificationsRead } from "@/lib/collaboration";
+import { Link as RouterLink } from "@tanstack/react-router";
 
 const NAV_GROUPS = [
   {
