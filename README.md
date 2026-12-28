@@ -1,19 +1,20 @@
-# DataForge
+# DataForge · syntetiska testdata
 
-**Industrial Intelligence — kvalitetsplatform för syntetisk data, testning och releasebeslut.**
+Hur testar man ett köpflöde utan att använda riktiga kunduppgifter? Jag byggde DataForge med AI-stöd under en kurs om GDPR. Verktyget skapar fiktiva data som går att exportera och använda i tester.
 
-DataForge är en webbaserad applikation som genererar realistiska, men fiktiva,
-dataset. Produktvisionen kopplar datagenerering, relationer, Test Intelligence,
-automation, AI-assistans, kvalitetsanalys och ingenjörsflöden i en gemensam
-Quality Engineering Platform.
+## Så testas generatorn
 
-Projektet kombinerar en konfigurerbar datagenerator med exportverktyg,
-förkonfigurerade mallar och en lokal **Test Intelligence**-yta för edge cases,
-kontraktsvalidering och QA-artefakter.
+I ett köpflöde kan antalet rader stämma även om en beställning saknar en giltig kund. [Testsviten i Vitest](src/test/generator.test.ts) kontrollerar därför både korrekta och avsiktligt felaktiga data.
 
-> **Projektstatus:** kärnflödet för generering, export och lokal QA är
-> implementerat. Funktioner som molnsynkronisering, YAML-import och CLI-stöd
-> ligger i roadmapen.
+| Scenario | Vad testet kontrollerar |
+| --- | --- |
+| Tre kunder, två beställningar per kund och två transaktioner per beställning | Alla tre tabellrelationer ska vara giltiga. SQL-exporten ska innehålla både primärnyckel och främmande nyckel för `customer_id`. |
+| Trasiga relationer och dubbletter | Kontrollen ska upptäcka referenser till poster som saknas och fel i primärnycklar. Två körningar med samma inställningar ska återskapa samma fel. |
+| 100 genererade e-postadresser | Varje adress ska sluta på `.test` eller `.example`. |
+
+Efter [installationen](#kom-igång) kan du köra testerna med `npm run test`. [Läs testkoden](src/test/generator.test.ts) · [Integritet och begränsningar](#integritet-och-begränsningar)
+
+**Status** · Datagenerering, export och lokala kvalitetskontroller finns på plats. Molnsynkronisering, YAML-import och CLI-stöd är planerade.
 
 ## Innehåll
 
@@ -105,7 +106,7 @@ Test Intelligence är projektets QA-fokuserade del och innehåller bland annat:
 ### Installera och starta
 
 ```bash
-git clone <repository-url>
+git clone https://github.com/Abdelmassih-Ibrahim/TEST-DATA.git
 cd TEST-DATA
 npm install
 npm run dev
