@@ -260,3 +260,25 @@ describe("template preview", () => {
     });
   });
 });
+
+describe("reopening generated data", () => {
+  it.each(GENERATOR_CATEGORY_IDS)("replays %s from its recorded settings", (category) => {
+    const input = { ...createDefaultConfig(category), count: 8 };
+    const first = generateDataset(input, {
+      intensity: 35,
+      enabled: ["missing_values", "broken_relationships"],
+    });
+    const saved = JSON.parse(JSON.stringify(first.config));
+    const replay = generateDataset(saved);
+    expect(input.randomization).toBe("balanced");
+    expect(saved.randomization).toBe("deterministic");
+    expect(replay.tables).toEqual(first.tables);
+    expect(replay.chaos).toEqual(first.chaos);
+    expect(replay.validation).toEqual(first.validation);
+    expect(JSON.parse(serializeExport(first, "api-json")).meta).toMatchObject({
+      seed: saved.seed,
+      generatorVersion: "1.0.0",
+      configVersion: 1,
+    });
+  });
+});

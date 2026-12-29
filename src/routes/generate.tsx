@@ -57,6 +57,7 @@ function GeneratePage() {
     setConfig,
     applyCategory,
     dataset,
+    datasetStale: generationStale,
     runGenerate,
     addLocalDataset,
     saveLocalConfig,
@@ -67,18 +68,9 @@ function GeneratePage() {
   const [saveOpen, setSaveOpen] = useState(false);
   const [configName, setConfigName] = useState("");
   const [saving, setSaving] = useState(false);
-  const [chaosConfig, setChaosConfig] = useState<ChaosConfig>(() => ({
-    ...DEFAULT_CHAOS_CONFIG,
-    enabled: [...DEFAULT_CHAOS_CONFIG.enabled],
-  }));
   const [activeExperience, setActiveExperience] = useState<"laboratory" | "scenario">("laboratory");
-  const chaosStale = Boolean(
-    dataset &&
-    (dataset.chaos?.intensity !== chaosConfig.intensity ||
-      [...(dataset.chaos?.enabled ?? [])].sort().join(",") !==
-        [...chaosConfig.enabled].sort().join(",")),
-  );
-  const generationStale = Boolean(dataset && (config !== dataset.config || chaosStale));
+  const chaosConfig = config.chaos ?? DEFAULT_CHAOS_CONFIG;
+  const setChaosConfig = (chaos: ChaosConfig) => setConfig((prev) => ({ ...prev, chaos }));
 
   useEffect(() => {
     if (!dataset) {

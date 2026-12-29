@@ -29,6 +29,18 @@ function isChaosAnomaly(value: unknown): value is ChaosAnomaly {
   return typeof value === "string" && CHAOS_ORDER.includes(value as ChaosAnomaly);
 }
 
+export function isChaosConfig(value: unknown): value is ChaosConfig {
+  if (typeof value !== "object" || !value) return false;
+  const { intensity, enabled } = value as Partial<ChaosConfig>;
+  return (
+    typeof intensity === "number" &&
+    intensity >= 0 &&
+    intensity <= 100 &&
+    Array.isArray(enabled) &&
+    enabled.every(isChaosAnomaly)
+  );
+}
+
 export function configWithChaosMetadata(
   config: GeneratorConfig,
   chaos: ChaosReport | undefined,
@@ -40,6 +52,10 @@ export function stripChaosMetadata(config: unknown): unknown {
   if (typeof config !== "object" || config === null || Array.isArray(config)) return config;
   const cleaned = { ...(config as Record<string, unknown>) };
   delete cleaned[CHAOS_METADATA_KEY];
+  const legacyReport = readChaosReportFromConfig(config);
+  if (!cleaned["chaos"] && legacyReport) {
+    cleaned["chaos"] = { intensity: legacyReport.intensity, enabled: legacyReport.enabled };
+  }
   return cleaned;
 }
 

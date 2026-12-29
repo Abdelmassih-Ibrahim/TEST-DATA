@@ -415,11 +415,7 @@ function TestIntelligencePage() {
   const handleReproduce = () => {
     const sourceConfig = dataset?.config ?? config;
     const deterministicConfig = { ...sourceConfig, randomization: "deterministic" as const };
-    setConfig((current) => ({
-      ...current,
-      randomization: "deterministic",
-      seed: deterministicConfig.seed,
-    }));
+    setConfig(deterministicConfig);
     runGenerate(deterministicConfig);
     toast.success(
       t(

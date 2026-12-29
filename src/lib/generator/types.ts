@@ -90,7 +90,13 @@ export interface RelationalConfig {
   transactionsPerOrder: number;
 }
 
+export const GENERATOR_VERSION = "1.0.0";
+export const CONFIG_VERSION = 1;
+
 export interface GeneratorConfig {
+  generatorVersion?: string;
+  configVersion?: number;
+  chaos?: ChaosConfig;
   category: GeneratorCategory;
   count: number;
   country: CountryCode;

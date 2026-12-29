@@ -1,3 +1,4 @@
+import { isChaosConfig } from "@/lib/generator/quality";
 import {
   GENERATOR_CATEGORY_IDS,
   type FieldType,
@@ -674,6 +675,7 @@ function isFieldType(value: unknown): value is FieldType {
 export function isGeneratorConfig(value: unknown): value is GeneratorConfig {
   if (
     !isObject(value) ||
+    (value["chaos"] !== undefined && !isChaosConfig(value["chaos"])) ||
     !GENERATOR_CATEGORY_IDS.includes(value["category"] as GeneratorConfig["category"])
   )
     return false;

@@ -71,6 +71,7 @@ interface WorkspaceContextValue {
   applyCategory: (category: GeneratorCategory) => void;
   loadPartialConfig: (category: GeneratorCategory, partial: Partial<GeneratorConfig>) => void;
   dataset: GeneratedDataset | null;
+  datasetStale: boolean;
   runGenerate: (override?: GeneratorConfig, chaos?: ChaosConfig) => GeneratedDataset;
   localDatasets: LocalDatasetRecord[];
   addLocalDataset: (record: LocalDatasetRecord) => void;
@@ -119,7 +120,10 @@ const DEFAULT_PROJECT: LocalProjectRecord = {
 
 export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const [config, setConfig] = useState<GeneratorConfig>(() => createDefaultConfig("personal"));
-  const [dataset, setDataset] = useState<GeneratedDataset | null>(null);
+  const [generation, setGeneration] = useState<{
+    source: GeneratorConfig;
+    result: GeneratedDataset;
+  } | null>(null);
   const [localDatasets, setLocalDatasets] = useState<LocalDatasetRecord[]>([]);
   const [localConfigs, setLocalConfigs] = useState<LocalConfigRecord[]>([]);
   const [projects, setProjects] = useState<LocalProjectRecord[]>([DEFAULT_PROJECT]);
@@ -204,7 +208,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       language: prev.language,
       count: prev.count,
     }));
-    setDataset(null);
+    setGeneration(null);
   };
 
   const loadPartialConfig = (category: GeneratorCategory, partial: Partial<GeneratorConfig>) => {
@@ -217,14 +221,14 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       relational: { ...base.relational, ...(partial.relational ?? {}) },
       genderDistribution: { ...base.genderDistribution, ...(partial.genderDistribution ?? {}) },
     });
-    setDataset(null);
+    setGeneration(null);
   };
 
   const runGenerate = useCallback(
     (override?: GeneratorConfig, chaos?: ChaosConfig) => {
       const active = override ?? config;
       const result = generateDataset(active, chaos);
-      setDataset(result);
+      setGeneration({ source: active, result });
       return result;
     },
     [config],
@@ -233,6 +237,13 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const addLocalDataset = (record: LocalDatasetRecord) => {
     const enriched = {
       ...record,
+      config:
+        record.chaos && !record.config.chaos
+          ? {
+              ...record.config,
+              chaos: { intensity: record.chaos.intensity, enabled: record.chaos.enabled },
+            }
+          : record.config,
       lifecycle: "generated" as const,
       project_id: activeProject.id,
       environment: activeProject.environment,
@@ -408,7 +419,8 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         setConfig,
         applyCategory,
         loadPartialConfig,
-        dataset,
+        dataset: generation?.result ?? null,
+        datasetStale: !!generation && generation.source !== config,
         runGenerate,
         localDatasets,
         addLocalDataset,

@@ -18,6 +18,7 @@ import {
 import { makePersonName } from "./names";
 import { dateBetween, intBetween, pick } from "./random";
 import { buildScenarioRow } from "./scenario-generators";
+import { GENERATOR_VERSION, CONFIG_VERSION } from "./types";
 import type {
   ChaosConfig,
   GeneratedDataset,
@@ -355,13 +356,25 @@ function buildRelationalTables(rng: () => number, cfg: GeneratorConfig): Generat
 }
 
 export function generateDataset(
-  cfg: GeneratorConfig,
-  chaos: ChaosConfig = DEFAULT_CHAOS_CONFIG,
+  input: GeneratorConfig,
+  chaos: ChaosConfig = input.chaos ?? DEFAULT_CHAOS_CONFIG,
 ): GeneratedDataset {
-  const safeCount = Math.max(1, Math.min(5000, Math.floor(cfg.count || 1)));
-  const dynamicSalt =
-    cfg.randomization === "deterministic" ? 0 : Math.floor(Math.random() * 1_000_000);
-  const rng = mulberry32((cfg.seed || 202601) + dynamicSalt);
+  // Save the seed actually used by both the row generator and the anomaly injector.
+  // Keep the editable input unchanged so a new random run still generates new rows.
+  const seed =
+    input.randomization === "deterministic"
+      ? input.seed || 202601
+      : 1 + Math.floor(Math.random() * 99_999_999);
+  const safeCount = Math.max(1, Math.min(5000, Math.floor(input.count || 1)));
+  const cfg: GeneratorConfig = {
+    ...input,
+    seed,
+    count: safeCount,
+    randomization: "deterministic",
+    generatorVersion: GENERATOR_VERSION,
+    configVersion: CONFIG_VERSION,
+  };
+  const rng = mulberry32(seed);
 
   const enabledFields = cfg.fields.filter((f) => f.enabled);
   const activeFields = enabledFields.length > 0 ? enabledFields : cfg.fields.slice(0, 3);
@@ -437,6 +450,7 @@ export function generateDataset(
       : [primaryTable];
   const chaosResult = applyChaos(generatedTables, cfg, chaos);
   const tables = chaosResult.tables;
+  cfg.chaos = { intensity: chaosResult.intensity, enabled: chaosResult.enabled };
 
   const totalRows = tables.reduce((acc, t) => acc + t.rows.length, 0);
   const pnrPattern = /\b\d{6}[-+]\d{4}\b/;
@@ -472,7 +486,7 @@ export function generateDataset(
         ),
       0,
     ),
-    duplicateRows,
+    duplicateRows: tables.length === 1 ? duplicateRows : 0,
     warnings: [
       ...(cfg.nullPercentage > 30 ? ["High null percentage (>30%) configured"] : []),
       ...(cfg.duplicatePercentage > 20 ? ["High duplicate rate (>20%) configured"] : []),

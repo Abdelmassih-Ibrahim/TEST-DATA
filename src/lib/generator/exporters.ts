@@ -45,6 +45,9 @@ export function toApiReadyJson(
     disclaimer:
       "100% synthetic test data. Not derived from real individuals. Synthetic data is not automatically GDPR-compliant in every possible use case.",
     category: dataset.category,
+    seed: dataset.config.seed,
+    generatorVersion: dataset.config.generatorVersion,
+    configVersion: dataset.config.configVersion,
     generatedAt: dataset.generatedAt,
   };
 
