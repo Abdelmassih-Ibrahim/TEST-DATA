@@ -1,8 +1,12 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import {
   ArrowUpDown,
-  CheckCircle2,
+  ChevronDown,
+  ArrowUp,
+  ArrowDown,
+  FlaskConical,
+  Table2,
   Columns3,
   Copy,
   GitBranch,
@@ -10,9 +14,18 @@ import {
   Search,
   ShieldAlert,
 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Link } from "@tanstack/react-router";
+import { DatasetSummary } from "@/components/DatasetSummary";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuLabel,
+} from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import {
@@ -78,12 +91,13 @@ export function DataPreviewTable({ dataset, isStale = false, onExported }: Props
   const [exportAllSqlTables, setExportAllSqlTables] = useState(false);
 
   const activeTable = dataset.tables[tableIdx] ?? dataset.tables[0]!;
-  useEffect(() => {
-    setTableIdx(0);
+  const switchTable = (index: number) => {
+    setTableIdx(index);
+    setQuery("");
+    setSortCol(null);
     setPage(1);
     setHiddenCols({});
-    setPreviewMode("rows");
-  }, [dataset.id]);
+  };
   const visibleCols = useMemo(
     () => activeTable.columns.filter((c) => !hiddenCols[c.key]),
     [activeTable.columns, hiddenCols],
@@ -94,8 +108,8 @@ export function DataPreviewTable({ dataset, isStale = false, onExported }: Props
     const q = query.trim().toLowerCase();
     const base = q
       ? activeTable.rows.filter((r) =>
-          Object.values(r).some((v) =>
-            String(v ?? "")
+          visibleCols.some(({ key }) =>
+            String(r[key] ?? "NULL")
               .toLowerCase()
               .includes(q),
           ),
@@ -108,14 +122,15 @@ export function DataPreviewTable({ dataset, isStale = false, onExported }: Props
       if (typeof av === "number" && typeof bv === "number") return sortAsc ? av - bv : bv - av;
       return sortAsc ? String(av).localeCompare(String(bv)) : String(bv).localeCompare(String(av));
     });
-  }, [activeTable.rows, query, sortCol, sortAsc]);
+  }, [activeTable.rows, query, sortCol, sortAsc, visibleCols]);
 
-  const pageSize = 15;
+  const pageSize = 10;
   const totalPages = Math.max(1, Math.ceil(filteredRows.length / pageSize));
   const safePage = Math.min(page, totalPages);
   const pageRows = filteredRows.slice((safePage - 1) * pageSize, safePage * pageSize);
 
   const toggleSort = (key: string) => {
+    setPage(1);
     if (sortCol === key) setSortAsc(!sortAsc);
     else {
       setSortCol(key);
@@ -123,45 +138,57 @@ export function DataPreviewTable({ dataset, isStale = false, onExported }: Props
     }
   };
 
+  const filtered = query.trim().length > 0;
+  const exportDisabled = isStale || !visibleCols.length || !filteredRows.length;
+  const exportData = {
+    ...dataset,
+    tables: dataset.tables.map((table, index) =>
+      index === tableIdx ? { ...table, rows: filteredRows } : table,
+    ),
+  };
+  const allowExport = (format: string, allTables = false) => {
+    if (exportDisabled) return false;
+    const fieldNames = dataset.tables.flatMap((table) => table.columns.map((column) => column.key));
+    const evaluation = evaluateDataPolicy({
+      country: dataset.config.country,
+      fieldNames,
+      containsRealPii: !dataset.validation.syntheticVerified,
+      syntheticOnly: dataset.validation.syntheticVerified,
+    });
+    appendExportAudit({
+      organizationId: null,
+      projectId: activeProject.id,
+      environment: activeProject.environment,
+      actor: "local-user",
+      exportFormat: format,
+      recordCount: allTables ? dataset.validation.totalRows : filteredRows.length,
+      seed: dataset.config.seed,
+      configurationHash: `${dataset.id}:${dataset.generatedAt}`,
+      policyResult: evaluation.passed ? "passed" : "blocked",
+      blockedReasons: evaluation.blockedReasons,
+    });
+    if (!evaluation.passed) {
+      toast.error(
+        t(
+          `Export blockerad: ${evaluation.blockedReasons.join(" ")}`,
+          `Export blocked: ${evaluation.blockedReasons.join(" ")}`,
+        ),
+      );
+      return false;
+    }
+    return true;
+  };
+
   const handleDownload = (
     format: ExportFormat,
     sqlOptions?: { dialect: SqlDialect; createTable: boolean; allTables?: boolean },
   ) => {
     try {
-      const fieldNames = dataset.tables.flatMap((table) =>
-        table.columns.map((column) => column.key),
-      );
-      const evaluation = evaluateDataPolicy({
-        country: dataset.config.country,
-        fieldNames,
-        containsRealPii: !dataset.validation.syntheticVerified,
-        syntheticOnly: dataset.validation.syntheticVerified,
-      });
-      appendExportAudit({
-        organizationId: null,
-        projectId: activeProject.id,
-        environment: activeProject.environment,
-        actor: "local-user",
-        exportFormat: format,
-        recordCount: dataset.validation.totalRows,
-        seed: dataset.config.seed,
-        configurationHash: `${dataset.id}:${dataset.generatedAt}`,
-        policyResult: evaluation.passed ? "passed" : "blocked",
-        blockedReasons: evaluation.blockedReasons,
-      });
-      if (!evaluation.passed) {
-        toast.error(
-          t(
-            `Export blockerad: ${evaluation.blockedReasons.join(" ")}`,
-            `Export blocked: ${evaluation.blockedReasons.join(" ")}`,
-          ),
-        );
-        return;
-      }
+      if (!allowExport(format, (format === "xlsx" && !filtered) || sqlOptions?.allTables)) return;
       downloadExport(
-        dataset,
+        filtered ? { ...exportData, tables: [exportData.tables[tableIdx]!] } : exportData,
         format,
-        tableIdx,
+        filtered ? 0 : tableIdx,
         sqlOptions?.allTables ? undefined : selectedColKeys,
         sqlOptions,
       );
@@ -174,7 +201,8 @@ export function DataPreviewTable({ dataset, isStale = false, onExported }: Props
 
   const handleCopyJson = async () => {
     try {
-      const text = serializeExport(dataset, "json", tableIdx, selectedColKeys);
+      if (!allowExport("clipboard-json")) return;
+      const text = serializeExport(exportData, "json", tableIdx, selectedColKeys);
       await navigator.clipboard.writeText(text);
       toast.success(t("JSON kopierad till urklipp.", "JSON copied to clipboard."));
     } catch {
@@ -194,85 +222,109 @@ export function DataPreviewTable({ dataset, isStale = false, onExported }: Props
       );
       return;
     }
+    if (!checked && sortCol === key) setSortCol(null);
+    setPage(1);
     setHiddenCols((prev) => ({ ...prev, [key]: !checked }));
   };
-
-  const { validation } = dataset;
 
   return (
     <>
       <Card>
-        <CardHeader className="space-y-3 pb-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <CardTitle className="font-display text-base">
-              {t("Förhandsgranskning & export", "Preview & Export")}{" "}
-              <span className="font-mono text-xs font-normal text-muted-foreground">
-                ({activeTable.rows.length} {t("rader", "rows")})
-              </span>
-            </CardTitle>
-
-            <div className="flex flex-wrap items-center gap-1.5">
-              <Badge
-                variant={validation.syntheticVerified ? "secondary" : "destructive"}
-                className="gap-1"
-              >
-                {validation.syntheticVerified ? (
-                  <CheckCircle2 className="h-3.5 w-3.5 text-success" />
-                ) : (
-                  <ShieldAlert className="h-3.5 w-3.5" />
-                )}
-                {validation.syntheticVerified
-                  ? t("100 % Syntetisk", "100% Synthetic")
-                  : t("Kontrollera data", "Check data")}
-              </Badge>
-              {validation.reservedDomainsOnly && (
-                <Badge variant="outline">{t("Reserverade domäner", "Reserved domains")}</Badge>
-              )}
-              {isStale && (
-                <Badge variant="outline" className="border-warning text-warning-foreground">
-                  {t("Inställningar ändrade — generera igen", "Settings changed — generate again")}
-                </Badge>
-              )}
-              {validation.nullCells > 0 && (
-                <Badge variant="outline">NULL: {validation.nullCells}</Badge>
-              )}
-              {validation.duplicateRows > 0 && (
-                <Badge variant="outline">
-                  {t("Dubbletter", "Duplicates")}: {validation.duplicateRows}
-                </Badge>
+        <CardHeader className="space-y-4 p-4 sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="step-heading">
+              <span>3</span>
+              {t("Förhandsvisning", "Preview")}
+            </h2>
+            {previewMode === "rows" && (
+              <div className="flex items-center gap-2">
+                <Button
+                  size="icon"
+                  variant="outline"
+                  aria-label={t("Kopiera JSON", "Copy JSON")}
+                  title={t("Kopiera JSON", "Copy JSON")}
+                  disabled={exportDisabled}
+                  onClick={() => void handleCopyJson()}
+                >
+                  <Copy />
+                </Button>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="outline" disabled={exportDisabled}>
+                      <Download /> {t("Exportera", "Export")} <ChevronDown />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-60 p-1.5">
+                    <DropdownMenuLabel className="text-xs text-muted-foreground">
+                      {filteredRows.length} {t("rader", "rows")} · {visibleCols.length}{" "}
+                      {t("kolumner", "columns")}
+                    </DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    {EXPORT_FORMATS.map(({ id, label }) => (
+                      <DropdownMenuItem
+                        key={id}
+                        onSelect={() =>
+                          id === "sql" ? setSqlDialogOpen(true) : handleDownload(id)
+                        }
+                      >
+                        <Download />
+                        {label}
+                        {id === "xlsx" && !filtered && dataset.tables.length > 1 && (
+                          <span className="ml-auto text-xs text-muted-foreground">
+                            {t("Alla tabeller", "All tables")}
+                          </span>
+                        )}
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
+            )}
+          </div>
+          {isStale && (
+            <div
+              role="status"
+              className="flex items-center gap-2 rounded-md border border-warning/40 bg-warning/10 p-3 text-[13px] text-warning"
+            >
+              <ShieldAlert className="size-4 shrink-0" />
+              {t(
+                "Inställningarna har ändrats. Generera på nytt före export.",
+                "Settings have changed. Generate again before exporting.",
               )}
             </div>
+          )}
+          <DatasetSummary dataset={dataset} />
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
+            <div className="flex gap-1">
+              <Button
+                aria-pressed={previewMode === "rows"}
+                size="sm"
+                variant={previewMode === "rows" ? "secondary" : "ghost"}
+                onClick={() => setPreviewMode("rows")}
+              >
+                <Table2 />
+                {t("Tabell", "Table")}
+              </Button>
+              <Button
+                aria-pressed={previewMode === "universe"}
+                size="sm"
+                variant={previewMode === "universe" ? "secondary" : "ghost"}
+                onClick={() => setPreviewMode("universe")}
+              >
+                <GitBranch />
+                {t("Relationer", "Relationships")}
+              </Button>
+            </div>
+            {!isStale && (
+              <Link
+                to="/test-intelligence"
+                hash="quality"
+                className="inline-flex items-center gap-2 text-[13px] font-medium text-muted-foreground hover:text-foreground"
+              >
+                <FlaskConical className="size-4" /> {t("Testa data", "Test data")}
+              </Link>
+            )}
           </div>
-
-          <div
-            role="tablist"
-            aria-label={t("Vy för dataset", "Dataset views")}
-            className="flex w-fit items-center gap-1 border-b border-border/70"
-          >
-            <Button
-              type="button"
-              role="tab"
-              aria-selected={previewMode === "rows"}
-              variant={previewMode === "rows" ? "secondary" : "ghost"}
-              size="sm"
-              onClick={() => setPreviewMode("rows")}
-            >
-              <Columns3 className="mr-1.5 h-3.5 w-3.5" />
-              {t("Rader", "Rows")}
-            </Button>
-            <Button
-              type="button"
-              role="tab"
-              aria-selected={previewMode === "universe"}
-              variant={previewMode === "universe" ? "secondary" : "ghost"}
-              size="sm"
-              onClick={() => setPreviewMode("universe")}
-            >
-              <GitBranch className="mr-1.5 h-3.5 w-3.5" />
-              {t("Data Universe", "Data Universe")}
-            </Button>
-          </div>
-
           {previewMode === "rows" && dataset.tables.length > 1 && (
             <div className="flex flex-wrap gap-1.5">
               {dataset.tables.map((tbl, idx) => (
@@ -280,11 +332,7 @@ export function DataPreviewTable({ dataset, isStale = false, onExported }: Props
                   key={tbl.name}
                   size="sm"
                   variant={idx === tableIdx ? "default" : "outline"}
-                  onClick={() => {
-                    setTableIdx(idx);
-                    setPage(1);
-                    setHiddenCols({});
-                  }}
+                  onClick={() => switchTable(idx)}
                 >
                   {lang === "sv" ? tbl.labelSv : tbl.labelEn} ({tbl.rows.length})
                 </Button>
@@ -294,8 +342,8 @@ export function DataPreviewTable({ dataset, isStale = false, onExported }: Props
 
           {previewMode === "rows" && (
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex min-w-0 flex-1 items-center gap-2">
-                <div className="relative w-full max-w-xs">
+              <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+                <div className="relative min-w-32 flex-1">
                   <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                   <Input
                     value={query}
@@ -305,7 +353,8 @@ export function DataPreviewTable({ dataset, isStale = false, onExported }: Props
                     }}
                     placeholder={t("Sök i rader...", "Search rows...")}
                     aria-label={t("Sök i genererade rader", "Search generated rows")}
-                    className="pl-8"
+                    type="search"
+                    className="h-9 pl-8"
                   />
                 </div>
 
@@ -316,7 +365,7 @@ export function DataPreviewTable({ dataset, isStale = false, onExported }: Props
                       {t("Kolumner", "Columns")} ({visibleCols.length}/{activeTable.columns.length})
                     </Button>
                   </PopoverTrigger>
-                  <PopoverContent className="w-56 p-3" align="start">
+                  <PopoverContent className="max-h-[55vh] w-56 overflow-y-auto p-3" align="start">
                     <div className="space-y-2">
                       {activeTable.columns.map((col) => (
                         <label
@@ -335,31 +384,14 @@ export function DataPreviewTable({ dataset, isStale = false, onExported }: Props
                 </Popover>
               </div>
 
-              <div className="flex flex-wrap items-center gap-1.5">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={visibleCols.length === 0}
-                  onClick={() => void handleCopyJson()}
-                >
-                  <Copy className="mr-1.5 h-3.5 w-3.5" />
-                  {t("Kopiera JSON", "Copy JSON")}
-                </Button>
-                {EXPORT_FORMATS.map((fmt) => (
-                  <Button
-                    key={fmt.id}
-                    variant="secondary"
-                    size="sm"
-                    disabled={visibleCols.length === 0}
-                    onClick={() =>
-                      fmt.id === "sql" ? setSqlDialogOpen(true) : handleDownload(fmt.id)
-                    }
-                  >
-                    <Download className="mr-1 h-3 w-3" />
-                    {fmt.label}
-                  </Button>
-                ))}
-              </div>
+              {filtered && (
+                <p className="w-full text-xs text-muted-foreground" role="status">
+                  {t(
+                    `${filteredRows.length} träffar. Export och kopiering gäller endast sökträffarna.`,
+                    `${filteredRows.length} matches. Export and copy include only matching rows.`,
+                  )}
+                </p>
+              )}
             </div>
           )}
         </CardHeader>
@@ -371,26 +403,40 @@ export function DataPreviewTable({ dataset, isStale = false, onExported }: Props
               selectedTableName={activeTable.name}
               onSelectTable={(tableName) => {
                 const index = dataset.tables.findIndex((table) => table.name === tableName);
-                if (index >= 0) setTableIdx(index);
+                if (index >= 0) switchTable(index);
               }}
               language={lang}
             />
           </CardContent>
         ) : (
-          <CardContent className="space-y-3">
+          <CardContent className="space-y-3 p-4 pt-0 sm:p-5 sm:pt-0">
             <div className="overflow-x-auto rounded-md border border-border">
               <Table>
                 <TableHeader>
                   <TableRow>
                     {visibleCols.map((col) => (
-                      <TableHead key={col.key} className="whitespace-nowrap">
+                      <TableHead
+                        key={col.key}
+                        className="h-10 whitespace-nowrap normal-case tracking-normal"
+                        aria-sort={
+                          sortCol === col.key ? (sortAsc ? "ascending" : "descending") : "none"
+                        }
+                      >
                         <button
                           type="button"
                           onClick={() => toggleSort(col.key)}
                           className="inline-flex items-center gap-1 font-mono text-xs hover:text-foreground"
                         >
                           {col.key}
-                          <ArrowUpDown className="h-3 w-3 opacity-60" />
+                          {sortCol === col.key ? (
+                            sortAsc ? (
+                              <ArrowUp className="size-3" />
+                            ) : (
+                              <ArrowDown className="size-3" />
+                            )
+                          ) : (
+                            <ArrowUpDown className="h-3 w-3 opacity-60" />
+                          )}
                         </button>
                       </TableHead>
                     ))}
@@ -414,10 +460,13 @@ export function DataPreviewTable({ dataset, isStale = false, onExported }: Props
                           return (
                             <TableCell
                               key={col.key}
-                              className="max-w-56 truncate font-mono text-xs"
+                              title={String(val ?? "NULL")}
+                              className="max-w-56 truncate font-mono text-xs first:text-chart-2"
                             >
                               {val === null || val === undefined ? (
-                                <span className="italic text-muted-foreground">NULL</span>
+                                <span className="rounded bg-warning/10 px-1 text-warning">
+                                  NULL
+                                </span>
                               ) : (
                                 String(val)
                               )}
@@ -431,7 +480,7 @@ export function DataPreviewTable({ dataset, isStale = false, onExported }: Props
               </Table>
             </div>
 
-            <div className="flex items-center justify-between text-xs text-muted-foreground">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
               <span>
                 {t("Sida", "Page")} {safePage} / {totalPages} ({filteredRows.length}{" "}
                 {t("rader", "rows")})
@@ -504,7 +553,7 @@ export function DataPreviewTable({ dataset, isStale = false, onExported }: Props
                 </span>
               </span>
             </label>
-            {dataset.tables.length > 1 && (
+            {!filtered && dataset.tables.length > 1 && (
               <label className="flex cursor-pointer items-start gap-2 text-sm">
                 <Checkbox
                   checked={exportAllSqlTables}
@@ -533,7 +582,7 @@ export function DataPreviewTable({ dataset, isStale = false, onExported }: Props
                 handleDownload("sql", {
                   dialect: sqlDialect,
                   createTable: createSqlTable,
-                  allTables: exportAllSqlTables,
+                  allTables: !filtered && exportAllSqlTables,
                 });
                 setSqlDialogOpen(false);
               }}

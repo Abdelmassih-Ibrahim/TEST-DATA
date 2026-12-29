@@ -28,6 +28,9 @@ import type {
 } from "./types";
 import { applyChaos, DEFAULT_CHAOS_CONFIG, inspectDataset } from "./quality";
 
+// A fixed reference keeps ages and birth dates stable when replayed in another year.
+const AGE_REFERENCE_YEAR = 2026;
+
 type Row = Record<string, string | number | boolean | null>;
 
 function mulberry32(seed: number) {
@@ -93,7 +96,7 @@ function buildRow(rng: () => number, cfg: GeneratorConfig, index: number): Row {
 
   if (cfg.category === "personal") {
     const age = intBetween(rng, Math.max(0, cfg.ageMin), Math.min(110, cfg.ageMax));
-    const birthYear = 2026 - age;
+    const birthYear = AGE_REFERENCE_YEAR - age;
     const month = String(intBetween(rng, 1, 12)).padStart(2, "0");
     const day = String(intBetween(rng, 1, 28)).padStart(2, "0");
     return {
@@ -440,7 +443,20 @@ export function generateDataset(
     name: cfg.tableName?.trim() || `synthetic_${cfg.category}`,
     labelSv: "Huvudtabell",
     labelEn: "Primary table",
-    columns: columns.map(({ key, label, type, required }) => ({ key, label, type, required })),
+    columns: columns.map(({ key, label, type, required, sourceKey }) => ({
+      key,
+      label,
+      type,
+      required,
+      ...(sourceKey === "date_of_birth"
+        ? {
+            dateRange: {
+              start: `${AGE_REFERENCE_YEAR - cfg.ageMax}-01-01`,
+              end: `${AGE_REFERENCE_YEAR - cfg.ageMin}-12-31`,
+            },
+          }
+        : {}),
+    })),
     rows,
   };
 

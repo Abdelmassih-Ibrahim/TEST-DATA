@@ -1,14 +1,22 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Dices, RefreshCw, Save } from "lucide-react";
+import {
+  WandSparkles,
+  Save,
+  ChevronDown,
+  FlaskConical,
+  SlidersHorizontal,
+  Workflow,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
   DialogFooter,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -72,14 +80,38 @@ function GeneratePage() {
   const chaosConfig = config.chaos ?? DEFAULT_CHAOS_CONFIG;
   const setChaosConfig = (chaos: ChaosConfig) => setConfig((prev) => ({ ...prev, chaos }));
 
+  const previewRef = useRef<HTMLDivElement>(null);
+  const invalid =
+    !Number.isInteger(config.count) || config.count < 1 || config.count > 5000
+      ? t("Välj ett antal mellan 1 och 5 000.", "Choose a count from 1 to 5,000.")
+      : !Number.isInteger(config.seed) || config.seed < 1 || config.seed > 99999999
+        ? t(
+            "Seed måste vara ett heltal mellan 1 och 99 999 999.",
+            "Seed must be an integer from 1 to 99,999,999.",
+          )
+        : !config.dateStart || !config.dateEnd || config.dateStart > config.dateEnd
+          ? t("Kontrollera datumintervallet under Avancerat.", "Check the date range in Advanced.")
+          : config.numMin > config.numMax || config.ageMin > config.ageMax
+            ? t(
+                "Kontrollera min- och maxvärden under Avancerat.",
+                "Check the minimums and maximums in Advanced.",
+              )
+            : !config.relational.enabled && !config.fields.some((field) => field.enabled)
+              ? t("Välj minst ett fält under Fält.", "Select at least one field under Fields.")
+              : "";
+
   useEffect(() => {
-    if (!dataset) {
+    if (!dataset && !invalid) {
       runGenerate();
     }
-  }, [dataset, runGenerate]);
+  }, [dataset, runGenerate, invalid]);
 
   const handleGenerate = async () => {
+    if (invalid) return;
     const generated = runGenerate(undefined, chaosConfig);
+    if (window.matchMedia("(max-width: 1199px)").matches) {
+      requestAnimationFrame(() => previewRef.current?.focus());
+    }
     const generatedConfig = generated.config;
     const dsName = generatedConfig.tableName.trim() || `synthetic_${generatedConfig.category}`;
     if (user) {
@@ -185,86 +217,83 @@ function GeneratePage() {
 
   return (
     <div className="route-view space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <div className="mb-1 font-mono text-[10px] uppercase tracking-[0.15em] text-signal">
-            {t("Data engineering workspace", "Data engineering workspace")}
-          </div>
-          <h1 className="font-display text-2xl font-semibold tracking-tight sm:text-3xl">
-            {t("Data Laboratory", "Data Laboratory")}
-          </h1>
-          <p className="max-w-2xl text-sm text-muted-foreground">
-            {t(
-              "Utforska schema, skapa syntetiska dataset, injicera kontrollerade felbilder och verifiera relationer.",
-              "Explore schemas, generate synthetic datasets, inject controlled anomalies and verify relationships.",
-            )}
-          </p>
-        </div>
-
-        <div
-          className="hidden gap-2 xl:grid xl:grid-cols-3"
-          aria-label={t("Arbetsflöde", "Workflow")}
-        >
-          {[
-            t("1. Välj vad datan ska handla om", "1. Choose what the data represents"),
-            t("2. Välj antal rader", "2. Choose the number of rows"),
-            t("3. Generera och exportera", "3. Generate and export"),
-          ].map((text, index) => (
-            <div
-              key={text}
-              className="flex items-center gap-2 border border-border bg-card px-3 py-2.5 text-sm"
-            >
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
-                {index + 1}
-              </span>
-              <span>{text.replace(/^\d+\.\s*/, "")}</span>
-            </div>
-          ))}
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" onClick={() => setSaveOpen(true)}>
-            <Save className="mr-1.5 h-4 w-4" />
-            {t("Spara konfiguration", "Save config")}
-          </Button>
-          <Button onClick={() => void handleGenerate()}>
-            {dataset ? (
-              <RefreshCw className="mr-1.5 h-4 w-4" />
-            ) : (
-              <Dices className="mr-1.5 h-4 w-4" />
-            )}
-            {t("Generera dataset", "Generate dataset")}
-          </Button>
-        </div>
-      </div>
-
       <Tabs
         value={activeExperience}
-        onValueChange={(value) => setActiveExperience(value as "laboratory" | "scenario")}
-        className="space-y-4"
+        onValueChange={(v) => setActiveExperience(v as typeof activeExperience)}
       >
-        <TabsList aria-label={t("Generatorupplevelser", "Generator experiences")}>
-          <TabsTrigger value="laboratory">{t("Laboratorium", "Laboratory")}</TabsTrigger>
-          <TabsTrigger value="scenario">{t("Scenario Forge", "Scenario Forge")}</TabsTrigger>
-        </TabsList>
-        <TabsContent value="laboratory" className="space-y-5">
-          <div className="grid gap-5 xl:grid-cols-12">
-            <div className="space-y-4 xl:col-span-5">
-              <GeneratorForm
-                config={config}
-                onChange={setConfig}
-                onCategoryChange={applyCategory}
-              />
-              <ChaosEngineControls
-                config={chaosConfig}
-                onChange={setChaosConfig}
-                dataset={dataset}
-                stale={generationStale}
-                language={lang}
-              />
+        <header className="mb-6 flex flex-wrap items-center justify-between gap-4">
+          <h1>{t("Skapa data", "Generate data")}</h1>
+          <TabsList
+            aria-label={t("Verktyg", "Tools")}
+            className="min-h-0 gap-1 rounded-lg border bg-card p-1 [&_button]:rounded-md [&_button]:border-0 [&_button]:px-3 [&_button]:py-2 [&_button]:text-[13px] [&_button[data-state=active]]:bg-secondary"
+          >
+            <TabsTrigger value="laboratory">
+              <SlidersHorizontal className="mr-2 size-4" />
+              {t("Generator", "Generator")}
+            </TabsTrigger>
+            <TabsTrigger value="scenario">
+              <Workflow className="mr-2 size-4" />
+              {t("Scenarier", "Scenarios")}
+            </TabsTrigger>
+          </TabsList>
+        </header>
+        <TabsContent value="laboratory">
+          <div className="grid items-start gap-5 min-[1200px]:grid-cols-[minmax(350px,0.93fr)_minmax(0,1.8fr)]">
+            <div className="min-w-0">
+              <GeneratorForm config={config} onChange={setConfig} onCategoryChange={applyCategory}>
+                <details className="group border-y py-4">
+                  <summary className="flex list-none items-center gap-2 text-sm font-medium">
+                    <FlaskConical className="size-4 text-muted-foreground" />
+                    {t("Lägg till testfel", "Inject test errors")}
+                    {chaosConfig.enabled.length > 0 && (
+                      <span className="rounded-md bg-warning/10 px-2 text-xs text-warning">
+                        {chaosConfig.enabled.length}
+                      </span>
+                    )}
+                    <ChevronDown className="ml-auto size-4 text-muted-foreground transition-transform group-open:rotate-180" />
+                  </summary>
+                  <ChaosEngineControls
+                    config={chaosConfig}
+                    onChange={setChaosConfig}
+                    dataset={dataset}
+                    stale={generationStale}
+                    language={lang}
+                  />
+                </details>
+                {invalid && (
+                  <p role="alert" className="text-sm text-destructive">
+                    {invalid}
+                  </p>
+                )}
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    className="h-10 flex-1"
+                    disabled={!!invalid}
+                    onClick={() => void handleGenerate()}
+                  >
+                    <WandSparkles /> {t("Generera dataset", "Generate dataset")}
+                  </Button>
+                  <Button
+                    className="h-10"
+                    variant="outline"
+                    aria-label={t("Spara konfiguration", "Save configuration")}
+                    disabled={!!invalid}
+                    onClick={() => setSaveOpen(true)}
+                  >
+                    <Save />
+                    {t("Spara", "Save")}
+                  </Button>
+                </div>
+              </GeneratorForm>
             </div>
-            <div className="min-w-0 xl:col-span-7">
+            <div
+              className="min-w-0 scroll-mt-20 focus-visible:outline-none"
+              tabIndex={-1}
+              ref={previewRef}
+            >
               {dataset && (
                 <DataPreviewTable
+                  key={dataset.id}
                   dataset={dataset}
                   isStale={generationStale}
                   onExported={(fmt) => void handleExported(fmt)}
@@ -290,6 +319,12 @@ function GeneratePage() {
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>{t("Spara konfiguration", "Save configuration")}</DialogTitle>
+            <DialogDescription>
+              {t(
+                "Inställningarna kan öppnas igen från Mina dataset.",
+                "Reopen these settings from My datasets.",
+              )}
+            </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSaveConfig} className="space-y-3">
             <div className="space-y-1.5">
@@ -306,7 +341,7 @@ function GeneratePage() {
               <Button type="button" variant="outline" onClick={() => setSaveOpen(false)}>
                 {t("Avbryt", "Cancel")}
               </Button>
-              <Button type="submit" disabled={saving}>
+              <Button type="submit" disabled={saving || !configName.trim()}>
                 {t("Spara", "Save")}
               </Button>
             </DialogFooter>

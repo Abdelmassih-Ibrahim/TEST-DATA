@@ -125,7 +125,13 @@ export interface GeneratedTable {
   name: string;
   labelSv: string;
   labelEn: string;
-  columns: Array<{ key: string; label: string; type: FieldType; required: boolean }>;
+  columns: Array<{
+    key: string;
+    label: string;
+    type: FieldType;
+    required: boolean;
+    dateRange?: { start: string; end: string };
+  }>;
   rows: Array<Record<string, string | number | boolean | null>>;
   primaryKey?: string[];
   foreignKeys?: GeneratedForeignKey[];

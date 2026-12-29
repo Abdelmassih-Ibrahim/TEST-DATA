@@ -282,3 +282,17 @@ describe("reopening generated data", () => {
     });
   });
 });
+
+it("validates renamed birth dates against ages and still detects injected date errors", () => {
+  const config = createDefaultConfig("personal");
+  config.fields.find((field) => field.key === "date_of_birth")!.customName = "dob";
+  const clean = generateDataset(config);
+  const invalid = generateDataset(clean.config, {
+    intensity: 20,
+    enabled: ["inconsistent_timestamps"],
+  });
+  const dates = (data: typeof clean) =>
+    data.integrity?.checks.find((check) => check.id === "date-range");
+  expect(dates(clean)).toMatchObject({ status: "pass", affected: 0 });
+  expect(dates(invalid)).toMatchObject({ status: "fail", affected: 10 });
+});

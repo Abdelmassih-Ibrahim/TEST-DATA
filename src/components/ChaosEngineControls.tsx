@@ -1,5 +1,4 @@
-import { AlertTriangle, Gauge, ShieldAlert, Sparkles } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Gauge, Sparkles } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
@@ -98,36 +97,15 @@ export function ChaosEngineControls({ config, onChange, dataset, stale, language
   };
 
   return (
-    <section className="space-y-4 border border-warning/25 bg-warning/5 p-4 sm:p-5">
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <div className="mb-1 flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.15em] text-warning">
-            <AlertTriangle className="h-3.5 w-3.5" />
-            {t("Chaos data engine", "Chaos data engine")}
-          </div>
-          <h2 className="font-display text-base font-semibold">
-            {t("Kontrollerade felbilder", "Controlled failure modes")}
-          </h2>
-          <p className="mt-1 max-w-2xl text-xs leading-5 text-muted-foreground">
-            {t(
-              "Välj vilka fel som ska injiceras. De visas som faktiska valideringsfel i Data Universe — de påverkar inte andra genereringar.",
-              "Choose which anomalies to inject. They appear as measured validation failures in Data Universe and do not affect other generations.",
-            )}
-          </p>
-        </div>
-        <Badge variant={config.enabled.length ? "outline" : "secondary"}>
-          <ShieldAlert className="mr-1 h-3 w-3" />
-          {config.enabled.length
-            ? t(
-                `${config.enabled.length} aktiva feltyper`,
-                `${config.enabled.length} anomaly types`,
-              )
-            : t("Rent dataset", "Clean dataset")}
-        </Badge>
-      </header>
-
-      <div className="grid gap-4 lg:grid-cols-[minmax(220px,0.65fr)_minmax(0,1.35fr)]">
-        <div className="space-y-3 border border-border/70 bg-background/35 p-3.5">
+    <section className="space-y-4 pt-4">
+      <p className="text-xs leading-relaxed text-muted-foreground">
+        {t(
+          "Lägg till avsiktliga fel för att testa hur systemet hanterar dem.",
+          "Add intentional errors to test how your system handles them.",
+        )}
+      </p>
+      <div className="grid gap-3">
+        <div className="space-y-3 rounded-md border bg-background/35 p-3.5">
           <div className="flex items-center justify-between gap-3">
             <Label htmlFor="chaos-intensity" className="inline-flex items-center gap-2 text-xs">
               <Gauge className="h-3.5 w-3.5 text-warning" />
@@ -146,11 +124,11 @@ export function ChaosEngineControls({ config, onChange, dataset, stale, language
             onValueChange={(value) => onChange({ ...config, intensity: value[0] ?? 20 })}
             aria-label={t("Chaos-intensitet", "Chaos intensity")}
           />
-          <div className="flex justify-between font-mono text-[9px] text-muted-foreground">
+          <div className="flex justify-between font-mono text-[11px] text-muted-foreground">
             <span>1%</span>
             <span>100%</span>
           </div>
-          <p className="text-[10px] leading-4 text-muted-foreground">
+          <p className="text-xs leading-4 text-muted-foreground">
             {t(
               "Andelen genererade rader eller celler som påverkas. Resultatet visar exakt antal.",
               "Approximate share of generated rows or cells affected. The report shows the exact count.",
@@ -158,13 +136,13 @@ export function ChaosEngineControls({ config, onChange, dataset, stale, language
           </p>
         </div>
 
-        <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-2 grid-cols-1">
           {ANOMALIES.map((anomaly) => {
             const checked = config.enabled.includes(anomaly.id);
             return (
               <label
                 key={anomaly.id}
-                className={`flex cursor-pointer items-start gap-2.5 border px-3 py-2.5 transition-colors ${
+                className={`flex cursor-pointer items-start gap-2.5 rounded-md border px-3 py-2.5 transition-colors ${
                   checked
                     ? "border-warning/45 bg-warning/10"
                     : "border-border/70 bg-background/35 hover:border-warning/30"
@@ -180,7 +158,7 @@ export function ChaosEngineControls({ config, onChange, dataset, stale, language
                   <span className="block text-xs font-medium">
                     {sv ? anomaly.title[0] : anomaly.title[1]}
                   </span>
-                  <span className="mt-0.5 block text-[10px] leading-4 text-muted-foreground">
+                  <span className="mt-0.5 block text-xs leading-4 text-muted-foreground">
                     {sv ? anomaly.description[0] : anomaly.description[1]}
                   </span>
                 </span>
@@ -191,7 +169,7 @@ export function ChaosEngineControls({ config, onChange, dataset, stale, language
       </div>
 
       {stale ? (
-        <p role="status" className="flex items-center gap-2 text-[10px] text-warning">
+        <p role="status" className="flex items-center gap-2 text-xs text-warning">
           <Sparkles className="h-3.5 w-3.5" />
           {t(
             "Inställningarna ändrades. Generera igen för att applicera dem.",
@@ -208,7 +186,7 @@ export function ChaosEngineControls({ config, onChange, dataset, stale, language
                 className="flex items-start justify-between gap-3 border border-border/70 bg-background/40 px-3 py-2"
               >
                 <span className="text-xs">{sv ? anomaly.title[0] : anomaly.title[1]}</span>
-                <span className="text-right font-mono text-[10px] text-muted-foreground">
+                <span className="text-right font-mono text-xs text-muted-foreground">
                   {outcome.unavailableReason ? (
                     <span title={outcome.unavailableReason}>
                       {unavailableReason(outcome.anomaly, sv)}

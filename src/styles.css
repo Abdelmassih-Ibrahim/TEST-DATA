@@ -358,3 +358,23 @@
     font-size: 0.8125rem;
   }
 }
+
+.step-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  font-family: var(--font-display);
+  font-weight: 650;
+  font-size: 1.05rem;
+  letter-spacing: -0.025em;
+}
+.step-heading > span {
+  display: grid;
+  place-items: center;
+  width: 1.55rem;
+  height: 1.55rem;
+  font: 500 0.8rem var(--font-mono);
+  border-radius: 0.45rem;
+  background: var(--sidebar-accent);
+  color: var(--sidebar-accent-foreground);
+}

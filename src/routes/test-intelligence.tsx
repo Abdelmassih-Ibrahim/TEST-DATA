@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useRouterState } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { ClipboardCheck, Copy, Download, RotateCcw, ShieldCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -241,6 +241,7 @@ function TestIntelligencePage() {
   const { lang, t } = useAppPrefs();
   const { config, setConfig, dataset, runGenerate } = useWorkspace();
   const [activeArea, setActiveArea] = useState("test-data");
+  const hash = useRouterState({ select: (state) => state.location.hash });
   const [fieldName, setFieldName] = useState("test_field");
   const [fieldType, setFieldType] = useState<FieldType>("string");
   const [isRequired, setIsRequired] = useState(true);
@@ -528,7 +529,7 @@ function TestIntelligencePage() {
               </Button>
             )}
           </div>
-          <Tabs defaultValue="edge-cases">
+          <Tabs defaultValue={hash === "quality" && dataset ? "quality" : "edge-cases"}>
             <TabsList className="grid h-auto w-full grid-cols-2 gap-1 lg:grid-cols-6">
               <TabsTrigger value="edge-cases">{t("Avvikande värden", "Edge cases")}</TabsTrigger>
               <TabsTrigger value="boundaries">{t("Gränsvärden", "Boundaries")}</TabsTrigger>

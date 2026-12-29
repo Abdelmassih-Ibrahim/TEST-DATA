@@ -271,8 +271,8 @@ export function inspectDataset(
       .flatMap((column) =>
         table.rows.map((row) => ({
           value: row[column.key],
-          start: config.dateStart,
-          end: config.dateEnd,
+          start: column.dateRange?.start ?? config.dateStart,
+          end: column.dateRange?.end ?? config.dateEnd,
         })),
       ),
   );
@@ -511,8 +511,8 @@ export function applyChaos(
       ),
     );
     const selected = sample(cells, count, rng);
-    const outsideRange = previousDate(config.dateStart);
-    for (const target of selected) target.row[target.column.key] = outsideRange;
+    for (const { row, column } of selected)
+      row[column.key] = previousDate(column.dateRange?.start ?? config.dateStart);
     outcomes.push({
       anomaly,
       affected: selected.length,
