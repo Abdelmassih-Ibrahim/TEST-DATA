@@ -1,3 +1,4 @@
+import { planStorageKey } from "@/lib/test-intelligence/plan-summary";
 import { useEffect, useMemo, useState } from "react";
 import type { ChangeEvent } from "react";
 import {
@@ -119,7 +120,6 @@ type QAState = {
   activePlanId: string;
 };
 
-const STORAGE_PREFIX = "dataforge:qa:";
 const LEGACY_KEY = "dataforge:test-management";
 const MAX_FILE_BYTES = 1_500_000;
 const EMPTY: QAState = {
@@ -224,7 +224,7 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
   const sv = language === "sv";
   const t = (swedish: string, english: string) => (sv ? swedish : english);
   const { activeProject, localDatasets, dataset, config, updateDatasetLifecycle } = useWorkspace();
-  const storageKey = `${STORAGE_PREFIX}${activeProject.id}:${activeProject.environment}`;
+  const storageKey = planStorageKey(activeProject.id, activeProject.environment);
   const [state, setState] = useState<QAState>(EMPTY);
   const [hydratedKey, setHydratedKey] = useState("");
   const [activeSuiteId, setActiveSuiteId] = useState("");

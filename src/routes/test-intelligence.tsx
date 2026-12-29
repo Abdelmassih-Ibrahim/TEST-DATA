@@ -1,7 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link, useRouterState } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { ClipboardCheck, Copy, Download, RotateCcw, ShieldCheck } from "lucide-react";
+import {
+  Database,
+  ListChecks,
+  Workflow,
+  Copy,
+  Download,
+  RotateCcw,
+  ShieldCheck,
+} from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -29,9 +37,9 @@ import ArtifactTools from "@/components/test-intelligence/ArtifactTools";
 import AdvancedTestTools from "@/components/test-intelligence/AdvancedTestTools";
 import TestManagementCenter from "@/components/test-intelligence/TestManagementCenter";
 import QAReadinessTools from "@/components/test-intelligence/QAReadinessTools";
-import AutomationCenter from "@/components/test-intelligence/AutomationCenter";
+import { usePlanSummary } from "@/hooks/use-plan-summary";
 import AIAdvisor from "@/components/test-intelligence/AIAdvisor";
-import { PremiumReleasePanel, QATraceMap } from "@/components/PremiumWorkspace";
+import { DatasetSummary } from "@/components/DatasetSummary";
 import {
   generateDateBoundaries,
   analyzeDatasetQuality,
@@ -163,6 +171,16 @@ function TestCaseTable({ cases, language }: { cases: TestCase[]; language: "sv" 
   );
 }
 
+function qualityLabel(name: string, language: "sv" | "en") {
+  const labels: Record<string, string> = {
+    Completeness: "Fullständighet",
+    Validity: "Giltighet",
+    Uniqueness: "Unika rader",
+    "Referential integrity": "Referensintegritet",
+  };
+  return language === "sv" ? (labels[name] ?? name) : name;
+}
+
 function QualitySummary({
   report,
   language,
@@ -173,7 +191,7 @@ function QualitySummary({
   const t = (sv: string, en: string) => (language === "sv" ? sv : en);
   return (
     <div className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
         <Card>
           <CardHeader className="pb-2">
             <CardDescription>{t("Kvalitetspoäng", "Quality score")}</CardDescription>
@@ -186,7 +204,7 @@ function QualitySummary({
         {report.dimensions.map((dimension) => (
           <Card key={dimension.name}>
             <CardHeader className="pb-2">
-              <CardDescription>{dimension.name}</CardDescription>
+              <CardDescription>{qualityLabel(dimension.name, language)}</CardDescription>
               <CardTitle className="text-2xl">
                 {dimension.score === null ? "—" : `${dimension.score}%`}
               </CardTitle>
@@ -239,7 +257,8 @@ function QualitySummary({
 
 function TestIntelligencePage() {
   const { lang, t } = useAppPrefs();
-  const { config, setConfig, dataset, runGenerate } = useWorkspace();
+  const { config, setConfig, dataset, datasetStale, runGenerate, activeProject } = useWorkspace();
+  const summary = usePlanSummary();
   const [activeArea, setActiveArea] = useState("test-data");
   const hash = useRouterState({ select: (state) => state.location.hash });
   const [fieldName, setFieldName] = useState("test_field");
@@ -428,109 +447,107 @@ function TestIntelligencePage() {
 
   return (
     <div className="route-view space-y-6">
-      <header className="space-y-2">
-        <div className="flex items-center gap-2">
-          <ClipboardCheck className="h-6 w-6 text-primary" />
-          <h1 className="font-display text-2xl font-semibold tracking-tight">Test Intelligence</h1>
-        </div>
-        <p className="max-w-3xl text-sm text-muted-foreground">
-          {t(
-            "Börja med ett mål. Du behöver inte förstå alla avancerade verktyg.",
-            "Start with a goal. You do not need to understand all the advanced tools.",
-          )}
-        </p>
-      </header>
-
-      <QATraceMap language={lang} />
-
-      <section className="space-y-3" aria-labelledby="test-start-title">
+      <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 id="test-start-title" className="font-display text-lg font-semibold">
-            {t("Vad vill du göra?", "What would you like to do?")}
-          </h2>
+          <h1>Test Intelligence</h1>
           <p className="text-sm text-muted-foreground">
             {t(
-              "Välj en väg så öppnar vi rätt verktyg.",
-              "Choose a path and we will open the right tools.",
+              "Granska data, bygg testfall och följ resultaten i din testplan.",
+              "Review data, create test cases and track results in your test plan.",
             )}
           </p>
         </div>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <Button asChild variant="outline">
+          <Link to="/generate">
+            <Database />
+            {dataset
+              ? t("Öppna generatorn", "Open generator")
+              : t("Skapa dataset", "Create dataset")}
+          </Link>
+        </Button>
+      </header>
+      <Tabs value={activeArea} onValueChange={setActiveArea}>
+        <TabsList
+          aria-label={t("Testverktyg", "Test tools")}
+          className="grid h-auto w-full grid-cols-2 gap-2 overflow-visible border-none sm:gap-3 md:grid-cols-4"
+        >
           {[
             {
               value: "test-data",
-              titleSv: "Kontrollera testdata",
-              titleEn: "Check test data",
-              textSv: "Hitta avvikande värden och kvalitetsproblem.",
-              textEn: "Find edge values and quality issues.",
+              icon: Database,
+              title: t("Testa data", "Test data"),
+              detail: dataset
+                ? t(`${dataset.validation.totalRows} rader`, `${dataset.validation.totalRows} rows`)
+                : t("Inget dataset", "No dataset"),
             },
             {
               value: "create",
-              titleSv: "Skapa testfall",
-              titleEn: "Create test cases",
-              textSv: "Bygg scenarier, rapporter eller CI-underlag.",
-              textEn: "Build scenarios, reports or CI artifacts.",
+              icon: Workflow,
+              title: t("Skapa testfall", "Create test cases"),
+              detail: t(`${testCases.length} testvärden`, `${testCases.length} test values`),
             },
             {
               value: "manage",
-              titleSv: "Köra tester",
-              titleEn: "Run tests",
-              textSv: "Hantera planer, körningar och resultat.",
-              textEn: "Manage plans, runs and results.",
+              icon: ListChecks,
+              title: t("Hantera tester", "Manage tests"),
+              detail: summary
+                ? summary.total === 1
+                  ? t("1 aktivt testfall", "1 active case")
+                  : t(`${summary.total} aktiva testfall`, `${summary.total} active cases`)
+                : "—",
             },
             {
               value: "release",
-              titleSv: "Förbereda release",
-              titleEn: "Prepare a release",
-              textSv: "Kontrollera risk, automation och releaseberedskap.",
-              textEn: "Check risk, automation and release readiness.",
+              icon: ShieldCheck,
+              title: t("Release & körning", "Release & runs"),
+              detail: summary?.running
+                ? t("Körning pågår", "In progress")
+                : summary?.hasResults
+                  ? t(
+                      `Godkända ${summary.passed} av ${summary.total}`,
+                      `${summary.passed} of ${summary.total} passed`,
+                    )
+                  : t("Inga resultat", "No results"),
             },
-          ].map((item) => (
-            <button
-              key={item.value}
-              type="button"
-              onClick={() => setActiveArea(item.value)}
-              className={`rounded-xl border p-4 text-left transition-colors ${activeArea === item.value ? "border-primary bg-primary/5" : "border-border bg-card hover:border-primary/50 hover:bg-accent/40"}`}
-              aria-pressed={activeArea === item.value}
+          ].map(({ value, icon: Icon, title, detail }) => (
+            <TabsTrigger
+              key={value}
+              value={value}
+              aria-label={title}
+              className="flex h-full flex-col items-start justify-start gap-1 rounded-lg border border-border bg-card p-3 text-left whitespace-normal text-foreground data-[state=active]:border-primary/70 data-[state=active]:bg-primary/5 sm:p-4"
             >
-              <span className="block font-medium">
-                {lang === "sv" ? item.titleSv : item.titleEn}
-              </span>
-              <span className="mt-1 block text-sm text-muted-foreground">
-                {lang === "sv" ? item.textSv : item.textEn}
-              </span>
-            </button>
+              <Icon
+                className={`mb-1.5 size-5 ${value === activeArea ? "text-primary" : "text-muted-foreground"}`}
+              />
+              <span className="text-[13px] font-semibold sm:text-[15px]">{title}</span>
+              <span className="text-xs font-normal text-muted-foreground">{detail}</span>
+            </TabsTrigger>
           ))}
-        </div>
-      </section>
-
-      <Tabs value={activeArea} onValueChange={setActiveArea}>
-        <TabsList className="grid h-auto w-full grid-cols-2 gap-2">
-          <TabsTrigger value="test-data">{t("Testa data", "Test data")}</TabsTrigger>
-          <TabsTrigger value="create">{t("Skapa testfall", "Create test cases")}</TabsTrigger>
-          <TabsTrigger value="manage">{t("Hantera tester", "Manage tests")}</TabsTrigger>
-          <TabsTrigger value="release">
-            {t("Automation & release", "Automation & release")}
-          </TabsTrigger>
         </TabsList>
-
+        {summary === null && (
+          <p role="alert" className="mt-4 text-sm text-warning">
+            {t("Sparade testresultat kunde inte läsas.", "Saved test results could not be read.")}
+          </p>
+        )}
         <TabsContent value="test-data" className="pt-4">
-          <div
-            className={`mb-3 flex items-center justify-between gap-3 rounded-lg border p-3 text-sm ${dataset ? "border-success/30 bg-success/5" : "border-warning/30 bg-warning/5"}`}
-          >
-            <span>
-              {dataset
-                ? t("Ett dataset är klart att kontrollera.", "A dataset is ready to check.")
-                : t("Börja med att generera ett dataset.", "Start by generating a dataset.")}
-            </span>
-            {!dataset && (
-              <Button asChild size="sm" variant="outline">
-                <Link to="/generate">{t("Skapa dataset", "Create dataset")}</Link>
-              </Button>
-            )}
-          </div>
+          {dataset && (
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-card px-4 py-3 text-sm">
+              <span className="inline-flex min-w-0 items-center gap-2">
+                <Database className="size-4 shrink-0 text-chart-2" />
+                <span className="truncate font-mono text-xs">{dataset.config.tableName}</span>
+              </span>
+              {datasetStale && (
+                <span className="text-xs text-warning">
+                  {t("Visar senast genererade data.", "Showing the last generation.")}
+                </span>
+              )}
+              <span className="font-mono text-xs text-muted-foreground">
+                Seed {dataset.config.seed}
+              </span>
+            </div>
+          )}
           <Tabs defaultValue={hash === "quality" && dataset ? "quality" : "edge-cases"}>
-            <TabsList className="grid h-auto w-full grid-cols-2 gap-1 lg:grid-cols-6">
+            <TabsList className="flex h-auto w-full flex-wrap gap-1 [&_button]:px-2.5 [&_button]:text-[13px]">
               <TabsTrigger value="edge-cases">{t("Avvikande värden", "Edge cases")}</TabsTrigger>
               <TabsTrigger value="boundaries">{t("Gränsvärden", "Boundaries")}</TabsTrigger>
               <TabsTrigger value="negative">{t("Negativa tester", "Negative tests")}</TabsTrigger>
@@ -789,7 +806,10 @@ function TestIntelligencePage() {
 
             <TabsContent value="quality" className="pt-4">
               {quality ? (
-                <QualitySummary report={quality} language={lang} />
+                <div className="space-y-4">
+                  {dataset && <DatasetSummary dataset={dataset} />}
+                  <QualitySummary report={quality} language={lang} />
+                </div>
               ) : (
                 <DatasetEmptyState language={lang} />
               )}
@@ -961,26 +981,20 @@ function TestIntelligencePage() {
         </TabsContent>
 
         <TabsContent value="manage" className="pt-4">
-          <TestManagementCenter language={lang} />
+          <TestManagementCenter
+            key={activeProject.id + activeProject.environment}
+            language={lang}
+          />
         </TabsContent>
 
         <TabsContent value="release" className="pt-4">
-          <div className="mb-4">
-            <PremiumReleasePanel language={lang} />
-          </div>
-          <Tabs defaultValue="readiness">
-            <TabsList className="flex h-auto w-full flex-wrap gap-1">
-              <TabsTrigger value="readiness">{t("Risk & release", "Risk & release")}</TabsTrigger>
-              <TabsTrigger value="automation">{t("Automation", "Automation")}</TabsTrigger>
-            </TabsList>
-
-            <TabsContent value="readiness">
-              <QAReadinessTools language={lang} />
-            </TabsContent>
-            <TabsContent value="automation">
-              <AutomationCenter language={lang} />
-            </TabsContent>
-          </Tabs>
+          {summary && (
+            <QAReadinessTools
+              language={lang}
+              summary={summary}
+              onManage={() => setActiveArea("manage")}
+            />
+          )}
         </TabsContent>
       </Tabs>
     </div>
