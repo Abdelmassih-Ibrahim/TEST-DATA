@@ -2,6 +2,11 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import {
   Activity,
+  CalendarDays,
+  Plus,
+  FlaskConical,
+  ChartNoAxesColumn,
+  LayoutDashboard,
   ArrowRight,
   ArrowUpRight,
   Archive,
@@ -19,6 +24,7 @@ import {
   TestTube2,
   TriangleAlert,
 } from "lucide-react";
+import { TemplatePreview } from "@/components/TemplatePreview";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -115,7 +121,7 @@ function isValidTimestamp(value: string): boolean {
 
 function dateKey(value: string | Date): string {
   const date = value instanceof Date ? value : new Date(value);
-  return Number.isFinite(date.getTime()) ? date.toISOString().slice(0, 10) : "";
+  return Number.isFinite(date.getTime()) ? date.toLocaleDateString("sv-SE") : "";
 }
 
 function activityForDay(events: ActivityEvent[], day: string): DailyActivity {
@@ -177,7 +183,7 @@ export function CommandCenterDashboard({
   language,
   dataStatus,
   dataError,
-  datasets,
+  datasets: allDatasets,
   configurations,
   projects,
   activeProject,
@@ -187,9 +193,14 @@ export function CommandCenterDashboard({
   apiKeyCount,
   onResumeConfig,
 }: CommandCenterDashboardProps) {
+  const datasets = useMemo(
+    () => allDatasets.filter((item) => !item.project_id || item.project_id === activeProject.id),
+    [allDatasets, activeProject.id],
+  );
   const sv = language === "sv";
   const t = useCallback((swedish: string, english: string) => (sv ? swedish : english), [sv]);
   const [signals, setSignals] = useState<DashboardSignals | null>(null);
+  const [showActivity, setShowActivity] = useState(false);
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
 
   useEffect(() => {
@@ -338,8 +349,8 @@ export function CommandCenterDashboard({
     const days: string[] = [];
     for (let offset = DAY_COUNT - 1; offset >= 0; offset -= 1) {
       const date = new Date();
-      date.setUTCHours(0, 0, 0, 0);
-      date.setUTCDate(date.getUTCDate() - offset);
+      date.setHours(12, 0, 0, 0);
+      date.setDate(date.getDate() - offset);
       days.push(dateKey(date));
     }
     return days.map((day) => activityForDay(events, day));
@@ -478,67 +489,33 @@ export function CommandCenterDashboard({
     },
   ];
 
+  const hasActivity =
+    events.length > 0 || configurations.length > 0 || Boolean(apiKeyCount) || projects.length > 1;
+  const activityVisible = showActivity && hasActivity;
   return (
-    <div className="route-view space-y-5">
-      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-border/70 pb-4">
-        <div>
-          <div className="mb-2 flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
-            <span className="h-1.5 w-1.5 bg-signal" />
-            {t("Engineering command center", "Engineering command center")}
-          </div>
-          <h1 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">
-            {t("God morgon", "Good morning")}
-            <span className="text-muted-foreground">, {activeProject.name}</span>
-          </h1>
-          <p className="mt-1.5 max-w-2xl text-sm text-muted-foreground">
-            {t(
-              "En operativ överblick över data, kvalitet och pågående ingenjörsarbete.",
-              "An operational view of data, quality and ongoing engineering work.",
-            )}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button asChild variant="outline" size="sm">
-            <Link to="/test-intelligence">
-              <ClipboardCheck />
-              {t("Öppna Test Intelligence", "Open Test Intelligence")}
-            </Link>
-          </Button>
-          <Button asChild size="sm">
-            <Link to="/generate">
-              <Dices />
-              {t("Skapa dataset", "Create dataset")}
-            </Link>
-          </Button>
+    <div className="route-view space-y-6">
+      <header className="flex items-center justify-between gap-2">
+        <h1>{t("Översikt", "Overview")}</h1>
+        <div className="flex items-center gap-5">
+          {signals && (
+            <time
+              dateTime={today}
+              className={`items-center gap-2 text-[13px] text-muted-foreground ${hasActivity ? "hidden sm:flex" : "flex"}`}
+            >
+              <CalendarDays className="size-4" />
+              {localDayLabel(today, language, { day: "numeric", month: "long", year: "numeric" })}
+            </time>
+          )}
+          {hasActivity && (
+            <Button variant="outline" size="sm" onClick={() => setShowActivity(!showActivity)}>
+              {showActivity ? <LayoutDashboard /> : <ChartNoAxesColumn />}
+              {showActivity
+                ? t("Till startsidan", "Back to home")
+                : t("Visa aktivitet", "View activity")}
+            </Button>
+          )}
         </div>
       </header>
-
-      <section
-        aria-label={t("Arbetsytans kvalitetsindikatorer", "Workspace quality indicators")}
-        className="grid grid-cols-2 border border-border/80 bg-card sm:grid-cols-4"
-      >
-        {metrics.map((metric, index) => {
-          const Icon = metric.icon;
-          return (
-            <div
-              key={metric.label}
-              className={`group relative min-w-0 p-4 transition-colors hover:bg-accent/35 sm:p-5 ${index > 0 ? "border-l border-border/70" : ""} ${index >= 2 ? "border-t border-border/70 sm:border-t-0" : ""}`}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-muted-foreground sm:text-[10px]">
-                  {metric.label}
-                </span>
-                <Icon className={`h-4 w-4 shrink-0 ${metric.accent}`} />
-              </div>
-              <div className="mt-3 font-display text-2xl font-semibold tabular-nums sm:text-3xl">
-                {metric.value}
-              </div>
-              <div className="mt-1 truncate text-[11px] text-muted-foreground">{metric.detail}</div>
-            </div>
-          );
-        })}
-      </section>
-
       {dataError && (
         <div
           role="status"
@@ -572,679 +549,740 @@ export function CommandCenterDashboard({
         </div>
       ) : null}
 
-      <section className="grid gap-4 xl:grid-cols-[minmax(0,1.65fr)_minmax(300px,0.75fr)]">
-        <Card className="overflow-hidden border-border/80">
-          <CardHeader className="flex flex-row items-start justify-between gap-3 border-b border-border/70 px-4 py-4 sm:px-5">
-            <div>
-              <div className="mb-1 flex items-center gap-2">
-                <Activity className="h-4 w-4 text-signal" />
-                <CardTitle className="font-display text-base">
-                  {t("Engineering pulse", "Engineering pulse")}
-                </CardTitle>
-              </div>
-              <CardDescription className="text-xs">
+      {!activityVisible ? (
+        <div className="space-y-8">
+          <section className="forge-intro relative isolate overflow-hidden rounded-xl border">
+            <div className="relative max-w-[32rem] px-5 py-6 sm:px-8 sm:py-9 xl:px-10 xl:py-10">
+              <h2 className="text-[clamp(1.6rem,2.4vw,2.2rem)] font-bold leading-tight tracking-[-0.045em]">
+                {t("Skapa syntetisk testdata", "Generate synthetic data")}
+              </h2>
+              <p className="mt-3 max-w-[25rem] text-[15px] leading-relaxed">
                 {t(
-                  "Faktisk aktivitet de senaste 14 dagarna.",
-                  "Recorded activity over the last 14 days.",
+                  "Välj bland 14 datatyper, anpassa fälten och exportera till CSV, JSON, SQL eller Excel.",
+                  "Choose from 14 data types, customize the fields and export to CSV, JSON, SQL or Excel.",
                 )}
-              </CardDescription>
-            </div>
-            <Badge variant="outline" className="shrink-0">
-              {t("Live från arbetsytan", "Workspace activity")}
-            </Badge>
-          </CardHeader>
-          <CardContent className="px-4 pb-4 pt-4 sm:px-5">
-            {!signals ? (
-              <div className="space-y-3">
-                <Skeleton className="h-28 w-full" />
-                <Skeleton className="h-4 w-2/3" />
-              </div>
-            ) : (
-              <>
-                <div
-                  role="group"
-                  aria-label={t(
-                    "Välj dag i aktivitetsgrafen",
-                    "Select a day in the activity graph",
-                  )}
-                  className="grid grid-cols-14 items-end gap-1 border-b border-border/70 pb-2"
-                >
-                  {dailyActivity.map((day) => {
-                    const total =
-                      day.data + day.tests + day.defects + day.artifacts + day.workspace;
-                    const chartHeight = total ? Math.max(8, (total / maxDailyEvents) * 78) : 2;
-                    const isSelected = focusedDay === day.date;
-                    const segments = [
-                      { key: "data", value: day.data, color: "bg-primary" },
-                      { key: "tests", value: day.tests, color: "bg-chart-2" },
-                      { key: "defects", value: day.defects, color: "bg-warning" },
-                      { key: "artifacts", value: day.artifacts, color: "bg-chart-3" },
-                      { key: "workspace", value: day.workspace, color: "bg-muted-foreground/55" },
-                    ];
-                    return (
-                      <button
-                        key={day.date}
-                        type="button"
-                        aria-pressed={isSelected}
-                        aria-label={`${localDayLabel(day.date, language, { weekday: "long", month: "short", day: "numeric" })}: ${total} ${t("händelser", "events")}`}
-                        title={`${localDayLabel(day.date, language, { weekday: "long", month: "short", day: "numeric" })} · ${total} ${t("händelser", "events")}`}
-                        onClick={() => setSelectedDay(day.date)}
-                        className={`group/day flex h-28 min-w-0 flex-col items-center justify-end gap-1 rounded-sm px-0.5 pb-1 transition-colors hover:bg-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${isSelected ? "bg-accent/45" : ""}`}
-                      >
-                        <div
-                          className="flex w-full max-w-5 flex-col justify-end overflow-hidden"
-                          style={{ height: `${chartHeight}px` }}
-                        >
-                          {segments.map((segment) =>
-                            segment.value > 0 ? (
-                              <span
-                                key={segment.key}
-                                className={`min-h-[2px] w-full ${segment.color} transition-[height] duration-300`}
-                                style={{ height: `${(segment.value / total) * chartHeight}px` }}
-                              />
-                            ) : null,
-                          )}
-                        </div>
-                        <span
-                          className={`font-mono text-[9px] tabular-nums ${isSelected ? "text-foreground" : "text-muted-foreground"}`}
-                        >
-                          {day.date.slice(8)}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-                <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5">
-                  {[
-                    ["bg-primary", t("Data", "Data")],
-                    ["bg-chart-2", t("Test", "Tests")],
-                    ["bg-warning", t("Defekter", "Defects")],
-                    ["bg-chart-3", t("Artefakter", "Artifacts")],
-                    ["bg-muted-foreground/55", t("Arbetsyta", "Workspace")],
-                  ].map(([color, label]) => (
-                    <span
-                      key={label}
-                      className="inline-flex items-center gap-1.5 text-[10px] text-muted-foreground"
-                    >
-                      <span className={`h-1.5 w-1.5 ${color}`} />
-                      {label}
-                    </span>
-                  ))}
-                  <span className="ml-auto font-mono text-[10px] text-muted-foreground">
-                    {localDayLabel(dailyActivity[0]?.date ?? today, language, {
-                      day: "numeric",
-                      month: "short",
-                    })}
-                    {" — "}
-                    {localDayLabel(today, language, { day: "numeric", month: "short" })}
-                  </span>
-                </div>
-                <div className="mt-4 border-t border-border/70 pt-3">
-                  <div className="mb-2 flex items-center justify-between gap-2">
-                    <span className="font-mono text-[9px] uppercase tracking-[0.13em] text-muted-foreground">
-                      {localDayLabel(focusedDay, language, {
-                        weekday: "long",
-                        month: "long",
-                        day: "numeric",
-                      })}
-                    </span>
-                    <span className="font-mono text-[10px] text-muted-foreground">
-                      {focusedEvents.length} {t("händelser", "events")}
-                    </span>
-                  </div>
-                  {focusedEvents.length ? (
-                    <div className="grid gap-2 sm:grid-cols-2">
-                      {focusedEvents.slice(0, 4).map((event) => (
-                        <Link
-                          key={event.id}
-                          to={event.destination}
-                          className="flex min-w-0 items-center gap-2 border border-border/65 bg-surface-subtle/55 px-2.5 py-2 transition-colors hover:border-primary/35 hover:bg-accent/50"
-                        >
-                          <EventIcon kind={event.kind} />
-                          <span className="min-w-0 flex-1">
-                            <span className="block truncate text-xs font-medium">
-                              {event.title}
-                            </span>
-                            <span className="block truncate text-[10px] text-muted-foreground">
-                              {event.detail}
-                            </span>
-                          </span>
-                          <ArrowUpRight className="h-3 w-3 shrink-0 text-muted-foreground" />
-                        </Link>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="py-2 text-xs text-muted-foreground">
-                      {t(
-                        "Ingen registrerad aktivitet den här dagen. Välj en annan dag i grafen.",
-                        "No recorded activity on this day. Select another day in the graph.",
-                      )}
-                    </p>
-                  )}
-                  {events.length === 0 && (
-                    <p className="mt-2 border-l-2 border-signal/60 pl-2.5 text-[11px] text-muted-foreground">
-                      {t(
-                        "Aktivitet visas när dataset, testkörningar eller QA-artefakter skapas.",
-                        "Activity appears when datasets, test runs or QA artifacts are created.",
-                      )}
-                    </p>
-                  )}
-                </div>
-              </>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card className="relative overflow-hidden border-primary/20">
-          <div className="pointer-events-none absolute right-0 top-0 h-32 w-32 bg-primary/5 [clip-path:polygon(25%_0,100%_0,100%_75%)]" />
-          <CardHeader className="relative pb-3">
-            <div className="mb-1 flex items-center gap-2 font-mono text-[9px] uppercase tracking-[0.15em] text-muted-foreground">
-              <Sparkles className="h-3.5 w-3.5 text-signal" />
-              {recommendation.eyebrow}
-            </div>
-            <CardTitle className="font-display text-xl leading-tight">
-              {recommendation.title}
-            </CardTitle>
-            <CardDescription className="max-w-sm text-xs leading-5">
-              {recommendation.detail}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="border-y border-border/70 py-3">
-              {currentDataset ? (
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="inline-flex items-center gap-2 text-xs">
-                      {currentDataset.validation.syntheticVerified ? (
-                        <CheckCircle2 className="h-4 w-4 text-success" />
-                      ) : (
-                        <TriangleAlert className="h-4 w-4 text-warning" />
-                      )}
-                      {t("Aktivt dataset", "Active dataset")}
-                    </span>
-                    <Badge
-                      variant={
-                        currentDataset.validation.syntheticVerified ? "secondary" : "outline"
-                      }
-                    >
-                      {currentDataset.validation.syntheticVerified
-                        ? t("Syntetiskt verifierat", "Synthetic verified")
-                        : t("Behöver granskas", "Review required")}
-                    </Badge>
-                  </div>
-                  <div className="grid grid-cols-3 gap-2 font-mono text-[10px]">
-                    <div className="border border-border/60 px-2 py-1.5">
-                      <span className="block text-muted-foreground">{t("Rader", "Rows")}</span>
-                      <span className="mt-0.5 block text-sm text-foreground">
-                        {currentDataset.validation.totalRows.toLocaleString()}
-                      </span>
-                    </div>
-                    <div className="border border-border/60 px-2 py-1.5">
-                      <span className="block text-muted-foreground">
-                        {t("Nullceller", "Null cells")}
-                      </span>
-                      <span className="mt-0.5 block text-sm text-foreground">
-                        {currentDataset.validation.nullCells.toLocaleString()}
-                      </span>
-                    </div>
-                    <div className="border border-border/60 px-2 py-1.5">
-                      <span className="block text-muted-foreground">
-                        {t("Dubbletter", "Duplicates")}
-                      </span>
-                      <span className="mt-0.5 block text-sm text-foreground">
-                        {currentDataset.validation.duplicateRows.toLocaleString()}
-                      </span>
-                    </div>
-                  </div>
-                  {currentDataset.validation.warnings.length > 0 && (
-                    <p className="text-[11px] text-warning">
-                      {currentDataset.validation.warnings.slice(0, 2).join(" · ")}
-                    </p>
-                  )}
-                </div>
-              ) : latestRun ? (
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="inline-flex items-center gap-2 text-xs">
-                      {latestRun.gatePassed ? (
-                        <CheckCircle2 className="h-4 w-4 text-success" />
-                      ) : (
-                        <TriangleAlert className="h-4 w-4 text-warning" />
-                      )}
-                      {t("Senaste kontraktstest", "Latest contract run")}
-                    </span>
-                    <Badge variant={latestRun.gatePassed ? "secondary" : "outline"}>
-                      {latestRun.gatePassed ? t("Godkänd", "Passed") : t("Granska", "Review")}
-                    </Badge>
-                  </div>
-                  <div className="grid grid-cols-3 gap-2 font-mono text-[10px]">
-                    <div className="border border-border/60 px-2 py-1.5">
-                      <span className="block text-muted-foreground">{t("Godkända", "Passed")}</span>
-                      <span className="mt-0.5 block text-sm text-success">{latestRun.passed}</span>
-                    </div>
-                    <div className="border border-border/60 px-2 py-1.5">
-                      <span className="block text-muted-foreground">
-                        {t("Misslyckade", "Failed")}
-                      </span>
-                      <span className="mt-0.5 block text-sm text-warning">{latestRun.failed}</span>
-                    </div>
-                    <div className="border border-border/60 px-2 py-1.5">
-                      <span className="block text-muted-foreground">
-                        {t("Fälttäckning", "Field coverage")}
-                      </span>
-                      <span className="mt-0.5 block text-sm text-foreground">
-                        {latestRun.fieldCoverage}%
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              ) : (
-                <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                  <CircleDashed className="h-4 w-4 shrink-0" />
-                  {t(
-                    "Valideringsresultat är inte tillgängligt ännu.",
-                    "Validation results are not available yet.",
-                  )}
-                </div>
-              )}
-            </div>
-            <Button asChild className="w-full justify-between">
-              <Link to={recommendation.to}>
-                <span className="inline-flex items-center gap-2">
-                  <RecommendationIcon className="h-4 w-4" />
-                  {t("Fortsätt arbetsflödet", "Continue workflow")}
-                </span>
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-            </Button>
-          </CardContent>
-        </Card>
-      </section>
-
-      <section className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(280px,0.85fr)]">
-        <Card className="overflow-hidden">
-          <CardHeader className="flex flex-row items-center justify-between gap-2 border-b border-border/70 px-4 py-3.5">
-            <div className="flex items-center gap-2">
-              <Database className="h-4 w-4 text-primary" />
-              <CardTitle className="font-display text-sm">
-                {t("Senaste dataset", "Recent datasets")}
-              </CardTitle>
-            </div>
-            <Button asChild variant="ghost" size="sm" className="h-7 px-2 text-[10px]">
-              <Link to="/datasets">
-                {t("Alla", "All")} <ArrowRight />
-              </Link>
-            </Button>
-          </CardHeader>
-          <CardContent className="space-y-1.5 p-3">
-            {dataStatus === "loading" ? (
-              <div className="space-y-2 p-2">
-                <Skeleton className="h-10 w-full" />
-                <Skeleton className="h-10 w-full" />
-              </div>
-            ) : recentDatasets.length ? (
-              recentDatasets.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => onResumeConfig(item.category, item.config)}
-                  className="group flex w-full items-center gap-2.5 border border-transparent px-2.5 py-2 text-left transition-colors hover:border-border hover:bg-accent/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center bg-primary/10 text-primary">
-                    <Database className="h-4 w-4" />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-xs font-medium">{item.name}</span>
-                    <span className="block truncate font-mono text-[9px] text-muted-foreground">
-                      {item.record_count.toLocaleString()} {t("rader", "rows")} ·{" "}
-                      {item.format ?? "preview"}
-                      {item.chaos?.enabled.length
-                        ? ` · ${t("Chaos", "Chaos")} ${item.chaos.intensity}%`
-                        : ""}
-                    </span>
-                  </span>
-                  <span className="hidden text-[9px] text-muted-foreground sm:block">
-                    {new Date(item.created_at).toLocaleDateString(sv ? "sv-SE" : "en-US")}
-                  </span>
-                  <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
-                </button>
-              ))
-            ) : (
-              <div className="px-2 py-5">
-                <div className="font-display text-sm">
-                  {t("Inga dataset ännu", "No datasets yet")}
-                </div>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {dataStatus === "error"
-                    ? t("Datasetlistan är otillgänglig.", "Dataset history is unavailable.")
-                    : t(
-                        "Dina senaste genereringar visas här.",
-                        "Your recent generations will appear here.",
-                      )}
-                </p>
-                {dataStatus === "ready" && (
-                  <Button asChild variant="link" size="sm" className="mt-2 h-auto p-0">
-                    <Link to="/generate">
-                      {t("Skapa första datasetet", "Create the first dataset")}
-                    </Link>
-                  </Button>
-                )}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card className="overflow-hidden">
-          <CardHeader className="flex flex-row items-center justify-between gap-2 border-b border-border/70 px-4 py-3.5">
-            <div className="flex items-center gap-2">
-              <ClipboardCheck className="h-4 w-4 text-chart-2" />
-              <CardTitle className="font-display text-sm">
-                {t("QA-aktivitet", "Testing activity")}
-              </CardTitle>
-            </div>
-            <Button asChild variant="ghost" size="sm" className="h-7 px-2 text-[10px]">
-              <Link to="/test-intelligence">
-                {t("Testverktyg", "Test tools")} <ArrowRight />
-              </Link>
-            </Button>
-          </CardHeader>
-          <CardContent className="space-y-1.5 p-3">
-            {!signals ? (
-              <div className="space-y-2 p-2">
-                <Skeleton className="h-10 w-full" />
-                <Skeleton className="h-10 w-full" />
-              </div>
-            ) : (
-              events
-                .filter((item) => item.kind === "quality" || item.kind === "defect")
-                .slice(0, 5)
-                .map((item) => (
-                  <Link
-                    key={item.id}
-                    to={item.destination}
-                    className="flex items-center gap-2.5 border border-transparent px-2.5 py-2 transition-colors hover:border-border hover:bg-accent/45"
-                  >
-                    <EventIcon kind={item.kind} />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-xs font-medium">{item.title}</span>
-                      <span className="block truncate text-[10px] text-muted-foreground">
-                        {item.detail}
-                      </span>
-                    </span>
-                    <span className="hidden font-mono text-[9px] text-muted-foreground sm:block">
-                      {new Date(item.timestamp).toLocaleDateString(sv ? "sv-SE" : "en-US")}
-                    </span>
+              </p>
+              <div className="mt-6 flex flex-wrap gap-3">
+                <Button asChild className="h-10 px-4 [&_svg]:size-[18px]">
+                  <Link to="/generate">
+                    <Plus />
+                    {t("Skapa dataset", "Create dataset")}
                   </Link>
-                ))
-            )}
-            {signals &&
-              events.filter((item) => item.kind === "quality" || item.kind === "defect").length ===
-                0 && (
-                <div className="px-2 py-5">
-                  <div className="font-display text-sm">
-                    {t("Inga QA-händelser ännu", "No QA activity yet")}
-                  </div>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {t(
-                      "Testkörningar, scenarier och defekter visas när de sparas.",
-                      "Runs, scenarios and defects will appear when saved.",
-                    )}
-                  </p>
-                  <Button asChild variant="link" size="sm" className="mt-2 h-auto p-0">
-                    <Link to="/test-intelligence">
-                      {t("Öppna testverktyg", "Open testing tools")}
-                    </Link>
-                  </Button>
-                </div>
-              )}
-          </CardContent>
-        </Card>
-
-        <Card className="overflow-hidden">
-          <CardHeader className="flex flex-row items-center justify-between gap-2 border-b border-border/70 px-4 py-3.5">
-            <div className="flex items-center gap-2">
-              <Archive className="h-4 w-4 text-chart-3" />
-              <CardTitle className="font-display text-sm">
-                {t("QA-artefakter", "QA artifacts")}
-              </CardTitle>
-            </div>
-            <Badge variant="outline">{signals ? recentArtifacts.length : "…"}</Badge>
-          </CardHeader>
-          <CardContent className="space-y-1.5 p-3">
-            {!signals ? (
-              <div className="space-y-2 p-2">
-                <Skeleton className="h-10 w-full" />
-                <Skeleton className="h-10 w-full" />
-              </div>
-            ) : recentArtifacts.length ? (
-              recentArtifacts.map((item) => (
-                <Link
-                  key={item.id}
-                  to="/test-intelligence"
-                  className="flex items-center gap-2.5 border border-transparent px-2.5 py-2 transition-colors hover:border-border hover:bg-accent/45"
+                </Button>
+                <Button
+                  asChild
+                  variant="outline"
+                  className="h-10 border-white/20 bg-white/5 px-4 font-medium text-white hover:border-white/40 hover:bg-white/10 hover:text-white"
                 >
-                  <FileCheck2 className="h-4 w-4 shrink-0 text-chart-3" />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-xs font-medium">{item.name}</span>
-                    <span className="block truncate text-[10px] text-muted-foreground">
-                      {item.detail}
-                    </span>
-                  </span>
-                  <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                </Link>
-              ))
-            ) : (
-              <div className="px-2 py-5">
-                <div className="font-display text-sm">
-                  {t("Inga sparade artefakter", "No saved artifacts")}
-                </div>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {t(
-                    "Jämförelser, testrecept och signerade rapporter visas här.",
-                    "Snapshots, recipes and signed reports will appear here.",
-                  )}
-                </p>
-                <Button asChild variant="link" size="sm" className="mt-2 h-auto p-0">
                   <Link to="/test-intelligence">
-                    {t("Utforska artefakter", "Explore artifacts")}
+                    <FlaskConical />
+                    {t("Testverktyg", "Test tools")}
                   </Link>
                 </Button>
               </div>
-            )}
-          </CardContent>
-        </Card>
-      </section>
-
-      <section className="grid gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(320px,0.8fr)]">
-        <Card className="overflow-hidden">
-          <CardHeader className="flex flex-row items-center justify-between gap-3 border-b border-border/70 px-4 py-4 sm:px-5">
-            <div>
-              <div className="mb-1 flex items-center gap-2">
-                <FolderKanban className="h-4 w-4 text-primary" />
-                <CardTitle className="font-display text-sm">
-                  {t("Projektaktivitet", "Project activity")}
-                </CardTitle>
-              </div>
-              <CardDescription className="text-xs">
-                {t(
-                  "Byt arbetskontext direkt från översikten.",
-                  "Switch project context without leaving the dashboard.",
-                )}
-              </CardDescription>
             </div>
-            <Badge variant="secondary">
-              {projects.length} {t("projekt", "projects")}
-            </Badge>
-          </CardHeader>
-          <CardContent className="grid gap-2 p-3 sm:grid-cols-2 sm:p-4">
-            {recentProjects.map((project) => {
-              const isActive = project.id === activeProject.id;
-              return (
-                <button
-                  key={project.id}
-                  type="button"
-                  aria-pressed={isActive}
-                  onClick={() => setActiveProject(project.id)}
-                  className={`flex min-w-0 items-center gap-3 border p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${isActive ? "border-primary/45 bg-primary/5" : "border-border/70 hover:border-primary/30 hover:bg-accent/35"}`}
+          </section>
+
+          {recentDatasets.length > 0 && (
+            <section className="space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="text-xl font-semibold">{t("Senaste dataset", "Recent datasets")}</h2>
+                <Link
+                  to="/datasets"
+                  className="inline-flex items-center gap-2 text-[13px] text-muted-foreground hover:text-foreground"
                 >
-                  <span
-                    className={`flex h-9 w-9 shrink-0 items-center justify-center ${isActive ? "bg-primary text-primary-foreground" : "bg-surface-subtle text-muted-foreground"}`}
+                  {t("Visa alla", "View all")} <ArrowRight className="size-4" />
+                </Link>
+              </div>
+              <div className="divide-y overflow-hidden rounded-lg border bg-card">
+                {recentDatasets.slice(0, 3).map((item) => (
+                  <button
+                    key={item.id}
+                    className="flex w-full items-center gap-3 px-4 py-4 text-left text-sm hover:bg-accent sm:px-5"
+                    onClick={() => onResumeConfig(item.category, item.config)}
                   >
-                    <FolderKanban className="h-4 w-4" />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-xs font-semibold">{project.name}</span>
-                    <span className="mt-0.5 block truncate font-mono text-[9px] uppercase tracking-wider text-muted-foreground">
-                      {project.environment} ·{" "}
-                      {project.status === "archived"
-                        ? t("arkiverat", "archived")
-                        : t("aktivt", "active")}
+                    <Database className="size-[18px] shrink-0 text-chart-2" />
+                    <span className="min-w-0 flex-1 truncate font-medium">{item.name}</span>
+                    <span className="text-xs text-muted-foreground">
+                      {item.record_count.toLocaleString(language)} {t("rader", "rows")}
                     </span>
-                  </span>
-                  {isActive ? (
-                    <CheckCircle2 className="h-4 w-4 shrink-0 text-success" />
-                  ) : (
-                    <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" />
-                  )}
-                </button>
+                    <span className="hidden w-40 text-center text-xs text-muted-foreground sm:block">
+                      {new Date(item.created_at).toLocaleString(language, {
+                        dateStyle: "medium",
+                        timeStyle: "short",
+                      })}
+                    </span>
+                    <ArrowUpRight className="size-4 shrink-0 text-muted-foreground" />
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+          <TemplatePreview />
+        </div>
+      ) : (
+        <>
+          <section
+            aria-label={t("Arbetsytans kvalitetsindikatorer", "Workspace quality indicators")}
+            className="grid grid-cols-2 rounded-lg border border-border/80 bg-card sm:grid-cols-4"
+          >
+            {metrics.map((metric, index) => {
+              const Icon = metric.icon;
+              return (
+                <div
+                  key={metric.label}
+                  className={`group relative min-w-0 p-4 transition-colors hover:bg-accent/35 sm:p-5 ${index > 0 ? "border-l border-border/70" : ""} ${index >= 2 ? "border-t border-border/70 sm:border-t-0" : ""}`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground sm:text-[11px]">
+                      {metric.label}
+                    </span>
+                    <Icon className={`h-4 w-4 shrink-0 ${metric.accent}`} />
+                  </div>
+                  <div className="mt-3 font-display text-2xl font-semibold tabular-nums sm:text-3xl">
+                    {metric.value}
+                  </div>
+                  <div className="mt-1 truncate text-[11px] text-muted-foreground">
+                    {metric.detail}
+                  </div>
+                </div>
               );
             })}
-            {recentProjects.length === 0 && (
-              <div className="px-2 py-5 text-xs text-muted-foreground">
-                {t(
-                  "Inga projekt finns i den här webbläsaren.",
-                  "No projects are stored in this browser.",
-                )}
-              </div>
-            )}
-          </CardContent>
-        </Card>
+          </section>
 
-        <Card className="overflow-hidden">
-          <CardHeader className="border-b border-border/70 px-4 py-4 sm:px-5">
-            <div className="mb-1 flex items-center gap-2">
-              <Activity className="h-4 w-4 text-signal" />
-              <CardTitle className="font-display text-sm">
-                {t("Användning & kapacitet", "Usage & capacity")}
-              </CardTitle>
-            </div>
-            <CardDescription className="text-xs">
-              {t(
-                "Summerat från tillgänglig data, utan uppskattningar.",
-                "Summarized from available records, with no estimates.",
-              )}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3 p-4 sm:px-5">
-            <div className="grid grid-cols-2 gap-2">
-              <div className="border border-border/70 p-3">
-                <span className="block text-[10px] text-muted-foreground">
-                  {t("Sparade konfigurationer", "Saved configurations")}
-                </span>
-                <span className="mt-1 block font-display text-xl font-semibold tabular-nums">
-                  {dataStatus === "ready"
-                    ? configurations.length
-                    : dataStatus === "loading"
-                      ? "…"
-                      : "—"}
-                </span>
-              </div>
-              <div className="border border-border/70 p-3">
-                <span className="block text-[10px] text-muted-foreground">
-                  {t("Testfall", "Test cases")}
-                </span>
-                <span className="mt-1 block font-display text-xl font-semibold tabular-nums">
-                  {signals ? scenarios.length.toLocaleString() : "…"}
-                </span>
-              </div>
-              <div className="border border-border/70 p-3">
-                <span className="block text-[10px] text-muted-foreground">
-                  {t("Sparade testkörningar", "Saved test runs")}
-                </span>
-                <span className="mt-1 block font-display text-xl font-semibold tabular-nums">
-                  {signals ? contractRuns.length.toLocaleString() : "…"}
-                </span>
-              </div>
-              <div className="border border-border/70 p-3">
-                <span className="block text-[10px] text-muted-foreground">
-                  {t("Aktiva API-nycklar", "Active API keys")}
-                </span>
-                <span className="mt-1 block font-display text-xl font-semibold tabular-nums">
-                  {apiKeyCount === undefined ? "—" : apiKeyCount.toLocaleString()}
-                </span>
-              </div>
-            </div>
-            {apiKeyCount === undefined && (
-              <p className="text-[10px] text-muted-foreground">
-                {t(
-                  "API-nyckelstatistik kräver inloggat molnkonto.",
-                  "API key usage requires a signed-in cloud account.",
+          <section className="grid gap-4 xl:grid-cols-[minmax(0,1.65fr)_minmax(300px,0.75fr)]">
+            <Card className="overflow-hidden border-border/80">
+              <CardHeader className="flex flex-row items-start justify-between gap-3 border-b border-border/70 px-4 py-4 sm:px-5">
+                <div>
+                  <div className="mb-1 flex items-center gap-2">
+                    <Activity className="h-4 w-4 text-primary" />
+                    <CardTitle className="font-display text-base">
+                      {t("Aktivitet", "Activity")}
+                    </CardTitle>
+                  </div>
+                  <CardDescription className="text-xs">
+                    {t(
+                      "Faktisk aktivitet de senaste 14 dagarna.",
+                      "Recorded activity over the last 14 days.",
+                    )}
+                  </CardDescription>
+                </div>
+                <Badge variant="outline" className="shrink-0">
+                  {t("Live från arbetsytan", "Workspace activity")}
+                </Badge>
+              </CardHeader>
+              <CardContent className="px-4 pb-4 pt-4 sm:px-5">
+                {!signals ? (
+                  <div className="space-y-3">
+                    <Skeleton className="h-28 w-full" />
+                    <Skeleton className="h-4 w-2/3" />
+                  </div>
+                ) : (
+                  <>
+                    <div
+                      role="group"
+                      aria-label={t(
+                        "Välj dag i aktivitetsgrafen",
+                        "Select a day in the activity graph",
+                      )}
+                      className="grid grid-cols-14 items-end gap-1 border-b border-border/70 pb-2"
+                    >
+                      {dailyActivity.map((day) => {
+                        const total =
+                          day.data + day.tests + day.defects + day.artifacts + day.workspace;
+                        const chartHeight = total ? Math.max(8, (total / maxDailyEvents) * 78) : 2;
+                        const isSelected = focusedDay === day.date;
+                        const segments = [
+                          { key: "data", value: day.data, color: "bg-primary" },
+                          { key: "tests", value: day.tests, color: "bg-chart-2" },
+                          { key: "defects", value: day.defects, color: "bg-warning" },
+                          { key: "artifacts", value: day.artifacts, color: "bg-chart-3" },
+                          {
+                            key: "workspace",
+                            value: day.workspace,
+                            color: "bg-muted-foreground/55",
+                          },
+                        ];
+                        return (
+                          <button
+                            key={day.date}
+                            type="button"
+                            aria-pressed={isSelected}
+                            aria-label={`${localDayLabel(day.date, language, { weekday: "long", month: "short", day: "numeric" })}: ${total} ${t("händelser", "events")}`}
+                            title={`${localDayLabel(day.date, language, { weekday: "long", month: "short", day: "numeric" })} · ${total} ${t("händelser", "events")}`}
+                            onClick={() => setSelectedDay(day.date)}
+                            className={`group/day flex h-28 min-w-0 flex-col items-center justify-end gap-1 rounded-sm px-0.5 pb-1 transition-colors hover:bg-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${isSelected ? "bg-accent/45" : ""}`}
+                          >
+                            <div
+                              className="flex w-full max-w-5 flex-col justify-end overflow-hidden"
+                              style={{ height: `${chartHeight}px` }}
+                            >
+                              {segments.map((segment) =>
+                                segment.value > 0 ? (
+                                  <span
+                                    key={segment.key}
+                                    className={`min-h-[2px] w-full ${segment.color} transition-[height] duration-300`}
+                                    style={{ height: `${(segment.value / total) * chartHeight}px` }}
+                                  />
+                                ) : null,
+                              )}
+                            </div>
+                            <span
+                              className={`font-mono text-[11px] tabular-nums ${isSelected ? "text-foreground" : "text-muted-foreground"}`}
+                            >
+                              {day.date.slice(8)}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5">
+                      {[
+                        ["bg-primary", t("Data", "Data")],
+                        ["bg-chart-2", t("Test", "Tests")],
+                        ["bg-warning", t("Defekter", "Defects")],
+                        ["bg-chart-3", t("Artefakter", "Artifacts")],
+                        ["bg-muted-foreground/55", t("Arbetsyta", "Workspace")],
+                      ].map(([color, label]) => (
+                        <span
+                          key={label}
+                          className="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground"
+                        >
+                          <span className={`h-1.5 w-1.5 ${color}`} />
+                          {label}
+                        </span>
+                      ))}
+                      <span className="ml-auto font-mono text-[11px] text-muted-foreground">
+                        {localDayLabel(dailyActivity[0]?.date ?? today, language, {
+                          day: "numeric",
+                          month: "short",
+                        })}
+                        {" — "}
+                        {localDayLabel(today, language, { day: "numeric", month: "short" })}
+                      </span>
+                    </div>
+                    <div className="mt-4 border-t border-border/70 pt-3">
+                      <div className="mb-2 flex items-center justify-between gap-2">
+                        <span className="font-mono text-[11px] uppercase tracking-[0.13em] text-muted-foreground">
+                          {localDayLabel(focusedDay, language, {
+                            weekday: "long",
+                            month: "long",
+                            day: "numeric",
+                          })}
+                        </span>
+                        <span className="font-mono text-[11px] text-muted-foreground">
+                          {focusedEvents.length} {t("händelser", "events")}
+                        </span>
+                      </div>
+                      {focusedEvents.length ? (
+                        <div className="grid gap-2 sm:grid-cols-2">
+                          {focusedEvents.slice(0, 4).map((event) => (
+                            <Link
+                              key={event.id}
+                              to={event.destination}
+                              className="flex min-w-0 items-center gap-2 border border-border/65 bg-surface-subtle/55 px-2.5 py-2 transition-colors hover:border-primary/35 hover:bg-accent/50"
+                            >
+                              <EventIcon kind={event.kind} />
+                              <span className="min-w-0 flex-1">
+                                <span className="block truncate text-xs font-medium">
+                                  {event.title}
+                                </span>
+                                <span className="block truncate text-[11px] text-muted-foreground">
+                                  {event.detail}
+                                </span>
+                              </span>
+                              <ArrowUpRight className="h-3 w-3 shrink-0 text-muted-foreground" />
+                            </Link>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="py-2 text-xs text-muted-foreground">
+                          {t(
+                            "Ingen registrerad aktivitet den här dagen. Välj en annan dag i grafen.",
+                            "No recorded activity on this day. Select another day in the graph.",
+                          )}
+                        </p>
+                      )}
+                      {events.length === 0 && (
+                        <p className="mt-2 border-l-2 border-signal/60 pl-2.5 text-[11px] text-muted-foreground">
+                          {t(
+                            "Aktivitet visas när dataset, testkörningar eller QA-artefakter skapas.",
+                            "Activity appears when datasets, test runs or QA artifacts are created.",
+                          )}
+                        </p>
+                      )}
+                    </div>
+                  </>
                 )}
-              </p>
-            )}
-            <div className="flex items-center justify-between border-t border-border/70 pt-3 text-xs">
-              <span className="text-muted-foreground">
-                {t("Rader i datasetshistoriken", "Rows in dataset history")}
-              </span>
-              <span className="font-mono font-medium tabular-nums">
-                {dataStatus === "ready" ? totalRows.toLocaleString() : "—"}
-              </span>
-            </div>
-          </CardContent>
-        </Card>
-      </section>
+              </CardContent>
+            </Card>
 
-      <section
-        className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4"
-        aria-label={t("Snabbåtgärder", "Quick actions")}
-      >
-        {[
-          {
-            to: "/generate" as const,
-            icon: Dices,
-            label: t("Generera data", "Generate data"),
-            detail: t("Ny syntetisk dataset", "New synthetic dataset"),
-          },
-          {
-            to: "/test-intelligence" as const,
-            icon: ClipboardCheck,
-            label: t("Skapa testfall", "Create test cases"),
-            detail: t("Bygg QA-scenarier", "Build QA scenarios"),
-          },
-          {
-            to: "/datasets" as const,
-            icon: Database,
-            label: t("Återanvänd data", "Reuse data"),
-            detail: t("Sparade dataset och config", "Saved datasets and configs"),
-          },
-          {
-            to: "/templates" as const,
-            icon: Layers3,
-            label: t("Utforska mallar", "Explore templates"),
-            detail: t("Börja med färdiga profiler", "Start from a preset"),
-          },
-        ].map((action) => {
-          const Icon = action.icon;
-          return (
-            <Link
-              key={action.to}
-              to={action.to}
-              className="group flex items-center gap-3 border border-border/80 bg-card px-3.5 py-3 transition-[border-color,background-color,transform] hover:-translate-y-0.5 hover:border-primary/35 hover:bg-accent/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
-                <Icon className="h-4 w-4" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-xs font-semibold">{action.label}</span>
-                <span className="block truncate text-[10px] text-muted-foreground">
-                  {action.detail}
-                </span>
-              </span>
-              <ArrowRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
-            </Link>
-          );
-        })}
-      </section>
+            <Card className="relative overflow-hidden border-primary/20">
+              <div className="pointer-events-none absolute right-0 top-0 h-32 w-32 bg-primary/5 [clip-path:polygon(25%_0,100%_0,100%_75%)]" />
+              <CardHeader className="relative pb-3">
+                <div className="mb-1 flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.15em] text-muted-foreground">
+                  <Sparkles className="h-3.5 w-3.5 text-primary" />
+                  {recommendation.eyebrow}
+                </div>
+                <CardTitle className="font-display text-xl leading-tight">
+                  {recommendation.title}
+                </CardTitle>
+                <CardDescription className="max-w-sm text-xs leading-5">
+                  {recommendation.detail}
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="border-y border-border/70 py-3">
+                  {currentDataset ? (
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="inline-flex items-center gap-2 text-xs">
+                          {currentDataset.validation.syntheticVerified ? (
+                            <CheckCircle2 className="h-4 w-4 text-success" />
+                          ) : (
+                            <TriangleAlert className="h-4 w-4 text-warning" />
+                          )}
+                          {t("Aktivt dataset", "Active dataset")}
+                        </span>
+                        <Badge
+                          variant={
+                            currentDataset.validation.syntheticVerified ? "secondary" : "outline"
+                          }
+                        >
+                          {currentDataset.validation.syntheticVerified
+                            ? t("Syntetiskt verifierat", "Synthetic verified")
+                            : t("Behöver granskas", "Review required")}
+                        </Badge>
+                      </div>
+                      <div className="grid grid-cols-3 gap-2 font-mono text-[11px]">
+                        <div className="border border-border/60 px-2 py-1.5">
+                          <span className="block text-muted-foreground">{t("Rader", "Rows")}</span>
+                          <span className="mt-0.5 block text-sm text-foreground">
+                            {currentDataset.validation.totalRows.toLocaleString()}
+                          </span>
+                        </div>
+                        <div className="border border-border/60 px-2 py-1.5">
+                          <span className="block text-muted-foreground">
+                            {t("Nullceller", "Null cells")}
+                          </span>
+                          <span className="mt-0.5 block text-sm text-foreground">
+                            {currentDataset.validation.nullCells.toLocaleString()}
+                          </span>
+                        </div>
+                        <div className="border border-border/60 px-2 py-1.5">
+                          <span className="block text-muted-foreground">
+                            {t("Dubbletter", "Duplicates")}
+                          </span>
+                          <span className="mt-0.5 block text-sm text-foreground">
+                            {currentDataset.validation.duplicateRows.toLocaleString()}
+                          </span>
+                        </div>
+                      </div>
+                      {currentDataset.validation.warnings.length > 0 && (
+                        <p className="text-[11px] text-warning">
+                          {currentDataset.validation.warnings.slice(0, 2).join(" · ")}
+                        </p>
+                      )}
+                    </div>
+                  ) : latestRun ? (
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="inline-flex items-center gap-2 text-xs">
+                          {latestRun.gatePassed ? (
+                            <CheckCircle2 className="h-4 w-4 text-success" />
+                          ) : (
+                            <TriangleAlert className="h-4 w-4 text-warning" />
+                          )}
+                          {t("Senaste kontraktstest", "Latest contract run")}
+                        </span>
+                        <Badge variant={latestRun.gatePassed ? "secondary" : "outline"}>
+                          {latestRun.gatePassed ? t("Godkänd", "Passed") : t("Granska", "Review")}
+                        </Badge>
+                      </div>
+                      <div className="grid grid-cols-3 gap-2 font-mono text-[11px]">
+                        <div className="border border-border/60 px-2 py-1.5">
+                          <span className="block text-muted-foreground">
+                            {t("Godkända", "Passed")}
+                          </span>
+                          <span className="mt-0.5 block text-sm text-success">
+                            {latestRun.passed}
+                          </span>
+                        </div>
+                        <div className="border border-border/60 px-2 py-1.5">
+                          <span className="block text-muted-foreground">
+                            {t("Misslyckade", "Failed")}
+                          </span>
+                          <span className="mt-0.5 block text-sm text-warning">
+                            {latestRun.failed}
+                          </span>
+                        </div>
+                        <div className="border border-border/60 px-2 py-1.5">
+                          <span className="block text-muted-foreground">
+                            {t("Fälttäckning", "Field coverage")}
+                          </span>
+                          <span className="mt-0.5 block text-sm text-foreground">
+                            {latestRun.fieldCoverage}%
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                      <CircleDashed className="h-4 w-4 shrink-0" />
+                      {t(
+                        "Valideringsresultat är inte tillgängligt ännu.",
+                        "Validation results are not available yet.",
+                      )}
+                    </div>
+                  )}
+                </div>
+                <Button asChild className="w-full justify-between">
+                  <Link to={recommendation.to}>
+                    <span className="inline-flex items-center gap-2">
+                      <RecommendationIcon className="h-4 w-4" />
+                      {t("Fortsätt arbetsflödet", "Continue workflow")}
+                    </span>
+                    <ArrowRight className="h-4 w-4" />
+                  </Link>
+                </Button>
+              </CardContent>
+            </Card>
+          </section>
+
+          <section className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(280px,0.85fr)]">
+            <Card className="overflow-hidden">
+              <CardHeader className="flex flex-row items-center justify-between gap-2 border-b border-border/70 px-4 py-3.5">
+                <div className="flex items-center gap-2">
+                  <Database className="h-4 w-4 text-primary" />
+                  <CardTitle className="font-display text-sm">
+                    {t("Senaste dataset", "Recent datasets")}
+                  </CardTitle>
+                </div>
+                <Button asChild variant="ghost" size="sm" className="h-7 px-2 text-[11px]">
+                  <Link to="/datasets">
+                    {t("Alla", "All")} <ArrowRight />
+                  </Link>
+                </Button>
+              </CardHeader>
+              <CardContent className="space-y-1.5 p-3">
+                {dataStatus === "loading" ? (
+                  <div className="space-y-2 p-2">
+                    <Skeleton className="h-10 w-full" />
+                    <Skeleton className="h-10 w-full" />
+                  </div>
+                ) : recentDatasets.length ? (
+                  recentDatasets.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => onResumeConfig(item.category, item.config)}
+                      className="group flex w-full items-center gap-2.5 border border-transparent px-2.5 py-2 text-left transition-colors hover:border-border hover:bg-accent/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center bg-primary/10 text-primary">
+                        <Database className="h-4 w-4" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-xs font-medium">{item.name}</span>
+                        <span className="block truncate font-mono text-[11px] text-muted-foreground">
+                          {item.record_count.toLocaleString()} {t("rader", "rows")} ·{" "}
+                          {item.format ?? "preview"}
+                          {item.chaos?.enabled.length
+                            ? ` · ${t("Chaos", "Chaos")} ${item.chaos.intensity}%`
+                            : ""}
+                        </span>
+                      </span>
+                      <span className="hidden text-[11px] text-muted-foreground sm:block">
+                        {new Date(item.created_at).toLocaleDateString(sv ? "sv-SE" : "en-US")}
+                      </span>
+                      <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
+                    </button>
+                  ))
+                ) : (
+                  <div className="px-2 py-5">
+                    <div className="font-display text-sm">
+                      {t("Inga dataset ännu", "No datasets yet")}
+                    </div>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {dataStatus === "error"
+                        ? t("Datasetlistan är otillgänglig.", "Dataset history is unavailable.")
+                        : t(
+                            "Dina senaste genereringar visas här.",
+                            "Your recent generations will appear here.",
+                          )}
+                    </p>
+                    {dataStatus === "ready" && (
+                      <Button asChild variant="link" size="sm" className="mt-2 h-auto p-0">
+                        <Link to="/generate">
+                          {t("Skapa första datasetet", "Create the first dataset")}
+                        </Link>
+                      </Button>
+                    )}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            <Card className="overflow-hidden">
+              <CardHeader className="flex flex-row items-center justify-between gap-2 border-b border-border/70 px-4 py-3.5">
+                <div className="flex items-center gap-2">
+                  <ClipboardCheck className="h-4 w-4 text-chart-2" />
+                  <CardTitle className="font-display text-sm">
+                    {t("QA-aktivitet", "Testing activity")}
+                  </CardTitle>
+                </div>
+                <Button asChild variant="ghost" size="sm" className="h-7 px-2 text-[11px]">
+                  <Link to="/test-intelligence">
+                    {t("Testverktyg", "Test tools")} <ArrowRight />
+                  </Link>
+                </Button>
+              </CardHeader>
+              <CardContent className="space-y-1.5 p-3">
+                {!signals ? (
+                  <div className="space-y-2 p-2">
+                    <Skeleton className="h-10 w-full" />
+                    <Skeleton className="h-10 w-full" />
+                  </div>
+                ) : (
+                  events
+                    .filter((item) => item.kind === "quality" || item.kind === "defect")
+                    .slice(0, 5)
+                    .map((item) => (
+                      <Link
+                        key={item.id}
+                        to={item.destination}
+                        className="flex items-center gap-2.5 border border-transparent px-2.5 py-2 transition-colors hover:border-border hover:bg-accent/45"
+                      >
+                        <EventIcon kind={item.kind} />
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-xs font-medium">{item.title}</span>
+                          <span className="block truncate text-[11px] text-muted-foreground">
+                            {item.detail}
+                          </span>
+                        </span>
+                        <span className="hidden font-mono text-[11px] text-muted-foreground sm:block">
+                          {new Date(item.timestamp).toLocaleDateString(sv ? "sv-SE" : "en-US")}
+                        </span>
+                      </Link>
+                    ))
+                )}
+                {signals &&
+                  events.filter((item) => item.kind === "quality" || item.kind === "defect")
+                    .length === 0 && (
+                    <div className="px-2 py-5">
+                      <div className="font-display text-sm">
+                        {t("Inga QA-händelser ännu", "No QA activity yet")}
+                      </div>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        {t(
+                          "Testkörningar, scenarier och defekter visas när de sparas.",
+                          "Runs, scenarios and defects will appear when saved.",
+                        )}
+                      </p>
+                      <Button asChild variant="link" size="sm" className="mt-2 h-auto p-0">
+                        <Link to="/test-intelligence">
+                          {t("Öppna testverktyg", "Open testing tools")}
+                        </Link>
+                      </Button>
+                    </div>
+                  )}
+              </CardContent>
+            </Card>
+
+            <Card className="overflow-hidden">
+              <CardHeader className="flex flex-row items-center justify-between gap-2 border-b border-border/70 px-4 py-3.5">
+                <div className="flex items-center gap-2">
+                  <Archive className="h-4 w-4 text-chart-3" />
+                  <CardTitle className="font-display text-sm">
+                    {t("QA-artefakter", "QA artifacts")}
+                  </CardTitle>
+                </div>
+                <Badge variant="outline">{signals ? recentArtifacts.length : "…"}</Badge>
+              </CardHeader>
+              <CardContent className="space-y-1.5 p-3">
+                {!signals ? (
+                  <div className="space-y-2 p-2">
+                    <Skeleton className="h-10 w-full" />
+                    <Skeleton className="h-10 w-full" />
+                  </div>
+                ) : recentArtifacts.length ? (
+                  recentArtifacts.map((item) => (
+                    <Link
+                      key={item.id}
+                      to="/test-intelligence"
+                      className="flex items-center gap-2.5 border border-transparent px-2.5 py-2 transition-colors hover:border-border hover:bg-accent/45"
+                    >
+                      <FileCheck2 className="h-4 w-4 shrink-0 text-chart-3" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-xs font-medium">{item.name}</span>
+                        <span className="block truncate text-[11px] text-muted-foreground">
+                          {item.detail}
+                        </span>
+                      </span>
+                      <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                    </Link>
+                  ))
+                ) : (
+                  <div className="px-2 py-5">
+                    <div className="font-display text-sm">
+                      {t("Inga sparade artefakter", "No saved artifacts")}
+                    </div>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {t(
+                        "Jämförelser, testrecept och signerade rapporter visas här.",
+                        "Snapshots, recipes and signed reports will appear here.",
+                      )}
+                    </p>
+                    <Button asChild variant="link" size="sm" className="mt-2 h-auto p-0">
+                      <Link to="/test-intelligence">
+                        {t("Utforska artefakter", "Explore artifacts")}
+                      </Link>
+                    </Button>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </section>
+
+          <section className="grid gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(320px,0.8fr)]">
+            <Card className="overflow-hidden">
+              <CardHeader className="flex flex-row items-center justify-between gap-3 border-b border-border/70 px-4 py-4 sm:px-5">
+                <div>
+                  <div className="mb-1 flex items-center gap-2">
+                    <FolderKanban className="h-4 w-4 text-primary" />
+                    <CardTitle className="font-display text-sm">
+                      {t("Projektaktivitet", "Project activity")}
+                    </CardTitle>
+                  </div>
+                  <CardDescription className="text-xs">
+                    {t(
+                      "Byt arbetskontext direkt från översikten.",
+                      "Switch project context without leaving the dashboard.",
+                    )}
+                  </CardDescription>
+                </div>
+                <Badge variant="secondary">
+                  {projects.length} {t("projekt", "projects")}
+                </Badge>
+              </CardHeader>
+              <CardContent className="grid gap-2 p-3 sm:grid-cols-2 sm:p-4">
+                {recentProjects.map((project) => {
+                  const isActive = project.id === activeProject.id;
+                  return (
+                    <button
+                      key={project.id}
+                      type="button"
+                      aria-pressed={isActive}
+                      onClick={() => setActiveProject(project.id)}
+                      className={`flex min-w-0 items-center gap-3 border p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${isActive ? "border-primary/45 bg-primary/5" : "border-border/70 hover:border-primary/30 hover:bg-accent/35"}`}
+                    >
+                      <span
+                        className={`flex h-9 w-9 shrink-0 items-center justify-center ${isActive ? "bg-primary text-primary-foreground" : "bg-surface-subtle text-muted-foreground"}`}
+                      >
+                        <FolderKanban className="h-4 w-4" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-xs font-semibold">{project.name}</span>
+                        <span className="mt-0.5 block truncate font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
+                          {project.environment} ·{" "}
+                          {project.status === "archived"
+                            ? t("arkiverat", "archived")
+                            : t("aktivt", "active")}
+                        </span>
+                      </span>
+                      {isActive ? (
+                        <CheckCircle2 className="h-4 w-4 shrink-0 text-success" />
+                      ) : (
+                        <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+                      )}
+                    </button>
+                  );
+                })}
+                {recentProjects.length === 0 && (
+                  <div className="px-2 py-5 text-xs text-muted-foreground">
+                    {t(
+                      "Inga projekt finns i den här webbläsaren.",
+                      "No projects are stored in this browser.",
+                    )}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            <Card className="overflow-hidden">
+              <CardHeader className="border-b border-border/70 px-4 py-4 sm:px-5">
+                <div className="mb-1 flex items-center gap-2">
+                  <Activity className="h-4 w-4 text-primary" />
+                  <CardTitle className="font-display text-sm">
+                    {t("Användning & kapacitet", "Usage & capacity")}
+                  </CardTitle>
+                </div>
+                <CardDescription className="text-xs">
+                  {t(
+                    "Summerat från tillgänglig data, utan uppskattningar.",
+                    "Summarized from available records, with no estimates.",
+                  )}
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3 p-4 sm:px-5">
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="border border-border/70 p-3">
+                    <span className="block text-[11px] text-muted-foreground">
+                      {t("Sparade konfigurationer", "Saved configurations")}
+                    </span>
+                    <span className="mt-1 block font-display text-xl font-semibold tabular-nums">
+                      {dataStatus === "ready"
+                        ? configurations.length
+                        : dataStatus === "loading"
+                          ? "…"
+                          : "—"}
+                    </span>
+                  </div>
+                  <div className="border border-border/70 p-3">
+                    <span className="block text-[11px] text-muted-foreground">
+                      {t("Testfall", "Test cases")}
+                    </span>
+                    <span className="mt-1 block font-display text-xl font-semibold tabular-nums">
+                      {signals ? scenarios.length.toLocaleString() : "…"}
+                    </span>
+                  </div>
+                  <div className="border border-border/70 p-3">
+                    <span className="block text-[11px] text-muted-foreground">
+                      {t("Sparade testkörningar", "Saved test runs")}
+                    </span>
+                    <span className="mt-1 block font-display text-xl font-semibold tabular-nums">
+                      {signals ? contractRuns.length.toLocaleString() : "…"}
+                    </span>
+                  </div>
+                  <div className="border border-border/70 p-3">
+                    <span className="block text-[11px] text-muted-foreground">
+                      {t("Aktiva API-nycklar", "Active API keys")}
+                    </span>
+                    <span className="mt-1 block font-display text-xl font-semibold tabular-nums">
+                      {apiKeyCount === undefined ? "—" : apiKeyCount.toLocaleString()}
+                    </span>
+                  </div>
+                </div>
+                {apiKeyCount === undefined && (
+                  <p className="text-[11px] text-muted-foreground">
+                    {t(
+                      "API-nyckelstatistik kräver inloggat molnkonto.",
+                      "API key usage requires a signed-in cloud account.",
+                    )}
+                  </p>
+                )}
+                <div className="flex items-center justify-between border-t border-border/70 pt-3 text-xs">
+                  <span className="text-muted-foreground">
+                    {t("Rader i datasetshistoriken", "Rows in dataset history")}
+                  </span>
+                  <span className="font-mono font-medium tabular-nums">
+                    {dataStatus === "ready" ? totalRows.toLocaleString() : "—"}
+                  </span>
+                </div>
+              </CardContent>
+            </Card>
+          </section>
+        </>
+      )}
     </div>
   );
 }

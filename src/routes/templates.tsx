@@ -12,7 +12,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { PRESET_TEMPLATES } from "@/lib/generator/templates";
+import { PRESET_TEMPLATES, templateSize } from "@/lib/generator/templates";
 import { GENERATOR_CATEGORIES, getGeneratorCategoryLabel } from "@/lib/generator/types";
 import type { GeneratorCategory, PresetTemplate } from "@/lib/generator/types";
 import { useAppPrefs } from "@/lib/i18n";
@@ -115,7 +115,7 @@ function TemplatesPage() {
               <div className="flex items-center justify-between gap-2">
                 <Badge variant="secondary">{getGeneratorCategoryLabel(tpl.category, lang)}</Badge>
                 <span className="font-mono text-xs text-muted-foreground">
-                  {tpl.config.count ?? 50} {t("rader", "rows")}
+                  {templateSize(tpl).rows} {t("rader", "rows")}
                 </span>
               </div>
               <CardTitle className="pt-2 font-display text-base">

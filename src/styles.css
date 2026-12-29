@@ -309,3 +309,52 @@
   text-transform: uppercase;
   color: var(--steel);
 }
+
+.forge-intro {
+  color: oklch(0.985 0.001 260);
+  border-color: oklch(0.335 0.011 85);
+  background: linear-gradient(
+    110deg,
+    oklch(0.239 0.005 260),
+    oklch(0.197 0.004 260) 50%,
+    oklch(0.226 0.013 85)
+  );
+}
+.forge-intro p {
+  color: oklch(0.794 0.007 260);
+}
+.forge-intro::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 0 auto;
+  width: min(58%, 35.5rem);
+  background: url("/forge-layers.svg") no-repeat 60% center / auto 100%;
+  mask-image: linear-gradient(to right, transparent, black 28%);
+}
+@media (min-width: 640px) and (max-width: 940px), (min-width: 1024px) and (max-width: 1180px) {
+  .forge-intro::before {
+    width: 45%;
+    background-position: 64% center;
+    background-size: auto min(100%, 14rem);
+  }
+  .forge-intro > div {
+    max-width: 60%;
+  }
+}
+@media (max-width: 639px) {
+  .forge-intro::before {
+    width: 100%;
+    height: 9.5rem;
+    background-size: auto 100%;
+    background-position: calc(50% - 1.65rem) center;
+    mask-image: linear-gradient(to bottom, black 65%, transparent);
+  }
+  .forge-intro > div {
+    padding-top: 9.25rem;
+  }
+  .forge-intro a {
+    padding-inline: 0.65rem;
+    font-size: 0.8125rem;
+  }
+}

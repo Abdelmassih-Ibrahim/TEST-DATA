@@ -1,3 +1,4 @@
+import { PRESET_TEMPLATES, templateSize } from "@/lib/generator/templates";
 import type { ChaosConfig } from "@/lib/generator/types";
 import { describe, expect, it } from "vitest";
 import { createDefaultConfig } from "@/lib/generator/defaults";
@@ -243,5 +244,19 @@ describe("synthetic data generator", () => {
       ]),
     );
     expect(model?.candidates).toHaveLength(3);
+  });
+});
+
+describe("template preview", () => {
+  it.each(PRESET_TEMPLATES)("reports the actual table and row counts for $id", (preset) => {
+    const dataset = generateDataset({
+      ...createDefaultConfig(preset.category),
+      ...preset.config,
+      randomization: "deterministic",
+    });
+    expect(templateSize(preset)).toEqual({
+      rows: dataset.validation.totalRows,
+      tables: dataset.tables.length,
+    });
   });
 });

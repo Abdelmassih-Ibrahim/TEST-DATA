@@ -254,3 +254,10 @@ export const PRESET_TEMPLATES: PresetTemplate[] = [
     },
   },
 ];
+
+export function templateSize(preset: PresetTemplate) {
+  const { count = 50, relational } = preset.config;
+  if (!relational?.enabled) return { rows: count, tables: 1 };
+  const orders = count * relational.ordersPerCustomer;
+  return { rows: count + orders + orders * relational.transactionsPerOrder, tables: 3 };
+}
