@@ -148,10 +148,15 @@ export function incrementUsage(
   const month = new Date().toISOString().slice(0, 7);
   const counters = loadArray<UsageCounter & { projectId: string }>(keys.usage);
   const index = counters.findIndex((item) => item.projectId === projectId && item.month === month);
-  const current =
-    index >= 0
-      ? counters[index]
-      : { projectId, month, datasets: 0, apiRequests: 0, exports: 0, users: 1, storageBytes: 0 };
+  const current = counters[index] ?? {
+    projectId,
+    month,
+    datasets: 0,
+    apiRequests: 0,
+    exports: 0,
+    users: 1,
+    storageBytes: 0,
+  };
   current[field] += amount;
   if (index >= 0) counters[index] = current;
   else counters.push(current);

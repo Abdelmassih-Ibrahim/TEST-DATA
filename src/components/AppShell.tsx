@@ -85,7 +85,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [notifications, setNotifications] = useState<CollaborationNotification[]>([]);
   const unreadCount = notifications.filter((item) => !item.read).length;
-  const currentPage = NAV_GROUPS.flatMap((group) => group.items).find((item) =>
+  const currentPage = NAV_GROUPS.map((group) => group.items).flat().find((item) =>
     item.to === "/" ? pathname === "/" : pathname.startsWith(item.to),
   );
   const initials = user?.email?.slice(0, 2).toUpperCase() ?? "DF";

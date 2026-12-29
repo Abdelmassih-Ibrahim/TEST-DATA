@@ -5,7 +5,6 @@ import { useAuth } from "@/lib/auth";
 import { CommandCenterDashboard } from "@/components/CommandCenterDashboard";
 import type { DashboardConfiguration, DashboardDataset } from "@/components/CommandCenterDashboard";
 import { getCloudOverview } from "@/lib/cloud.functions";
-import type { GeneratorCategory } from "@/lib/generator/types";
 import { useWorkspace } from "@/lib/workspace-store";
 import { useAppPrefs } from "@/lib/i18n";
 import { isGeneratorConfig } from "@/lib/test-intelligence/workflows";
@@ -89,9 +88,9 @@ function DashboardPage() {
       }))
     : localConfigs;
 
-  const resumeConfig = (category: GeneratorCategory, config: unknown) => {
+  const resumeConfig = (category: string, config: unknown) => {
     const generatorConfig = stripChaosMetadata(config);
-    if (!isGeneratorConfig(generatorConfig)) {
+    if (!isGeneratorConfig(generatorConfig) || generatorConfig.category !== category) {
       toast.error(
         lang === "sv"
           ? "Den sparade datasetkonfigurationen är ogiltig och kunde inte öppnas."

@@ -21,7 +21,7 @@ export interface LocalDatasetRecord {
   lifecycle?: "draft" | "generated" | "validated" | "assigned" | "used" | "archived";
   project_id?: string;
   environment?: WorkspaceEnvironment;
-  chaos?: ChaosReport;
+  chaos?: ChaosReport | undefined;
 }
 
 export interface LocalConfigRecord {
@@ -89,7 +89,10 @@ interface WorkspaceContextValue {
   lockActiveEnvironment: () => void;
   unlockActiveEnvironment: () => void;
   activityLog: WorkspaceActivity[];
-  updateDatasetLifecycle: (id: string, lifecycle: LocalDatasetRecord["lifecycle"]) => void;
+  updateDatasetLifecycle: (
+    id: string,
+    lifecycle: NonNullable<LocalDatasetRecord["lifecycle"]>,
+  ) => void;
 }
 
 const WorkspaceContext = createContext<WorkspaceContextValue | null>(null);
@@ -243,7 +246,10 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     persistDatasets(localDatasets.filter((d) => d.id !== id));
   };
 
-  const updateDatasetLifecycle = (id: string, lifecycle: LocalDatasetRecord["lifecycle"]) => {
+  const updateDatasetLifecycle = (
+    id: string,
+    lifecycle: NonNullable<LocalDatasetRecord["lifecycle"]>,
+  ) => {
     const next = localDatasets.map((dataset) =>
       dataset.id === id ? { ...dataset, lifecycle, updated_at: new Date().toISOString() } : dataset,
     );

@@ -44,7 +44,7 @@ describe("enterprise foundation", () => {
   });
 
   it("enforces finite plan limits and allows enterprise limits", () => {
-    expect(exceedsPlanLimit(COMMERCIAL_PLANS[0], "datasetsPerMonth", 100)).toBe(true);
-    expect(exceedsPlanLimit(COMMERCIAL_PLANS[2], "datasetsPerMonth", 1000000)).toBe(false);
+    expect(exceedsPlanLimit(COMMERCIAL_PLANS[0]!, "datasetsPerMonth", 100)).toBe(true);
+    expect(exceedsPlanLimit(COMMERCIAL_PLANS[2]!, "datasetsPerMonth", 1000000)).toBe(false);
   });
 });

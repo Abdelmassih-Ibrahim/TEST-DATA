@@ -234,7 +234,7 @@ function SettingsPage() {
     if (activeOrganization.members.some((member) => member.email.toLowerCase() === email)) return;
     const member: EnterpriseMember = {
       id: `member_${Date.now()}_${Math.floor(Math.random() * 9999)}`,
-      name: email.split("@")[0],
+      name: email.split("@")[0] || email,
       email,
       role: memberRole,
       status: "invited",
@@ -751,10 +751,11 @@ function SettingsPage() {
           {(() => {
             const profile =
               DOMAIN_PROFILES.find((item) => item.id === activeDomainProfile) ?? DOMAIN_PROFILES[0];
+            if (!profile) return null;
             return (
               <div className="rounded-md bg-surface-subtle p-3 text-sm">
                 <div className="font-medium">
-                  {lang === "sv" ? profile.reportTemplate : profile.reportTemplate}
+                  {profile.reportTemplate}
                 </div>
                 <div className="mt-1 text-xs text-muted-foreground">
                   {profile.rules.join(" · ")}

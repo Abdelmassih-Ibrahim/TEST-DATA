@@ -168,9 +168,9 @@ function parseRequirements(
       .map((item, index) => {
         const value = item as Record<string, unknown>;
         return {
-          id: String(value.id ?? value.key ?? `REQ-${index + 1}`),
-          title: String(value.title ?? value.name ?? "").trim(),
-          description: String(value.description ?? ""),
+          id: String(value["id"] ?? value["key"] ?? `REQ-${index + 1}`),
+          title: String(value["title"] ?? value["name"] ?? "").trim(),
+          description: String(value["description"] ?? ""),
         };
       })
       .filter((item) => item.title);
@@ -198,7 +198,7 @@ function parseRequirements(
     cells.push(value);
     return cells;
   };
-  const header = parseRow(rows[0]).map((cell) => cell.trim().toLowerCase());
+  const header = parseRow(rows[0]!).map((cell) => cell.trim().toLowerCase());
   const hasHeader = header.some((cell) =>
     ["id", "key", "title", "name", "description"].includes(cell),
   );
@@ -330,27 +330,27 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
           suites: suiteRecords,
           activePlanId: plan.id,
           cases: (old.cases ?? []).map((item, index) => ({
-            id: String(item.id ?? `TC-${index + 1}`),
+            id: String(item["id"] ?? `TC-${index + 1}`),
             planId: plan.id,
-            suiteId: String(item.suite ?? suiteRecords[0].id),
-            title: String(item.title ?? "Legacy test case"),
+            suiteId: String(item["suite"] ?? suiteRecords[0]!.id),
+            title: String(item["title"] ?? "Legacy test case"),
             description: "",
-            priority: (item.priority as Priority) ?? "medium",
-            preconditions: String(item.preconditions ?? ""),
-            steps: Array.isArray(item.steps) ? item.steps.map(String) : [],
-            stepStatuses: Array.isArray(item.stepStatuses)
-              ? (item.stepStatuses as RunStatus[])
-              : Array.isArray(item.stepStatus)
-                ? (item.stepStatus as RunStatus[])
-                : Array.isArray(item.steps)
-                  ? item.steps.map(() => "untested" as RunStatus)
+            priority: (item["priority"] as Priority) ?? "medium",
+            preconditions: String(item["preconditions"] ?? ""),
+            steps: Array.isArray(item["steps"]) ? item["steps"].map(String) : [],
+            stepStatuses: Array.isArray(item["stepStatuses"])
+              ? (item["stepStatuses"] as RunStatus[])
+              : Array.isArray(item["stepStatus"])
+                ? (item["stepStatus"] as RunStatus[])
+                : Array.isArray(item["steps"])
+                  ? item["steps"].map(() => "untested" as RunStatus)
                   : [],
             testData: "",
             fieldName: "",
-            expected: String(item.expected ?? ""),
+            expected: String(item["expected"] ?? ""),
             actualResult: "",
-            status: (item.status as Status) ?? "untested",
-            assignee: String(item.assignee ?? ""),
+            status: (item["status"] as Status) ?? "untested",
+            assignee: String(item["assignee"] ?? ""),
             tags: [],
             environment: activeProject.environment,
             datasetId: "",
@@ -358,8 +358,8 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
             requirementIds: [],
             bugIds: [],
             failureNote: "",
-            evidence: Array.isArray(item.evidence) ? (item.evidence as Evidence[]) : [],
-            comments: Array.isArray(item.comments) ? (item.comments as Comment[]) : [],
+            evidence: Array.isArray(item["evidence"]) ? (item["evidence"] as Evidence[]) : [],
+            comments: Array.isArray(item["comments"]) ? (item["comments"] as Comment[]) : [],
           })),
           runs: [],
         };
@@ -1130,27 +1130,29 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
       status: "running",
       createdAt: new Date().toISOString(),
       evidence: [],
-      datasetSnapshot: runDatasetId
+      ...(runDatasetId
         ? {
-            datasetId: runDatasetId,
-            configSignature: JSON.stringify(
-              dataset?.id === runDatasetId
-                ? dataset.config
-                : (selectedRunDataset?.config ?? config),
-            ),
-            fields:
-              dataset?.id === runDatasetId
-                ? dataset.tables.flatMap((table) =>
-                    table.columns.map((column) => ({
-                      table: table.name,
-                      field: column.key,
-                      type: column.type,
-                      required: column.required,
-                    })),
-                  )
-                : [],
+            datasetSnapshot: {
+              datasetId: runDatasetId,
+              configSignature: JSON.stringify(
+                dataset?.id === runDatasetId
+                  ? dataset.config
+                  : (selectedRunDataset?.config ?? config),
+              ),
+              fields:
+                dataset?.id === runDatasetId
+                  ? dataset.tables.flatMap((table) =>
+                      table.columns.map((column) => ({
+                        table: table.name,
+                        field: column.key,
+                        type: column.type,
+                        required: column.required,
+                      })),
+                    )
+                  : [],
+            },
           }
-        : undefined,
+        : {}),
       results: caseScope.map((item) => ({
         caseId: item.id,
         status: "untested",
@@ -2073,7 +2075,7 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
                     onChange={(event) => setRunName(event.target.value)}
                     placeholder={t("Namn på körningen (valfritt)", "Run name (optional)")}
                   />
-                  <Button onClick={createRun} disabled={!planCases.length || !!activeRun}>
+                  <Button onClick={() => createRun()} disabled={!planCases.length || !!activeRun}>
                     <Play className="mr-1.5 h-4 w-4" />
                     {t("Spara körning", "Save run")}
                   </Button>
@@ -2580,7 +2582,7 @@ export default function TestManagementCenter({ language }: { language: "sv" | "e
                   onChange={(event) => setRunName(event.target.value)}
                   placeholder={t("Namn på körningen", "Run name")}
                 />
-                <Button onClick={createRun} disabled={!allPlanCases.length || !!activeRun}>
+                <Button onClick={() => createRun()} disabled={!allPlanCases.length || !!activeRun}>
                   <Play className="mr-1 h-4 w-4" />
                   {t("Starta vald körning", "Start selected run")}
                 </Button>

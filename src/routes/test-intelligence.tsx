@@ -964,9 +964,7 @@ function TestIntelligencePage() {
         </TabsContent>
 
         <TabsContent value="manage" className="pt-4">
-          <TabsContent value="management">
-            <TestManagementCenter language={lang} />
-          </TabsContent>
+          <TestManagementCenter language={lang} />
         </TabsContent>
 
         <TabsContent value="release" className="pt-4">

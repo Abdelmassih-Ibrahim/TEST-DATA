@@ -19,7 +19,7 @@ import { getGeneratorCategoryLabel } from "@/lib/generator/types";
 import type { GeneratorCategory, GeneratorConfig } from "@/lib/generator/types";
 import { readChaosReportFromConfig, stripChaosMetadata } from "@/lib/generator/quality";
 import { useAppPrefs } from "@/lib/i18n";
-import { useWorkspace } from "@/lib/workspace-store";
+import { useWorkspace, type LocalDatasetRecord } from "@/lib/workspace-store";
 import { isGeneratorConfig } from "@/lib/test-intelligence/workflows";
 
 export const Route = createFileRoute("/datasets")({
@@ -43,7 +43,7 @@ export const Route = createFileRoute("/datasets")({
 });
 
 function DatasetsPage() {
-  const { t } = useAppPrefs();
+  const { t, lang } = useAppPrefs();
   const { user, setAuthModalOpen } = useAuth();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -265,11 +265,11 @@ function DatasetsPage() {
                           <span>{t("Livscykel", "Lifecycle")}:</span>
                           <select
                             className="rounded border border-border bg-background px-1.5 py-0.5 text-[11px]"
-                            value={ds.lifecycle ?? "generated"}
+                            value={("lifecycle" in ds && ds.lifecycle) || "generated"}
                             onChange={(event) =>
                               updateDatasetLifecycle(
                                 ds.id,
-                                event.target.value as typeof ds.lifecycle,
+                                event.target.value as NonNullable<LocalDatasetRecord["lifecycle"]>,
                               )
                             }
                             aria-label={t("Datasetets livscykel", "Dataset lifecycle")}

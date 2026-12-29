@@ -1,3 +1,4 @@
+import type { ChaosConfig } from "@/lib/generator/types";
 import { describe, expect, it } from "vitest";
 import { createDefaultConfig } from "@/lib/generator/defaults";
 import { generateDataset } from "@/lib/generator/engine";
@@ -12,7 +13,7 @@ describe("synthetic data generator", () => {
     const dataset = generateDataset(config);
     const emails = dataset.tables.flatMap((table) =>
       table.rows
-        .map((row) => row.email)
+        .map((row) => row["email"])
         .filter((email): email is string => typeof email === "string"),
     );
 
@@ -42,10 +43,10 @@ describe("synthetic data generator", () => {
     expect(
       rows.every(
         (row) =>
-          typeof row.first_name === "string" &&
-          FRUIT_NAMES.sv.includes(row.first_name) &&
-          typeof row.last_name === "string" &&
-          FLOWER_NAMES.sv.includes(row.last_name),
+          typeof row["first_name"] === "string" &&
+          FRUIT_NAMES.sv.includes(row["first_name"]) &&
+          typeof row["last_name"] === "string" &&
+          FLOWER_NAMES.sv.includes(row["last_name"]),
       ),
     ).toBe(true);
     expect(rows).toEqual(second.tables[0]!.rows);
@@ -71,16 +72,18 @@ describe("synthetic data generator", () => {
       nullPercentage: 0,
     }).tables[0]!.rows;
 
-    expect(usRows.every((row) => /^\+1 202-555-01\d{2}$/.test(String(row.phone)))).toBe(true);
-    expect(gbRows.every((row) => /^\+44 7700 900\d{3}$/.test(String(row.phone)))).toBe(true);
-    expect(seRows.every((row) => /^TEST-SE-\d{6}$/.test(String(row.phone)))).toBe(true);
+    expect(usRows.every((row) => /^\+1 202-555-01\d{2}$/.test(String(row["phone"])))).toBe(true);
+    expect(gbRows.every((row) => /^\+44 7700 900\d{3}$/.test(String(row["phone"])))).toBe(true);
+    expect(seRows.every((row) => /^TEST-SE-\d{6}$/.test(String(row["phone"])))).toBe(true);
   });
 
   it("keeps insurance report dates on or after incident dates", () => {
     const rows = generateDataset({ ...createDefaultConfig("insurance"), count: 100 }).tables[0]!
       .rows;
 
-    expect(rows.every((row) => String(row.reported_date) >= String(row.incident_date))).toBe(true);
+    expect(rows.every((row) => String(row["reported_date"]) >= String(row["incident_date"]))).toBe(
+      true,
+    );
   });
 
   it("generates IoT readings outside the sensor range when marked out of range", () => {
@@ -95,13 +98,13 @@ describe("synthetic data generator", () => {
       pressure: [80, 120],
       vibration: [0, 30],
     };
-    const outOfRangeRows = rows.filter((row) => row.quality === "out_of_range");
+    const outOfRangeRows = rows.filter((row) => row["quality"] === "out_of_range");
 
     expect(outOfRangeRows.length).toBeGreaterThan(0);
     expect(
       outOfRangeRows.every((row) => {
-        const [min, max] = ranges[String(row.sensor_type)]!;
-        return Number(row.reading_value) < min || Number(row.reading_value) > max;
+        const [min, max] = ranges[String(row["sensor_type"])]!;
+        return Number(row["reading_value"]) < min || Number(row["reading_value"]) > max;
       }),
     ).toBe(true);
   });
@@ -157,7 +160,7 @@ describe("synthetic data generator", () => {
         transactionsPerOrder: 2,
       },
     };
-    const chaos = {
+    const chaos: ChaosConfig = {
       intensity: 30,
       enabled: [
         "missing_values",
@@ -166,7 +169,7 @@ describe("synthetic data generator", () => {
         "extreme_values",
         "broken_relationships",
         "inconsistent_timestamps",
-      ] as const,
+      ],
     };
     const first = generateDataset(config, chaos);
     const second = generateDataset(config, chaos);

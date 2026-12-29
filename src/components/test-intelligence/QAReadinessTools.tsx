@@ -16,6 +16,7 @@ type QAState = {
     planId: string;
     title: string;
     priority: string;
+    status?: string;
     requirementIds?: string[];
   }>;
   requirements?: Array<{ id: string; title: string }>;

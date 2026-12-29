@@ -37,7 +37,7 @@ import {
   type TestScenario,
 } from "@/lib/test-intelligence/workflows";
 import { loadReportSnapshots, type ReportSnapshot } from "@/lib/report-snapshots";
-import type { ChaosReport, GeneratorCategory, GeneratedDataset } from "@/lib/generator/types";
+import type { ChaosReport, GeneratedDataset } from "@/lib/generator/types";
 import type { LocalProjectRecord, WorkspaceActivity } from "@/lib/workspace-store";
 
 type DataStatus = "loading" | "ready" | "error";
@@ -46,19 +46,19 @@ type ActivityKind = "data" | "quality" | "defect" | "artifact" | "workspace";
 export interface DashboardDataset {
   id: string;
   name: string;
-  category: GeneratorCategory;
+  category: string;
   record_count: number;
   format: string | null;
   config: unknown;
   created_at: string;
   project_id?: string;
-  chaos?: ChaosReport;
+  chaos?: ChaosReport | undefined;
 }
 
 export interface DashboardConfiguration {
   id: string;
   name: string;
-  category: GeneratorCategory;
+  category: string;
   favorite: boolean;
   config: unknown;
   updated_at: string;
@@ -95,7 +95,7 @@ interface DailyActivity {
 interface CommandCenterDashboardProps {
   language: "sv" | "en";
   dataStatus: DataStatus;
-  dataError?: string;
+  dataError?: string | undefined;
   datasets: DashboardDataset[];
   configurations: DashboardConfiguration[];
   projects: LocalProjectRecord[];
@@ -103,8 +103,8 @@ interface CommandCenterDashboardProps {
   setActiveProject: (id: string) => void;
   activityLog: WorkspaceActivity[];
   currentDataset: GeneratedDataset | null;
-  apiKeyCount?: number;
-  onResumeConfig: (category: GeneratorCategory, config: unknown) => void;
+  apiKeyCount?: number | undefined;
+  onResumeConfig: (category: string, config: unknown) => void;
 }
 
 const DAY_COUNT = 14;
