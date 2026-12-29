@@ -1,5 +1,14 @@
 import { useState } from "react";
-import { Archive, FolderClosed, Lock, MoreHorizontal, Plus, RotateCcw, Unlock } from "lucide-react";
+import {
+  Archive,
+  ChevronDown,
+  FolderClosed,
+  Lock,
+  MoreHorizontal,
+  Plus,
+  RotateCcw,
+  Unlock,
+} from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -16,6 +25,9 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
@@ -58,6 +70,19 @@ export function WorkspaceSwitcher() {
   );
   const environmentLocked = currentEnvironment?.status === "locked";
 
+  const environmentLabel = ENVIRONMENTS.find((item) => item.id === activeProject.environment)?.[
+    lang
+  ];
+  const locked = environmentLocked || activeProject.status === "archived";
+  const indicator = locked ? (
+    <Lock aria-label={t("Låst", "Locked")} className="size-3 text-warning" />
+  ) : (
+    <i className="size-[7px] shrink-0 rounded-full bg-success" />
+  );
+  const changeEnvironment = (value: string) => setActiveEnvironment(value as WorkspaceEnvironment);
+  const projectLabel = (project: typeof activeProject) =>
+    project.name + (project.status === "archived" ? ` · ${t("arkiverat", "archived")}` : "");
+
   const addProject = (event: React.FormEvent) => {
     event.preventDefault();
     const projectName = name.trim();
@@ -70,12 +95,12 @@ export function WorkspaceSwitcher() {
 
   return (
     <>
-      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-1 sm:flex sm:gap-2">
+      <div className="flex min-w-0 items-center gap-2">
         <FolderClosed className="hidden size-[17px] shrink-0 text-muted-foreground sm:block" />
         <Select value={activeProject.id} onValueChange={setActiveProject}>
           <SelectTrigger
             id="active-project"
-            className="h-7 w-auto min-w-0 max-w-full sm:h-9 border-0 bg-transparent px-1 text-[13px] font-semibold hover:bg-accent sm:max-w-56 sm:px-2 sm:text-sm"
+            className="hidden h-9 w-auto min-w-0 max-w-56 border-0 bg-transparent px-2 font-semibold hover:bg-accent sm:flex"
             aria-label={t("Välj projekt", "Select project")}
           >
             <SelectValue>{activeProject.name}</SelectValue>
@@ -83,30 +108,19 @@ export function WorkspaceSwitcher() {
           <SelectContent>
             {projects.map((project) => (
               <SelectItem key={project.id} value={project.id}>
-                {project.name}
-                {project.status === "archived" ? ` · ${t("arkiverat", "archived")}` : ""}
+                {projectLabel(project)}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
-        <span className="hidden text-muted-foreground/50 sm:inline">/</span>
-        <Select
-          value={activeProject.environment}
-          onValueChange={(v) => setActiveEnvironment(v as WorkspaceEnvironment)}
-        >
+        <Select value={activeProject.environment} onValueChange={changeEnvironment}>
           <SelectTrigger
             id="active-environment"
-            className="col-start-1 row-start-2 h-6 w-auto max-w-full justify-self-start sm:h-8 gap-1.5 border-0 bg-transparent px-1.5 text-xs hover:bg-accent sm:px-2 sm:text-[13px]"
+            className="hidden h-8 w-auto shrink-0 gap-2 rounded-full bg-card px-3 text-[13px] font-medium hover:bg-accent sm:flex"
             aria-label={t("Välj miljö", "Select environment")}
           >
-            {environmentLocked || activeProject.status === "archived" ? (
-              <Lock aria-label={t("Låst", "Locked")} className="size-3 text-warning" />
-            ) : (
-              <i className="size-[7px] shrink-0 rounded-full bg-success" />
-            )}
-            <SelectValue>
-              {ENVIRONMENTS.find((item) => item.id === activeProject.environment)?.[lang]}
-            </SelectValue>
+            {indicator}
+            <SelectValue>{environmentLabel}</SelectValue>
           </SelectTrigger>
           <SelectContent>
             {ENVIRONMENTS.map((environment) => (
@@ -118,16 +132,65 @@ export function WorkspaceSwitcher() {
         </Select>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="col-start-2 row-span-2 row-start-1 h-8 w-8 shrink-0"
-              aria-label={t("Projektåtgärder", "Project actions")}
+            <button
+              type="button"
+              className="flex h-12 min-w-0 items-center justify-between gap-1 rounded-md px-1 text-left hover:bg-accent sm:size-9 sm:justify-center sm:px-0"
             >
-              <MoreHorizontal className="h-4 w-4" />
-            </Button>
+              <span className="min-w-0 sm:hidden">
+                <span className="block truncate text-sm font-semibold">{activeProject.name}</span>
+                <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                  {indicator}
+                  {environmentLabel}
+                </span>
+              </span>
+              <ChevronDown className="size-4 shrink-0 text-muted-foreground sm:hidden" />
+              <MoreHorizontal aria-hidden className="hidden size-4 sm:inline" />
+              <span className="sr-only max-sm:hidden">
+                {t("Projektåtgärder", "Project actions")}
+              </span>
+            </button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-52">
+          <DropdownMenuContent
+            align="start"
+            sideOffset={8}
+            className="w-72 max-w-[calc(100vw-1rem)] rounded-lg p-1.5 sm:w-56 max-sm:[&_[role^=menuitem]]:min-h-11"
+          >
+            <div className="sm:hidden">
+              <DropdownMenuLabel className="text-xs text-muted-foreground">
+                {t("Välj projekt", "Select project")}
+              </DropdownMenuLabel>
+              <DropdownMenuRadioGroup value={activeProject.id} onValueChange={setActiveProject}>
+                {projects.map((project) => (
+                  <DropdownMenuRadioItem
+                    key={project.id}
+                    value={project.id}
+                    className="break-all data-[state=checked]:bg-sidebar-accent data-[state=checked]:text-sidebar-accent-foreground"
+                  >
+                    {projectLabel(project)}
+                  </DropdownMenuRadioItem>
+                ))}
+              </DropdownMenuRadioGroup>
+              <DropdownMenuSeparator />
+              <DropdownMenuLabel className="text-xs text-muted-foreground">
+                {t("Välj miljö", "Select environment")}
+              </DropdownMenuLabel>
+              <DropdownMenuRadioGroup
+                value={activeProject.environment}
+                onValueChange={changeEnvironment}
+                className="grid grid-cols-2 gap-1"
+              >
+                {ENVIRONMENTS.map((environment) => (
+                  <DropdownMenuRadioItem
+                    key={environment.id}
+                    value={environment.id}
+                    className="text-[13px] data-[state=checked]:bg-sidebar-accent data-[state=checked]:text-sidebar-accent-foreground"
+                  >
+                    {environment[lang]}
+                  </DropdownMenuRadioItem>
+                ))}
+              </DropdownMenuRadioGroup>
+              <DropdownMenuSeparator />
+            </div>
             <DropdownMenuItem onSelect={() => setCreateOpen(true)}>
               <Plus className="h-4 w-4" />
               {t("Skapa projekt", "Create project")}

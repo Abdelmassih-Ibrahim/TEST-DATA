@@ -80,7 +80,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const navContent = (small: boolean) => {
     const row = cn(
-      "flex h-11 w-full items-center gap-3 rounded-lg px-3 text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-accent transition-colors",
+      "relative flex h-11 w-full shrink-0 items-center gap-3.5 rounded-md px-3.5 text-[14px] font-medium text-sidebar-foreground/75 hover:text-foreground hover:bg-accent transition-colors",
       small && "justify-center px-0",
     );
     const navLink = ({ to, sv, en, icon: Icon }: (typeof navigation)[number]) => {
@@ -98,7 +98,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               "bg-sidebar-accent font-semibold text-sidebar-accent-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
           )}
         >
-          <Icon className="size-[18px] shrink-0" strokeWidth={1.8} />
+          <Icon className="size-[18px] shrink-0" strokeWidth={1.85} />
           <span className={small ? "sr-only" : ""}>{t(sv, en)}</span>
         </Link>
       );
@@ -108,7 +108,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <Link
           to="/"
           className={cn(
-            "flex h-16 shrink-0 items-center gap-2.5 px-6",
+            "flex h-16 shrink-0 items-center gap-2.5 border-b border-sidebar-border px-6",
             small && "justify-center px-0",
           )}
           onClick={() => setMobileOpen(false)}
@@ -121,7 +121,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </span>
         </Link>
         <nav
-          className="flex flex-1 flex-col gap-1 px-3 pb-3 pt-6"
+          className="workspace-nav flex flex-1 flex-col gap-1 px-3 pb-3 pt-7"
           aria-label={t("Huvudnavigering", "Primary navigation")}
         >
           <div className={small ? "sr-only" : "nav-caption"}>{t("Arbetsyta", "Workspace")}</div>
@@ -149,7 +149,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button
-                  className={cn(row, "h-14 px-2")}
+                  className={cn(row, "h-14", small ? "px-0" : "px-2")}
                   aria-label={t("Öppna konto", "Open account menu")}
                 >
                   <span className="grid size-8 shrink-0 place-items-center rounded-full bg-sidebar-accent text-xs font-bold text-sidebar-accent-foreground">
@@ -179,14 +179,14 @@ export function AppShell({ children }: { children: ReactNode }) {
             </DropdownMenu>
           ) : (
             <button
-              className={cn(row, "h-14 px-2")}
+              className={cn(row, "h-14", small ? "px-0" : "px-2")}
               aria-label={t("Logga in", "Sign in")}
               onClick={() => {
                 setMobileOpen(false);
                 setAuthModalOpen(true);
               }}
             >
-              <span className="grid size-9 shrink-0 place-items-center rounded-full border bg-muted">
+              <span className="grid size-9 shrink-0 place-items-center rounded-full border border-input bg-muted text-foreground">
                 <UserRound className="size-[18px]" />
               </span>
               {!small && (
@@ -225,13 +225,13 @@ export function AppShell({ children }: { children: ReactNode }) {
         {navContent(collapsed)}
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 items-center gap-1 border-b bg-background/95 px-2 backdrop-blur-md sm:gap-3 sm:px-5 xl:px-7">
+        <header className="sticky top-0 z-30 flex h-15 items-center gap-1 border-b bg-sidebar/95 px-1.5 backdrop-blur-md sm:h-16 sm:gap-2 sm:px-5 xl:px-7">
           <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
             <SheetTrigger asChild>
               <Button
                 variant="ghost"
                 size="icon"
-                className="shrink-0 lg:hidden"
+                className="size-11 shrink-0 lg:hidden [&_svg]:size-5"
                 aria-label={t("Öppna meny", "Open menu")}
               >
                 <Menu />
@@ -255,9 +255,9 @@ export function AppShell({ children }: { children: ReactNode }) {
           >
             <PanelLeft />
           </Button>
-          <div className="mr-1 hidden h-5 border-l lg:block" />
+          <div className="mx-1.5 hidden h-5 border-l lg:block" />
           <WorkspaceSwitcher />
-          <div className="ml-auto flex shrink-0 items-center text-muted-foreground sm:gap-1">
+          <div className="ml-auto flex shrink-0 items-center text-foreground/75 sm:gap-1 max-sm:[&>button]:size-11 max-sm:[&_svg]:size-[18px]">
             <GlobalCommandPalette />
             <Button
               size="icon"
@@ -312,7 +312,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="relative"
+                  className="relative [&_svg]:size-[18px]"
                   aria-label={
                     unreadCount
                       ? t(`${unreadCount} olästa notiser`, `${unreadCount} unread notifications`)

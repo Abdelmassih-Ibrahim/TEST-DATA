@@ -147,7 +147,7 @@ export function GlobalCommandPalette() {
       <Button
         variant="outline"
         size="sm"
-        className="h-9 w-9 shrink-0 justify-center gap-2 border-0 bg-transparent px-2 font-normal text-muted-foreground md:mr-3 md:w-56 md:justify-between md:border md:border-border md:bg-card md:px-3 xl:w-64"
+        className="h-9 w-9 shrink-0 justify-center gap-2 border-0 bg-transparent px-2 font-normal text-muted-foreground min-[900px]:mr-3 min-[900px]:w-52 min-[900px]:justify-between min-[900px]:border min-[900px]:border-input/75 min-[900px]:bg-background min-[900px]:px-3 xl:w-72"
         onClick={() => setOpen(true)}
         aria-label={t("Öppna kommandopalett", "Open command palette")}
         aria-keyshortcuts="Control+K Meta+K"
@@ -155,11 +155,11 @@ export function GlobalCommandPalette() {
       >
         <span className="inline-flex items-center gap-2">
           <Search className="h-3.5 w-3.5" />
-          <span className="hidden text-[13px] md:inline">
+          <span className="hidden text-[13px] min-[900px]:inline">
             {t("Sök i DataForge…", "Search DataForge…")}
           </span>
         </span>
-        <kbd className="pointer-events-none hidden rounded-sm border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px] md:inline-flex">
+        <kbd className="pointer-events-none hidden rounded-sm border border-border bg-muted px-1.5 py-0.5 font-mono text-[11px] min-[900px]:inline-flex">
           Ctrl K
         </kbd>
       </Button>
