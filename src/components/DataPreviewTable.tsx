@@ -1,8 +1,14 @@
 import { useMemo, useState } from "react";
+import { ColumnScrollButtons, ColumnViewport } from "@/components/ColumnScroll";
+import { useColumnScroll } from "@/hooks/use-column-scroll";
 import { toast } from "sonner";
 import {
   ArrowUpDown,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
   ArrowUp,
   ArrowDown,
   FlaskConical,
@@ -46,17 +52,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { downloadExport, serializeExport, type SqlDialect } from "@/lib/generator/exporters";
-import type { ExportFormat, GeneratedDataset } from "@/lib/generator/types";
+import type { ExportFormat, FieldType, GeneratedDataset } from "@/lib/generator/types";
 import { useAppPrefs } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
 import { appendExportAudit, evaluateDataPolicy } from "@/lib/data-governance";
 import { useWorkspace } from "@/lib/workspace-store";
 
@@ -75,6 +75,10 @@ interface Props {
   onExported?: (format: ExportFormat) => void;
 }
 
+function isNumeric(type: FieldType) {
+  return type === "number" || type === "currency";
+}
+
 export function DataPreviewTable({ dataset, isStale = false, onExported }: Props) {
   const { lang, t } = useAppPrefs();
   const { activeProject } = useWorkspace();
@@ -85,6 +89,7 @@ export function DataPreviewTable({ dataset, isStale = false, onExported }: Props
   const [page, setPage] = useState(1);
   const [hiddenCols, setHiddenCols] = useState<Record<string, boolean>>({});
   const [previewMode, setPreviewMode] = useState<"rows" | "universe">("rows");
+  const scroll = useColumnScroll(tableIdx, previewMode === "rows");
   const [sqlDialogOpen, setSqlDialogOpen] = useState(false);
   const [sqlDialect, setSqlDialect] = useState<SqlDialect>("sqlserver");
   const [createSqlTable, setCreateSqlTable] = useState(true);
@@ -127,7 +132,8 @@ export function DataPreviewTable({ dataset, isStale = false, onExported }: Props
   const pageSize = 10;
   const totalPages = Math.max(1, Math.ceil(filteredRows.length / pageSize));
   const safePage = Math.min(page, totalPages);
-  const pageRows = filteredRows.slice((safePage - 1) * pageSize, safePage * pageSize);
+  const start = (safePage - 1) * pageSize;
+  const pageRows = filteredRows.slice(start, start + pageSize);
 
   const toggleSort = (key: string) => {
     setPage(1);
@@ -229,7 +235,7 @@ export function DataPreviewTable({ dataset, isStale = false, onExported }: Props
 
   return (
     <>
-      <Card>
+      <Card className="@container">
         <CardHeader className="space-y-4 p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="step-heading">
@@ -342,8 +348,8 @@ export function DataPreviewTable({ dataset, isStale = false, onExported }: Props
 
           {previewMode === "rows" && (
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-                <div className="relative min-w-32 flex-1">
+              <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-2">
+                <div className="relative min-w-32 flex-1 @max-[28rem]:basis-full">
                   <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                   <Input
                     value={query}
@@ -361,7 +367,7 @@ export function DataPreviewTable({ dataset, isStale = false, onExported }: Props
                 <Popover>
                   <PopoverTrigger asChild>
                     <Button variant="outline" size="sm">
-                      <Columns3 className="mr-1.5 h-3.5 w-3.5" />
+                      <Columns3 />
                       {t("Kolumner", "Columns")} ({visibleCols.length}/{activeTable.columns.length})
                     </Button>
                   </PopoverTrigger>
@@ -382,6 +388,7 @@ export function DataPreviewTable({ dataset, isStale = false, onExported }: Props
                     </div>
                   </PopoverContent>
                 </Popover>
+                <ColumnScrollButtons scroll={scroll} />
               </div>
 
               {filtered && (
@@ -410,61 +417,69 @@ export function DataPreviewTable({ dataset, isStale = false, onExported }: Props
           </CardContent>
         ) : (
           <CardContent className="space-y-3 p-4 pt-0 sm:p-5 sm:pt-0">
-            <div className="overflow-x-auto rounded-md border border-border">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    {visibleCols.map((col) => (
-                      <TableHead
-                        key={col.key}
-                        className="h-10 whitespace-nowrap normal-case tracking-normal"
-                        aria-sort={
-                          sortCol === col.key ? (sortAsc ? "ascending" : "descending") : "none"
-                        }
-                      >
-                        <button
-                          type="button"
-                          onClick={() => toggleSort(col.key)}
-                          className="inline-flex items-center gap-1 font-mono text-xs hover:text-foreground"
-                        >
-                          {col.key}
-                          {sortCol === col.key ? (
-                            sortAsc ? (
-                              <ArrowUp className="size-3" />
-                            ) : (
-                              <ArrowDown className="size-3" />
-                            )
-                          ) : (
-                            <ArrowUpDown className="h-3 w-3 opacity-60" />
-                          )}
-                        </button>
-                      </TableHead>
-                    ))}
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {pageRows.length === 0 ? (
+            <div className="relative overflow-hidden rounded-md border">
+              <ColumnViewport scroll={scroll} label={t("Genererade rader", "Generated rows")}>
+                <table
+                  className="w-full text-[13px]"
+                  aria-label={t(activeTable.labelSv, activeTable.labelEn)}
+                >
+                  <TableHeader>
                     <TableRow>
-                      <TableCell
-                        colSpan={Math.max(1, visibleCols.length)}
-                        className="py-8 text-center text-sm text-muted-foreground"
-                      >
-                        {t("Inga matchande rader.", "No matching rows.")}
-                      </TableCell>
+                      {visibleCols.map((col) => (
+                        <TableHead
+                          key={col.key}
+                          scope="col"
+                          className={cn(
+                            "h-10 whitespace-nowrap bg-muted px-0 text-xs normal-case tracking-normal",
+                            sortCol === col.key &&
+                              "bg-sidebar-accent text-sidebar-accent-foreground",
+                          )}
+                          aria-sort={
+                            sortCol === col.key ? (sortAsc ? "ascending" : "descending") : "none"
+                          }
+                        >
+                          <button
+                            type="button"
+                            onClick={() => toggleSort(col.key)}
+                            className={cn(
+                              "flex h-10 w-full items-center gap-1.5 px-3.5 font-mono font-medium transition-colors hover:bg-accent hover:text-foreground focus-visible:-outline-offset-2",
+                              isNumeric(col.type) && "flex-row-reverse",
+                            )}
+                          >
+                            {col.key}
+                            {sortCol === col.key ? (
+                              sortAsc ? (
+                                <ArrowUp className="size-3" />
+                              ) : (
+                                <ArrowDown className="size-3" />
+                              )
+                            ) : (
+                              <ArrowUpDown className="size-3 opacity-70" />
+                            )}
+                          </button>
+                        </TableHead>
+                      ))}
                     </TableRow>
-                  ) : (
-                    pageRows.map((row, rIdx) => (
-                      <TableRow key={rIdx}>
+                  </TableHeader>
+                  <TableBody>
+                    {pageRows.map((row, rIdx) => (
+                      <TableRow key={rIdx} className="even:bg-surface-subtle/45 hover:bg-accent/70">
                         {visibleCols.map((col) => {
                           const val = row[col.key];
                           return (
                             <TableCell
                               key={col.key}
                               title={String(val ?? "NULL")}
-                              className="max-w-56 truncate font-mono text-xs first:text-chart-2"
+                              className={cn(
+                                "max-w-64 truncate px-3.5 py-2.5",
+                                col.type === "id" && "font-mono text-xs text-chart-2",
+                                col.type === "date" && "font-mono text-xs tabular-nums",
+                                isNumeric(col.type) &&
+                                  "text-right font-mono text-xs font-medium tabular-nums",
+                              )}
                             >
                               {val === null || val === undefined ? (
-                                <span className="rounded bg-warning/10 px-1 text-warning">
+                                <span className="rounded bg-warning/10 px-1 font-mono text-xs text-warning">
                                   NULL
                                 </span>
                               ) : (
@@ -474,36 +489,92 @@ export function DataPreviewTable({ dataset, isStale = false, onExported }: Props
                           );
                         })}
                       </TableRow>
-                    ))
+                    ))}
+                  </TableBody>
+                </table>
+              </ColumnViewport>
+              {!pageRows.length && (
+                <div className="flex flex-col items-center gap-2 py-8 text-sm text-muted-foreground">
+                  <Search className="size-5" />
+                  {t("Inga matchande rader.", "No matching rows.")}
+                  {filtered && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setQuery("");
+                        setPage(1);
+                      }}
+                    >
+                      {t("Rensa sökning", "Clear search")}
+                    </Button>
                   )}
-                </TableBody>
-              </Table>
+                </div>
+              )}
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-              <span>
-                {t("Sida", "Page")} {safePage} / {totalPages} ({filteredRows.length}{" "}
-                {t("rader", "rows")})
-              </span>
-              <div className="flex gap-1.5">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={safePage <= 1}
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+            {pageRows.length > 0 && (
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums text-muted-foreground">
+                <span aria-live="polite">
+                  <span className="font-medium text-foreground">
+                    {start + 1}–{start + pageRows.length}
+                  </span>{" "}
+                  {t("av", "of")} {filteredRows.length}{" "}
+                  {filteredRows.length === 1 ? t("rad", "row") : t("rader", "rows")}
+                </span>
+                <nav
+                  className="flex items-center gap-1"
+                  aria-label={t("Tabellsidor", "Table pages")}
                 >
-                  {t("Föregående", "Previous")}
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={safePage >= totalPages}
-                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                >
-                  {t("Nästa", "Next")}
-                </Button>
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    className="hidden @min-[28rem]:inline-flex"
+                    disabled={safePage <= 1}
+                    aria-label={t("Första sidan", "First page")}
+                    title={t("Första sidan", "First page")}
+                    onClick={() => setPage(1)}
+                  >
+                    <ChevronsLeft />
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    aria-label={t("Föregående", "Previous")}
+                    title={t("Föregående", "Previous")}
+                    disabled={safePage <= 1}
+                    onClick={() => setPage(safePage - 1)}
+                  >
+                    <ChevronLeft />
+                  </Button>
+                  <span className="px-2">
+                    <span className="sr-only @min-[28rem]:not-sr-only">{t("Sida", "Page")} </span>
+                    <span className="font-medium text-foreground">{safePage}</span> / {totalPages}
+                  </span>
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    aria-label={t("Nästa", "Next")}
+                    title={t("Nästa", "Next")}
+                    disabled={safePage >= totalPages}
+                    onClick={() => setPage(safePage + 1)}
+                  >
+                    <ChevronRight />
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    className="hidden @min-[28rem]:inline-flex"
+                    disabled={safePage >= totalPages}
+                    aria-label={t("Sista sidan", "Last page")}
+                    title={t("Sista sidan", "Last page")}
+                    onClick={() => setPage(totalPages)}
+                  >
+                    <ChevronsRight />
+                  </Button>
+                </nav>
               </div>
-            </div>
+            )}
           </CardContent>
         )}
       </Card>
