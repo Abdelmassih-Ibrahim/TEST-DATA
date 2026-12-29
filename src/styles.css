@@ -281,12 +281,12 @@
 
 .forge-intro {
   color: oklch(0.985 0.001 260);
-  border-color: oklch(0.335 0.011 85);
+  border-color: oklch(0.375 0.014 85);
   background: linear-gradient(
     110deg,
-    oklch(0.239 0.005 260),
-    oklch(0.197 0.004 260) 50%,
-    oklch(0.226 0.013 85)
+    oklch(0.255 0.011 260),
+    oklch(0.205 0.008 260) 46%,
+    oklch(0.247 0.021 85)
   );
 }
 .forge-intro p {
@@ -297,11 +297,11 @@
   position: absolute;
   z-index: -1;
   inset: 0 0 0 auto;
-  width: min(58%, 35.5rem);
-  background: url("/forge-layers.svg") no-repeat 60% center / auto 100%;
-  mask-image: linear-gradient(to right, transparent, black 28%);
+  width: min(60%, 42rem);
+  background: url("/forge-layers.svg") no-repeat right center / auto 103%;
+  mask-image: linear-gradient(to right, transparent, black 34%);
 }
-@media (min-width: 640px) and (max-width: 940px), (min-width: 1024px) and (max-width: 1180px) {
+@media (min-width: 640px) and (max-width: 980px), (min-width: 1024px) and (max-width: 1210px) {
   .forge-intro::before {
     width: 45%;
     background-position: 64% center;
@@ -314,18 +314,44 @@
 @media (max-width: 639px) {
   .forge-intro::before {
     width: 100%;
-    height: 9.5rem;
+    height: 7rem;
     background-size: auto 100%;
-    background-position: calc(50% - 1.65rem) center;
-    mask-image: linear-gradient(to bottom, black 65%, transparent);
+    background-position: calc(50% - 1.2rem) center;
+    mask-image:
+      linear-gradient(to bottom, black 65%, transparent),
+      linear-gradient(to right, transparent, black 24%, black 70%, transparent);
+    mask-size:
+      100% 100%,
+      16rem 100%;
+    mask-repeat: no-repeat;
+    mask-position:
+      center,
+      calc(50% - 1.2rem) center;
+    mask-composite: intersect;
   }
   .forge-intro > div {
-    padding-top: 9.25rem;
+    padding-top: 6.85rem;
   }
   .forge-intro a {
-    padding-inline: 0.65rem;
+    flex: 1;
+    gap: 0.35rem;
+    padding-inline: 0.25rem;
     font-size: 0.8125rem;
   }
+}
+
+@media (max-width: 360px) {
+  .forge-intro a svg {
+    display: none;
+  }
+}
+
+.template-choice[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: var(--signal);
 }
 
 .step-heading {

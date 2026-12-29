@@ -493,7 +493,7 @@ export function CommandCenterDashboard({
     events.length > 0 || configurations.length > 0 || Boolean(apiKeyCount) || projects.length > 1;
   const activityVisible = showActivity && hasActivity;
   return (
-    <div className="route-view space-y-6">
+    <div className="route-view space-y-4 sm:space-y-5">
       <header className="flex items-center justify-between gap-2">
         <h1>{t("Översikt", "Overview")}</h1>
         <div className="flex items-center gap-5">
@@ -550,20 +550,21 @@ export function CommandCenterDashboard({
       ) : null}
 
       {!activityVisible ? (
-        <div className="space-y-8">
+        <div className="space-y-6 sm:space-y-7">
           <section className="forge-intro relative isolate overflow-hidden rounded-xl border">
-            <div className="relative max-w-[32rem] px-5 py-6 sm:px-8 sm:py-9 xl:px-10 xl:py-10">
-              <h2 className="text-[clamp(1.6rem,2.4vw,2.2rem)] font-bold leading-tight tracking-[-0.045em]">
-                {t("Skapa syntetisk testdata", "Generate synthetic data")}
+            <div className="relative max-w-[34rem] px-4 py-5 sm:px-8 sm:py-8 xl:px-10 xl:py-9">
+              <h2 className="text-[clamp(1.875rem,3.35vw,3rem)] font-bold leading-[1.12] tracking-[-0.048em]">
+                {t("Skapa", "Generate")}{" "}
+                <span className="text-signal">{t("testdata", "test data")}</span>
               </h2>
-              <p className="mt-3 max-w-[25rem] text-[15px] leading-relaxed">
+              <p className="mt-2 max-w-[26rem] text-sm leading-relaxed sm:mt-3 sm:text-base">
                 {t(
-                  "Välj bland 14 datatyper, anpassa fälten och exportera till CSV, JSON, SQL eller Excel.",
-                  "Choose from 14 data types, customize the fields and export to CSV, JSON, SQL or Excel.",
+                  "Skapa syntetiska data med 14 datatyper. Exportera till CSV, JSON, SQL eller Excel.",
+                  "Create synthetic records from 14 data types. Export your results to CSV, JSON, SQL or Excel.",
                 )}
               </p>
-              <div className="mt-6 flex flex-wrap gap-3">
-                <Button asChild className="h-10 px-4 [&_svg]:size-[18px]">
+              <div className="mt-4 flex gap-2 sm:mt-6 sm:gap-3">
+                <Button asChild className="h-11 px-5 [&_svg]:size-[18px]">
                   <Link to="/generate">
                     <Plus />
                     {t("Skapa dataset", "Create dataset")}
@@ -572,7 +573,7 @@ export function CommandCenterDashboard({
                 <Button
                   asChild
                   variant="outline"
-                  className="h-10 border-white/20 bg-white/5 px-4 font-medium text-white hover:border-white/40 hover:bg-white/10 hover:text-white"
+                  className="h-11 border-white/20 bg-white/5 px-4 font-medium text-white hover:border-white/40 hover:bg-white/10 hover:text-white"
                 >
                   <Link to="/test-intelligence">
                     <FlaskConical />
