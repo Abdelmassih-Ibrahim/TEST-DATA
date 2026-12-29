@@ -2,6 +2,8 @@
 
 Hur testar man ett köpflöde utan att använda riktiga kunduppgifter? Jag byggde DataForge med AI-stöd under en kurs om GDPR. Verktyget skapar fiktiva data som går att exportera och använda i tester.
 
+![DataForge med förhandsvisning av en svensk kunddatabas](docs/overview.png)
+
 ## Så testas generatorn
 
 I ett köpflöde kan antalet rader stämma även om en beställning saknar en giltig kund. [Testsviten i Vitest](src/test/generator.test.ts) kontrollerar därför både korrekta och avsiktligt felaktiga data.
@@ -34,7 +36,7 @@ Efter [installationen](#kom-igång) kan du köra testerna med `npm run test`. [L
 
 ### Generera dataset
 
-I **Generate Data** kan du välja mellan 14 generatorprofiler:
+I **Skapa data** kan du välja mellan 14 generatorprofiler:
 
 - Persondata
 - Företag
@@ -57,7 +59,7 @@ komplexitetsnivå och tabellnamn.
 
 ### Reproducerbar och relationsbaserad data
 
-- **Deterministisk seed** gör att samma konfiguration kan återskapas.
+- **Återskapa data.** Nya poster i historiken sparar det startvärde (seed) och de inställningar för testfel som användes. Öppna posten i samma generatorversion för att få samma rader. Äldre poster kan sakna startvärdet.
 - **Relationsläge** kan skapa sammanhängande data, till exempel kunder, order
   och transaktioner.
 - **Valideringssammanfattning** visar radantal, nullvärden, dubbletter och
@@ -65,7 +67,7 @@ komplexitetsnivå och tabellnamn.
 
 ### Förhandsgranska och exportera
 
-Genererade tabeller kan granskas, sökas och sorteras innan export.
+Granska och sortera tabellen innan du exporterar. Om du söker i tabellen exporteras bara träffarna. Dolda kolumner följer inte med. Rensa sökningen och visa alla kolumner för att få hela tabellen.
 
 | Format | Användning |
 | --- | --- |
@@ -78,9 +80,9 @@ Genererade tabeller kan granskas, sökas och sorteras innan export.
 
 ### Mallar och dataset
 
-Förkonfigurerade mallar gör det snabbt att starta en generering. Dataset och
-konfigurationer kan sparas lokalt, öppnas igen i generatorn, dupliceras och
-tas bort från **My Datasets**.
+I **Mallar** kan du förhandsvisa alla 15 mallar och växla mellan tabeller som hör ihop. Välj **Använd mall** för att gå vidare till generatorn.
+
+I **Mina dataset** kan du öppna sparade inställningar och tidigare körningar. Lokal historik och lokala inställningar hör till det valda projektet och den valda miljön. Använd **Ctrl + K** för att söka efter mallar och sparade poster.
 
 ### Test Intelligence
 
@@ -152,7 +154,7 @@ TEST_BASE_URL=http://127.0.0.1:3000
 
 ## Användning
 
-1. Öppna **Generate Data**.
+1. Öppna **Skapa data**.
 2. Välj en generatorprofil eller en mall.
 3. Anpassa fält, mängd, seed och relationsinställningar.
 4. Generera datasetet och kontrollera valideringssammanfattningen.

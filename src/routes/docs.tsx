@@ -9,14 +9,12 @@ export const Route = createFileRoute("/docs")({
       { title: "Documentation — DataForge" },
       {
         name: "description",
-        content:
-          "Privacy, GDPR-conscious usage guidelines, synthetic ID guarantees, and export format reference.",
+        content: "Learn how DataForge generates test data, repeats a run and exports tables.",
       },
       { property: "og:title", content: "Documentation — DataForge" },
       {
         property: "og:description",
-        content:
-          "Privacy, GDPR-conscious usage guidelines, synthetic ID guarantees, and export format reference.",
+        content: "Learn how DataForge generates test data, repeats a run and exports tables.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -36,8 +34,8 @@ function DocsPage() {
         </h1>
         <p className="text-sm text-muted-foreground">
           {t(
-            "Så garanterar DataForge att all testdata förblir 100 % syntetisk.",
-            "How DataForge ensures all test data remains 100% synthetic.",
+            "Så skapar du fiktiva testdata, upprepar en körning och exporterar tabeller.",
+            "Learn how to generate fictional test data, repeat a run and export tables.",
           )}
         </p>
       </div>
@@ -46,20 +44,20 @@ function DocsPage() {
         <CardHeader className="flex flex-row items-center gap-2">
           <ShieldCheck className="h-5 w-5 text-success" />
           <CardTitle className="font-display text-base">
-            {t("Integritets- och GDPR-vägledning", "Privacy & GDPR Guidance")}
+            {t("Kontrollera dina testdata", "Check your test data")}
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-2 text-sm text-muted-foreground">
           <p>
             {t(
-              "DataForge genererar enbart fiktiva poster utifrån inbyggda namn- och produktlistor. Inga riktiga personnummer, bankkonton eller aktiva e-postadresser används.",
-              "DataForge generates purely fictional records from built-in pools. No real national IDs, bank accounts, or live email addresses are ever used.",
+              "DataForge skapar fiktiva poster från bland annat inbyggda namn- och produktlistor. Ett skapat namn kan av en slump matcha en verklig person.",
+              "DataForge creates fictional records using built-in lists of names and products. A generated name can match a real person by chance.",
             )}
           </p>
           <p>
             {t(
-              "Alla genererade e-postadresser använder RFC 2606-reserverade domäner (.example, .test) och alla identifierare bär prefixet SYN-. Observera att syntetisk data inte automatiskt ersätter er egen GDPR-bedömning i varje användningsfall.",
-              "All generated emails use RFC 2606 reserved domains (.example, .test) and all IDs carry the SYN- prefix. Note that synthetic data does not automatically guarantee GDPR compliance in every possible use case.",
+              "Generatorn använder adresser som slutar på .example eller .test. Använd fiktiva värden även när du fyller i egna uppgifter. Granska tabellen innan du delar den.",
+              "The generator uses email addresses ending in .example or .test. Use fictional values when adding your own data. Review the table before sharing it.",
             )}
           </p>
         </CardContent>
@@ -94,8 +92,8 @@ function DocsPage() {
             <div>
               <strong className="text-foreground">SQL</strong> —{" "}
               {t(
-                "Körbar fil för SQL Server, PostgreSQL, MySQL eller SQLite; skapar tabellen och lägger in raderna",
-                "Runnable file for SQL Server, PostgreSQL, MySQL, or SQLite; creates the table and inserts rows",
+                "Körbar fil för SQL Server, PostgreSQL, MySQL eller SQLite som skapar tabellen och lägger in raderna",
+                "Runnable file for SQL Server, PostgreSQL, MySQL, or SQLite that creates the table and inserts rows",
               )}
             </div>
             <div>
@@ -111,14 +109,14 @@ function DocsPage() {
         <Card>
           <CardHeader>
             <CardTitle className="font-display text-base">
-              {t("Deterministisk seed & CI/CD", "Deterministic seeds & CI/CD")}
+              {t("Upprepa en körning", "Repeat a run")}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-2 text-sm text-muted-foreground">
             <p>
               {t(
-                "Välj läget Deterministisk och ange en numerisk seed för att få exakt samma syntetiska rader vid varje testkörning i Playwright, Vitest eller staging.",
-                "Select Deterministic mode and supply a numeric seed to produce identical synthetic rows across every test run in Playwright, Vitest, or staging.",
+                "Öppna en körning i Mina dataset. Nya poster sparar startvärdet (seed) och inställningarna för testfel. Med samma inställningar och generatorversion kan du skapa samma rader igen. Äldre poster kan sakna startvärdet.",
+                "Open a run in My Datasets. New entries store the seed and error settings. Use the same settings and generator version to recreate the rows. Older entries may lack the seed.",
               )}
             </p>
           </CardContent>
