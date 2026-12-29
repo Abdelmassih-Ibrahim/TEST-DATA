@@ -754,9 +754,7 @@ function SettingsPage() {
             if (!profile) return null;
             return (
               <div className="rounded-md bg-surface-subtle p-3 text-sm">
-                <div className="font-medium">
-                  {profile.reportTemplate}
-                </div>
+                <div className="font-medium">{profile.reportTemplate}</div>
                 <div className="mt-1 text-xs text-muted-foreground">
                   {profile.rules.join(" · ")}
                 </div>

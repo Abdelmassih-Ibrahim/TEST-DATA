@@ -1,3 +1,4 @@
+import type { PresetTemplate } from "@/lib/generator/types";
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
@@ -60,26 +61,8 @@ const featured = [
 
 export function TemplatePreview() {
   const { lang, t } = useAppPrefs();
-  const { loadPartialConfig } = useWorkspace();
-  const navigate = useNavigate();
   const [selected, setSelected] = useState(featured[0]);
-  const [seed, setSeed] = useState(202601);
-  const preview = useMemo(() => {
-    if (!selected) return;
-    const { category, config } = selected.preset;
-    const settings = {
-      ...createDefaultConfig(category),
-      ...config,
-      randomization: "deterministic" as const,
-      seed,
-    };
-    const table = generateDataset(settings).tables[selected.table];
-    return table && { table, settings };
-  }, [selected, seed]);
-
-  if (!selected || !preview) return null;
-  const { table, settings } = preview;
-  const name = selected[lang];
+  if (!selected) return null;
   return (
     <section aria-labelledby="template-heading" className="space-y-4">
       <div className="flex items-center justify-between gap-3">
@@ -127,80 +110,133 @@ export function TemplatePreview() {
           );
         })}
       </div>
-      <div id="sample-data" className="overflow-hidden rounded-lg border bg-card">
-        <div className="flex flex-wrap items-center justify-between gap-3 p-4 sm:px-5">
-          <h3 className="flex items-center gap-2.5 font-sans text-[15px] font-semibold tracking-tight">
-            <Table2 className="size-[17px] text-muted-foreground" />
-            {t("Förhandsvisning", "Preview")}
-            <span className="rounded-md border bg-muted/50 px-2 py-0.5 font-mono text-[11px] font-normal text-muted-foreground">
-              {t("Exempeldata", "Sample data")}
-            </span>
-          </h3>
-          <div className="flex items-center gap-2 max-sm:w-full max-sm:justify-between">
-            <Button
-              size="sm"
-              variant="ghost"
-              className="text-[13px] font-medium text-muted-foreground"
-              onClick={() => setSeed((prev) => prev + 1)}
-            >
-              <RefreshCw className="size-4" />
-              {t("Nytt exempel", "New sample")}
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              className="text-[13px]"
-              onClick={() => {
-                loadPartialConfig(settings.category, settings);
-                void navigate({ to: "/generate" });
-              }}
-            >
-              {t("Använd mall", "Use template")} <ArrowRight />
-            </Button>
-          </div>
-        </div>
-        <Table aria-label={name}>
-          <TableHeader>
-            <TableRow className="border-t">
-              {selected.fields.map((field) => (
-                <TableHead
-                  key={field}
-                  className="h-10 bg-surface-subtle px-5 text-xs font-normal normal-case tracking-normal"
-                >
-                  {field}
-                </TableHead>
-              ))}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {table.rows.slice(0, 5).map((row, i) => (
-              <TableRow key={i}>
-                {selected.fields.map((field, j) => (
-                  <TableCell
-                    key={field}
-                    className={`h-11 whitespace-nowrap px-5 ${j === 0 ? "font-mono text-xs text-chart-2" : field === "email" ? "text-muted-foreground" : ""}`}
-                  >
-                    {row[field] == null ? (
-                      <span className="font-mono text-xs text-warning">NULL</span>
-                    ) : (
-                      String(row[field])
-                    )}
-                  </TableCell>
-                ))}
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-        <div
-          className="flex items-center gap-2 border-t px-5 py-3 text-xs text-muted-foreground"
-          aria-live="polite"
-        >
-          <Database className="size-3.5" />
-          {name} ·{" "}
-          {t(`Visar 5 av ${table.rows.length} rader`, `Showing 5 of ${table.rows.length} rows`)}
-          <span className="ml-auto hidden font-mono sm:inline">Seed {seed}</span>
+      <SampleTable
+        key={selected.id}
+        preset={selected.preset}
+        initialTable={selected.table}
+        columns={selected.fields}
+      />
+    </section>
+  );
+}
+
+export function SampleTable({
+  preset,
+  initialTable = 0,
+  columns,
+}: {
+  preset: PresetTemplate;
+  initialTable?: number;
+  columns?: string[];
+}) {
+  const { lang, t } = useAppPrefs();
+  const { loadPartialConfig } = useWorkspace();
+  const navigate = useNavigate();
+  const [seed, setSeed] = useState(preset.config.seed ?? 202601);
+  const [index, setIndex] = useState(initialTable);
+  const { tables, config: settings } = useMemo(
+    () =>
+      generateDataset({
+        ...createDefaultConfig(preset.category),
+        ...preset.config,
+        randomization: "deterministic",
+        seed,
+      }),
+    [preset, seed],
+  );
+  const table = tables[index]!;
+  const fields = columns ?? table.columns.map((col) => col.key);
+  const name =
+    tables.length > 1 ? t(table.labelSv, table.labelEn) : t(preset.nameSv, preset.nameEn);
+  return (
+    <div id="sample-data" className="min-w-0 overflow-hidden rounded-lg border bg-card">
+      <div className="flex flex-wrap items-center justify-between gap-3 p-4 sm:px-5">
+        <h3 className="flex items-center gap-2.5 font-sans text-[15px] font-semibold tracking-tight">
+          <Table2 className="size-[17px] text-muted-foreground" />
+          {t("Förhandsvisning", "Preview")}
+          <span className="rounded-md border bg-muted/50 px-2 py-0.5 font-mono text-[11px] font-normal text-muted-foreground">
+            {t("Exempeldata", "Sample data")}
+          </span>
+        </h3>
+        <div className="flex items-center gap-2 max-sm:w-full max-sm:justify-between">
+          <Button
+            size="sm"
+            variant="ghost"
+            className="text-[13px] font-medium text-muted-foreground"
+            onClick={() => setSeed((prev) => prev + 1)}
+          >
+            <RefreshCw className="size-4" />
+            {t("Nytt exempel", "New sample")}
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            className="text-[13px]"
+            onClick={() => {
+              loadPartialConfig(settings.category, settings);
+              void navigate({ to: "/generate" });
+            }}
+          >
+            {t("Använd mall", "Use template")} <ArrowRight />
+          </Button>
         </div>
       </div>
-    </section>
+      {tables.length > 1 && !columns && (
+        <div className="flex flex-wrap gap-2 px-4 pb-4">
+          {tables.map((item, i) => (
+            <Button
+              key={item.name}
+              size="sm"
+              variant={i === index ? "secondary" : "ghost"}
+              aria-pressed={i === index}
+              onClick={() => setIndex(i)}
+            >
+              {t(item.labelSv, item.labelEn)} ({item.rows.length})
+            </Button>
+          ))}
+        </div>
+      )}
+      <Table aria-label={name}>
+        <TableHeader>
+          <TableRow className="border-t">
+            {fields.map((field) => (
+              <TableHead
+                key={field}
+                className="h-10 bg-surface-subtle px-5 text-xs font-normal normal-case tracking-normal"
+              >
+                {field}
+              </TableHead>
+            ))}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {table.rows.slice(0, 5).map((row, i) => (
+            <TableRow key={i}>
+              {fields.map((field, j) => (
+                <TableCell
+                  key={field}
+                  className={`h-11 whitespace-nowrap px-5 ${j === 0 ? "font-mono text-xs text-chart-2" : field === "email" ? "text-muted-foreground" : ""}`}
+                >
+                  {row[field] == null ? (
+                    <span className="font-mono text-xs text-warning">NULL</span>
+                  ) : (
+                    String(row[field])
+                  )}
+                </TableCell>
+              ))}
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+      <div
+        className="flex items-center gap-2 border-t px-5 py-3 text-xs text-muted-foreground"
+        aria-live="polite"
+      >
+        <Database className="size-3.5" />
+        {name} ·{" "}
+        {t(`Visar 5 av ${table.rows.length} rader`, `Showing 5 of ${table.rows.length} rows`)}
+        <span className="ml-auto hidden font-mono sm:inline">Seed {seed}</span>
+      </div>
+    </div>
   );
 }
