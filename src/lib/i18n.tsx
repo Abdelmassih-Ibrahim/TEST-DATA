@@ -18,7 +18,7 @@ const THEME_KEY = "dataforge:theme";
 
 export function AppPrefsProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Language>("sv");
-  const [theme, setThemeState] = useState<Theme>("light");
+  const [theme, setThemeState] = useState<Theme>("dark");
 
   useEffect(() => {
     const savedLang = window.localStorage.getItem(LANG_KEY);

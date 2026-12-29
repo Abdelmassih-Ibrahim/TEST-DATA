@@ -86,12 +86,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { title: "DataForge — Industrial Quality Engineering" },
       {
         name: "description",
-        content: "Industrial Quality Engineering for synthetic data, test intelligence, automation, and release decisions.",
+        content:
+          "Industrial Quality Engineering for synthetic data, test intelligence, automation, and release decisions.",
       },
       { property: "og:title", content: "DataForge — Industrial Quality Engineering" },
       {
         property: "og:description",
-        content: "Industrial Quality Engineering for synthetic data, test intelligence, automation, and release decisions.",
+        content:
+          "Industrial Quality Engineering for synthetic data, test intelligence, automation, and release decisions.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -105,7 +107,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap",
       },
-      { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
+      { rel: "icon", href: "/dataforge.svg", type: "image/svg+xml" },
     ],
   }),
   shellComponent: RootShell,
@@ -116,8 +118,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="sv">
+    <html lang="sv" className="dark" suppressHydrationWarning>
       <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try { if (localStorage.getItem('dataforge:theme') === 'light') document.documentElement.classList.remove('dark') } catch {}`,
+          }}
+        />
         <HeadContent />
       </head>
       <body>

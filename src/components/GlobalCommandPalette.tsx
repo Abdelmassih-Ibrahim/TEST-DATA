@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/command";
 import { Button } from "@/components/ui/button";
 import { useAppPrefs } from "@/lib/i18n";
+import { PRESET_TEMPLATES } from "@/lib/generator/templates";
 import { useWorkspace } from "@/lib/workspace-store";
 
 type PaletteItem = {
@@ -103,7 +104,7 @@ const NAVIGATION_ITEMS: PaletteItem[] = [
 
 export function GlobalCommandPalette() {
   const { lang, t } = useAppPrefs();
-  const { localDatasets, localConfigs } = useWorkspace();
+  const { localDatasets, localConfigs, loadPartialConfig } = useWorkspace();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
 
@@ -120,14 +121,16 @@ export function GlobalCommandPalette() {
 
   const savedItems = useMemo(
     () => [
-      ...localDatasets.slice(0, 10).map((item) => ({
+      ...localDatasets.map((item) => ({
         id: `dataset-${item.id}`,
         label: item.name,
+        config: item.config,
         detail: `${item.record_count.toLocaleString()} ${t("rader", "rows")} · ${t("dataset", "dataset")}`,
       })),
-      ...localConfigs.slice(0, 10).map((item) => ({
+      ...localConfigs.map((item) => ({
         id: `config-${item.id}`,
         label: item.name,
+        config: item.config,
         detail: `${t("konfiguration", "configuration")} · ${item.category}`,
       })),
     ],
@@ -144,7 +147,7 @@ export function GlobalCommandPalette() {
       <Button
         variant="outline"
         size="sm"
-        className="h-9 min-w-0 justify-center gap-2 px-2 text-muted-foreground sm:min-w-44 sm:justify-between sm:px-3"
+        className="h-9 w-9 shrink-0 justify-center gap-2 border-0 bg-transparent px-2 font-normal text-muted-foreground md:mr-3 md:w-56 md:justify-between md:border md:border-border md:bg-card md:px-3 xl:w-64"
         onClick={() => setOpen(true)}
         aria-label={t("Öppna kommandopalett", "Open command palette")}
         aria-keyshortcuts="Control+K Meta+K"
@@ -152,15 +155,19 @@ export function GlobalCommandPalette() {
       >
         <span className="inline-flex items-center gap-2">
           <Search className="h-3.5 w-3.5" />
-          <span className="hidden sm:inline">
-            {t("Sök eller gå till...", "Search or go to...")}
+          <span className="hidden text-[13px] md:inline">
+            {t("Sök i DataForge…", "Search DataForge…")}
           </span>
         </span>
-        <kbd className="pointer-events-none hidden rounded-sm border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px] sm:inline-flex">
+        <kbd className="pointer-events-none hidden rounded-sm border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px] md:inline-flex">
           Ctrl K
         </kbd>
       </Button>
-      <CommandDialog open={open} onOpenChange={setOpen}>
+      <CommandDialog
+        open={open}
+        onOpenChange={setOpen}
+        title={t("Sök i DataForge", "Search DataForge")}
+      >
         <CommandInput
           placeholder={t(
             "Sök funktioner, dataset och konfigurationer...",
@@ -189,8 +196,12 @@ export function GlobalCommandPalette() {
               {savedItems.map((item) => (
                 <CommandItem
                   key={item.id}
-                  value={`${item.label} ${item.detail}`}
-                  onSelect={() => goTo("/datasets")}
+                  value={item.id}
+                  keywords={[item.label, item.detail]}
+                  onSelect={() => {
+                    loadPartialConfig(item.config.category, item.config);
+                    goTo("/generate");
+                  }}
                 >
                   <CheckCircle2 className="mr-2 h-4 w-4 text-success" />
                   <span>{item.label}</span>
@@ -199,6 +210,22 @@ export function GlobalCommandPalette() {
               ))}
             </CommandGroup>
           )}
+          <CommandGroup heading={t("Mallar", "Templates")}>
+            {PRESET_TEMPLATES.map((template) => (
+              <CommandItem
+                key={template.id}
+                value={template.id}
+                keywords={[template.nameSv, template.nameEn, ...template.tags]}
+                onSelect={() => {
+                  loadPartialConfig(template.category, template.config);
+                  goTo("/generate");
+                }}
+              >
+                <FileStack className="mr-2 size-4" />
+                {t(template.nameSv, template.nameEn)}
+              </CommandItem>
+            ))}
+          </CommandGroup>
           <CommandGroup heading={t("Snabbkommandon", "Quick actions")}>
             <CommandItem onSelect={() => goTo("/generate")}>
               <CommandIcon className="mr-2 h-4 w-4" />

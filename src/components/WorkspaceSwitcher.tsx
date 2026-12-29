@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Archive, FolderKanban, Lock, MoreHorizontal, Plus, RotateCcw, Unlock } from "lucide-react";
+import { Archive, FolderClosed, Lock, MoreHorizontal, Plus, RotateCcw, Unlock } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -70,69 +70,58 @@ export function WorkspaceSwitcher() {
 
   return (
     <>
-      <div className="flex min-w-0 items-center gap-1 border-l border-border/70 pl-2 sm:pl-3">
-        <div className="hidden h-8 w-8 shrink-0 items-center justify-center bg-primary/10 text-primary sm:flex">
-          <FolderKanban className="h-4 w-4" />
-        </div>
-        <div className="min-w-0">
-          <Label htmlFor="active-project" className="sr-only">
-            {t("Aktivt projekt", "Active project")}
-          </Label>
-          <Select value={activeProject.id} onValueChange={setActiveProject}>
-            <SelectTrigger
-              id="active-project"
-              className="h-8 w-[86px] border-0 bg-transparent px-1 text-[11px] font-semibold shadow-none hover:bg-accent/70 focus:ring-0 sm:w-24 sm:px-2 sm:text-xs xl:w-32"
-              aria-label={t("Välj projekt", "Select project")}
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {projects.map((project) => (
-                <SelectItem key={project.id} value={project.id}>
-                  {project.name}
-                  {project.status === "archived" ? ` · ${t("arkiverat", "archived")}` : ""}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Label htmlFor="active-environment" className="sr-only">
-            {t("Aktiv miljö", "Active environment")}
-          </Label>
-          <Select
-            value={activeProject.environment}
-            onValueChange={(value) => setActiveEnvironment(value as WorkspaceEnvironment)}
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-1 sm:flex sm:gap-2">
+        <FolderClosed className="hidden size-[17px] shrink-0 text-muted-foreground sm:block" />
+        <Select value={activeProject.id} onValueChange={setActiveProject}>
+          <SelectTrigger
+            id="active-project"
+            className="h-7 w-auto min-w-0 max-w-full sm:h-9 border-0 bg-transparent px-1 text-[13px] font-semibold hover:bg-accent sm:max-w-56 sm:px-2 sm:text-sm"
+            aria-label={t("Välj projekt", "Select project")}
           >
-            <SelectTrigger
-              id="active-environment"
-              className="h-6 w-[86px] border-0 bg-transparent px-1 font-mono text-[9px] uppercase tracking-[0.08em] text-muted-foreground shadow-none hover:bg-accent/70 focus:ring-0 sm:w-24 sm:px-2 xl:w-32"
-              aria-label={t("Välj miljö", "Select environment")}
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {ENVIRONMENTS.map((environment) => (
-                <SelectItem key={environment.id} value={environment.id}>
-                  {lang === "sv" ? environment.sv : environment.en}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-
-        <span
-          className={`hidden h-2 w-2 shrink-0 sm:block ${environmentLocked ? "bg-warning" : "bg-success"}`}
-          title={
-            environmentLocked
-              ? t("Miljön är låst", "Environment is locked")
-              : t("Miljön är aktiv", "Environment is active")
-          }
-        />
+            <SelectValue>{activeProject.name}</SelectValue>
+          </SelectTrigger>
+          <SelectContent>
+            {projects.map((project) => (
+              <SelectItem key={project.id} value={project.id}>
+                {project.name}
+                {project.status === "archived" ? ` · ${t("arkiverat", "archived")}` : ""}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <span className="hidden text-muted-foreground/50 sm:inline">/</span>
+        <Select
+          value={activeProject.environment}
+          onValueChange={(v) => setActiveEnvironment(v as WorkspaceEnvironment)}
+        >
+          <SelectTrigger
+            id="active-environment"
+            className="col-start-1 row-start-2 h-6 w-auto max-w-full justify-self-start sm:h-8 gap-1.5 border-0 bg-transparent px-1.5 text-xs hover:bg-accent sm:px-2 sm:text-[13px]"
+            aria-label={t("Välj miljö", "Select environment")}
+          >
+            {environmentLocked || activeProject.status === "archived" ? (
+              <Lock aria-label={t("Låst", "Locked")} className="size-3 text-warning" />
+            ) : (
+              <i className="size-[7px] shrink-0 rounded-full bg-success" />
+            )}
+            <SelectValue>
+              {ENVIRONMENTS.find((item) => item.id === activeProject.environment)?.[lang]}
+            </SelectValue>
+          </SelectTrigger>
+          <SelectContent>
+            {ENVIRONMENTS.map((environment) => (
+              <SelectItem key={environment.id} value={environment.id}>
+                {environment[lang]}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
               variant="ghost"
               size="icon"
-              className="h-8 w-8 shrink-0"
+              className="col-start-2 row-span-2 row-start-1 h-8 w-8 shrink-0"
               aria-label={t("Projektåtgärder", "Project actions")}
             >
               <MoreHorizontal className="h-4 w-4" />

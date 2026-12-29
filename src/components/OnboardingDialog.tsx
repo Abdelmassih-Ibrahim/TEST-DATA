@@ -79,7 +79,6 @@ export function OnboardingDialog() {
   const [goal, setGoal] = useState<GoalId | null>(null);
 
   useEffect(() => {
-    if (window.localStorage.getItem(ONBOARDING_KEY) !== "true") setOpen(true);
     const reopen = () => {
       const savedGoal = window.localStorage.getItem("dataforge:onboarding-role");
       setGoal(GOALS.some((item) => item.id === savedGoal) ? (savedGoal as GoalId) : null);
