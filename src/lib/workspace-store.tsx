@@ -1,4 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { toast } from "sonner";
+import { useAppPrefs } from "@/lib/i18n";
 import { createDefaultConfig } from "@/lib/generator/defaults";
 import { generateDataset } from "@/lib/generator/engine";
 import type {
@@ -25,6 +27,8 @@ export interface LocalDatasetRecord {
 }
 
 export interface LocalConfigRecord {
+  project_id?: string;
+  environment?: WorkspaceEnvironment;
   id: string;
   name: string;
   category: GeneratorCategory;
@@ -72,17 +76,22 @@ interface WorkspaceContextValue {
   loadPartialConfig: (category: GeneratorCategory, partial: Partial<GeneratorConfig>) => void;
   dataset: GeneratedDataset | null;
   datasetStale: boolean;
+  readOnly: boolean;
   runGenerate: (override?: GeneratorConfig, chaos?: ChaosConfig) => GeneratedDataset;
   localDatasets: LocalDatasetRecord[];
-  addLocalDataset: (record: LocalDatasetRecord) => void;
-  deleteLocalDataset: (id: string) => void;
+  addLocalDataset: (record: LocalDatasetRecord) => boolean;
+  deleteLocalDataset: (id: string) => boolean;
   localConfigs: LocalConfigRecord[];
-  saveLocalConfig: (name: string, cfg: GeneratorConfig, favorite?: boolean) => LocalConfigRecord;
+  saveLocalConfig: (
+    name: string,
+    cfg: GeneratorConfig,
+    favorite?: boolean,
+  ) => LocalConfigRecord | null;
   toggleLocalFavorite: (id: string) => void;
-  deleteLocalConfig: (id: string) => void;
+  deleteLocalConfig: (id: string) => boolean;
   projects: LocalProjectRecord[];
   activeProject: LocalProjectRecord;
-  createProject: (name: string, description?: string) => LocalProjectRecord;
+  createProject: (name: string, description?: string) => LocalProjectRecord | null;
   setActiveProject: (id: string) => void;
   setActiveEnvironment: (environment: WorkspaceEnvironment) => void;
   archiveProject: (id: string) => void;
@@ -118,88 +127,122 @@ const DEFAULT_PROJECT: LocalProjectRecord = {
   updated_at: "2026-01-01T00:00:00.000Z",
 };
 
+// Read the current value on every write. Multiple batch operations can finish before
+// React renders again, and another tab may have appended its own records.
+function readList<T>(key: string, initial: T[]): T[] {
+  const raw = window.localStorage.getItem(key);
+  if (!raw) return initial;
+  const items: unknown = JSON.parse(raw);
+  if (!Array.isArray(items) || items.some((item) => !item || typeof item !== "object"))
+    throw new Error("Invalid workspace records");
+  return items as T[];
+}
+
+function useStoredList<T>(key: string, initial: T[] = []) {
+  const { t } = useAppPrefs();
+  const [fallback] = useState(initial);
+  const [items, setItems] = useState(initial);
+  useEffect(() => {
+    function refresh(event?: StorageEvent) {
+      if (event?.key && event.key !== key) return;
+      try {
+        setItems(readList(key, fallback));
+      } catch {
+        toast.error(
+          t("Kunde inte läsa sparade uppgifter i webbläsaren.", "Could not load browser data."),
+        );
+      }
+    }
+    refresh();
+    window.addEventListener("storage", refresh);
+    return () => window.removeEventListener("storage", refresh);
+  }, [key, fallback, t]);
+  const update = (change: (current: T[]) => T[]) => {
+    try {
+      const updated = change(readList(key, fallback));
+      window.localStorage.setItem(key, JSON.stringify(updated));
+      setItems(updated);
+      return true;
+    } catch {
+      toast.error(
+        t(
+          "Ändringen kunde inte sparas. Kontrollera webbläsarens lagringsutrymme.",
+          "Changes could not be saved. Check your browser storage.",
+        ),
+      );
+      return false;
+    }
+  };
+  return [items, update] as const;
+}
+
 export function WorkspaceProvider({ children }: { children: ReactNode }) {
-  const [config, setConfig] = useState<GeneratorConfig>(() => createDefaultConfig("personal"));
-  const [generation, setGeneration] = useState<{
+  const { t } = useAppPrefs();
+  const [allDatasets, persistDatasets] = useStoredList<LocalDatasetRecord>(LOCAL_DATASETS_KEY);
+  const [allConfigs, persistConfigs] = useStoredList<LocalConfigRecord>(LOCAL_CONFIGS_KEY);
+  const [projects, updateProjects] = useStoredList<LocalProjectRecord>(LOCAL_PROJECTS_KEY, [
+    DEFAULT_PROJECT,
+  ]);
+  const [activityLog, persistActivity] = useStoredList<WorkspaceActivity>(ACTIVITY_KEY);
+  const [activeProjectId, setActiveProjectId] = useState(DEFAULT_PROJECT.id);
+  const [isHydrated, setIsHydrated] = useState(false);
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(ACTIVE_PROJECT_KEY);
+      if (saved) setActiveProjectId(saved);
+    } catch {
+      // The settings may be unavailable in private browsing.
+    }
+    setIsHydrated(true);
+  }, []);
+  const activeProject =
+    projects.find((project) => project.id === activeProjectId) ?? projects[0] ?? DEFAULT_PROJECT;
+  const { id: project_id, environment } = activeProject;
+  const scope = project_id + ":" + environment;
+  const readOnly =
+    activeProject.status === "archived" ||
+    activeProject.environments?.some(
+      (item) => item.key === environment && item.status !== "active",
+    ) === true;
+
+  const inScope = (item: { project_id?: string; environment?: WorkspaceEnvironment }) =>
+    (item.project_id ?? DEFAULT_PROJECT.id) === project_id &&
+    (item.environment ?? "testing") === environment;
+  const localDatasets = allDatasets.filter(inScope);
+  const localConfigs = allConfigs.filter(inScope);
+
+  // Keep the editable settings for each workspace, but never move generated rows
+  // into a different project when the user switches projects or environments.
+  const [drafts, setDrafts] = useState<Record<string, GeneratorConfig>>({});
+  const [defaults] = useState(() => createDefaultConfig("personal"));
+  const config = drafts[scope] ?? defaults;
+  const setConfig: WorkspaceContextValue["setConfig"] = (next) =>
+    setDrafts((current) => ({
+      ...current,
+      [scope]: typeof next === "function" ? next(current[scope] ?? defaults) : next,
+    }));
+  const [preview, setGeneration] = useState<{
+    scope: string;
     source: GeneratorConfig;
     result: GeneratedDataset;
   } | null>(null);
-  const [localDatasets, setLocalDatasets] = useState<LocalDatasetRecord[]>([]);
-  const [localConfigs, setLocalConfigs] = useState<LocalConfigRecord[]>([]);
-  const [projects, setProjects] = useState<LocalProjectRecord[]>([DEFAULT_PROJECT]);
-  const [activeProjectId, setActiveProjectId] = useState(DEFAULT_PROJECT.id);
-  const [activityLog, setActivityLog] = useState<WorkspaceActivity[]>([]);
-  const [isHydrated, setIsHydrated] = useState(false);
-
-  useEffect(() => {
-    try {
-      const rawDs = window.localStorage.getItem(LOCAL_DATASETS_KEY);
-      if (rawDs) {
-        const parsed: unknown = JSON.parse(rawDs);
-        if (Array.isArray(parsed)) setLocalDatasets(parsed as LocalDatasetRecord[]);
-      }
-      const rawCfg = window.localStorage.getItem(LOCAL_CONFIGS_KEY);
-      if (rawCfg) {
-        const parsed: unknown = JSON.parse(rawCfg);
-        if (Array.isArray(parsed)) setLocalConfigs(parsed as LocalConfigRecord[]);
-      }
-      const rawProjects = window.localStorage.getItem(LOCAL_PROJECTS_KEY);
-      if (rawProjects) {
-        const parsed: unknown = JSON.parse(rawProjects);
-        if (Array.isArray(parsed) && parsed.length > 0) setProjects(parsed as LocalProjectRecord[]);
-      }
-      const savedActiveProject = window.localStorage.getItem(ACTIVE_PROJECT_KEY);
-      if (savedActiveProject) setActiveProjectId(savedActiveProject);
-      const rawActivity = window.localStorage.getItem(ACTIVITY_KEY);
-      if (rawActivity) {
-        const parsed: unknown = JSON.parse(rawActivity);
-        if (Array.isArray(parsed)) setActivityLog(parsed as WorkspaceActivity[]);
-      }
-    } catch {
-      // ignore corrupted local storage
-    } finally {
-      setIsHydrated(true);
-    }
-  }, []);
-
-  const persistDatasets = (next: LocalDatasetRecord[]) => {
-    setLocalDatasets(next);
-    try {
-      window.localStorage.setItem(LOCAL_DATASETS_KEY, JSON.stringify(next.slice(0, 40)));
-    } catch {
-      // ignore quota errors
-    }
-  };
+  const generation = preview?.scope === scope ? preview : null;
 
   const addActivity = (
     activity: Omit<WorkspaceActivity, "id" | "created_at" | "project_id" | "environment">,
-  ) => {
-    const next: WorkspaceActivity[] = [
-      {
-        ...activity,
-        id: `activity_${Date.now()}_${Math.floor(Math.random() * 9999)}`,
-        created_at: new Date().toISOString(),
-        project_id: activeProject.id,
-        environment: activeProject.environment,
-      },
-      ...activityLog,
-    ].slice(0, 100);
-    setActivityLog(next);
-    try {
-      window.localStorage.setItem(ACTIVITY_KEY, JSON.stringify(next));
-    } catch {
-      /* ignore quota errors */
-    }
-  };
-
-  const persistConfigs = (next: LocalConfigRecord[]) => {
-    setLocalConfigs(next);
-    try {
-      window.localStorage.setItem(LOCAL_CONFIGS_KEY, JSON.stringify(next.slice(0, 40)));
-    } catch {
-      // ignore quota errors
-    }
-  };
+  ) =>
+    persistActivity((items) =>
+      [
+        {
+          ...activity,
+          id: `activity_${Date.now()}_${Math.floor(Math.random() * 9999)}`,
+          created_at: new Date().toISOString(),
+          project_id,
+          environment,
+        },
+        ...items,
+      ].slice(0, 100),
+    );
 
   const applyCategory = (category: GeneratorCategory) => {
     setConfig((prev) => ({
@@ -228,10 +271,10 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     (override?: GeneratorConfig, chaos?: ChaosConfig) => {
       const active = override ?? config;
       const result = generateDataset(active, chaos);
-      setGeneration({ source: active, result });
+      setGeneration({ scope, source: active, result });
       return result;
     },
-    [config],
+    [config, scope],
   );
 
   const addLocalDataset = (record: LocalDatasetRecord) => {
@@ -249,22 +292,30 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       environment: activeProject.environment,
       updated_at: record.created_at,
     };
-    persistDatasets([enriched, ...localDatasets]);
+    if (readOnly || !persistDatasets((items) => [enriched, ...items])) return false;
     addActivity({ type: "dataset_generated", title: "Dataset generated", detail: record.name });
+    return true;
   };
 
   const deleteLocalDataset = (id: string) => {
-    persistDatasets(localDatasets.filter((d) => d.id !== id));
+    return !readOnly && persistDatasets((items) => items.filter((d) => !inScope(d) || d.id !== id));
   };
 
   const updateDatasetLifecycle = (
     id: string,
     lifecycle: NonNullable<LocalDatasetRecord["lifecycle"]>,
   ) => {
-    const next = localDatasets.map((dataset) =>
-      dataset.id === id ? { ...dataset, lifecycle, updated_at: new Date().toISOString() } : dataset,
-    );
-    persistDatasets(next);
+    if (
+      readOnly ||
+      !persistDatasets((items) =>
+        items.map((dataset) =>
+          inScope(dataset) && dataset.id === id
+            ? { ...dataset, lifecycle, updated_at: new Date().toISOString() }
+            : dataset,
+        ),
+      )
+    )
+      return;
     const changed = localDatasets.find((dataset) => dataset.id === id);
     if (changed)
       addActivity({
@@ -279,37 +330,41 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     const item: LocalConfigRecord = {
       id: `local_${Date.now()}_${Math.floor(Math.random() * 9999)}`,
       name,
+      project_id,
+      environment,
       category: cfg.category,
       favorite,
       config: cfg,
       created_at: now,
       updated_at: now,
     };
-    persistConfigs([item, ...localConfigs]);
+    if (readOnly || !persistConfigs((items) => [item, ...items])) return null;
+    addActivity({ type: "config_saved", title: "Configuration saved", detail: name });
     return item;
   };
 
   const toggleLocalFavorite = (id: string) => {
-    persistConfigs(
-      localConfigs.map((c) =>
-        c.id === id ? { ...c, favorite: !c.favorite, updated_at: new Date().toISOString() } : c,
+    if (readOnly) return;
+    persistConfigs((items) =>
+      items.map((c) =>
+        inScope(c) && c.id === id
+          ? { ...c, favorite: !c.favorite, updated_at: new Date().toISOString() }
+          : c,
       ),
     );
   };
 
   const deleteLocalConfig = (id: string) => {
-    persistConfigs(localConfigs.filter((c) => c.id !== id));
+    return !readOnly && persistConfigs((items) => items.filter((c) => !inScope(c) || c.id !== id));
   };
 
-  const activeProject =
-    projects.find((project) => project.id === activeProjectId) ?? projects[0] ?? DEFAULT_PROJECT;
-
-  const persistProjects = (next: LocalProjectRecord[]) => {
-    setProjects(next);
+  const persistProjects = (next: LocalProjectRecord[]) => updateProjects(() => next);
+  const rememberProject = (id: string) => {
+    setActiveProjectId(id);
     try {
-      window.localStorage.setItem(LOCAL_PROJECTS_KEY, JSON.stringify(next.slice(0, 20)));
+      window.localStorage.setItem(ACTIVE_PROJECT_KEY, id);
     } catch {
-      // ignore quota errors
+      toast.error(t("Projektvalet kunde inte sparas.", "Could not save your project selection."));
     }
   };
 
@@ -334,16 +389,14 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       created_at: now,
       updated_at: now,
     };
-    persistProjects([project, ...projects]);
-    setActiveProjectId(project.id);
-    window.localStorage.setItem(ACTIVE_PROJECT_KEY, project.id);
+    if (!updateProjects((items) => [project, ...items])) return null;
+    rememberProject(project.id);
     return project;
   };
 
   const setActiveProject = (id: string) => {
     if (!projects.some((project) => project.id === id)) return;
-    setActiveProjectId(id);
-    window.localStorage.setItem(ACTIVE_PROJECT_KEY, id);
+    rememberProject(id);
   };
 
   const setActiveEnvironment = (environment: WorkspaceEnvironment) => {
@@ -415,6 +468,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     <WorkspaceContext.Provider
       value={{
         isHydrated,
+        readOnly,
         config,
         setConfig,
         applyCategory,
@@ -438,7 +492,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         restoreProject,
         lockActiveEnvironment,
         unlockActiveEnvironment,
-        activityLog,
+        activityLog: activityLog.filter(inScope),
         updateDatasetLifecycle,
       }}
     >

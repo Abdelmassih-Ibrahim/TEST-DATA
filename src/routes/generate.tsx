@@ -62,6 +62,7 @@ function GeneratePage() {
   const queryClient = useQueryClient();
   const {
     config,
+    readOnly,
     setConfig,
     applyCategory,
     dataset,
@@ -107,7 +108,7 @@ function GeneratePage() {
   }, [dataset, runGenerate, invalid]);
 
   const handleGenerate = async () => {
-    if (invalid) return;
+    if (invalid || readOnly) return;
     const generated = runGenerate(undefined, chaosConfig);
     if (window.matchMedia("(max-width: 1199px)").matches) {
       requestAnimationFrame(() => previewRef.current?.focus());
@@ -135,16 +136,19 @@ function GeneratePage() {
         );
       }
     } else {
-      addLocalDataset({
-        id: generated.id,
-        name: dsName,
-        category: generatedConfig.category,
-        record_count: generated.validation.totalRows,
-        format: "preview",
-        config: generatedConfig,
-        created_at: generated.generatedAt,
-        chaos: generated.chaos,
-      });
+      if (
+        !addLocalDataset({
+          id: generated.id,
+          name: dsName,
+          category: generatedConfig.category,
+          record_count: generated.validation.totalRows,
+          format: "preview",
+          config: generatedConfig,
+          created_at: generated.generatedAt,
+          chaos: generated.chaos,
+        })
+      )
+        return;
     }
     toast.success(
       t(
@@ -184,7 +188,7 @@ function GeneratePage() {
   const handleSaveConfig = async (e: React.FormEvent) => {
     e.preventDefault();
     const name = configName.trim();
-    if (!name) return;
+    if (!name || readOnly) return;
     setSaving(true);
     try {
       if (user) {
@@ -198,7 +202,7 @@ function GeneratePage() {
         void queryClient.invalidateQueries({ queryKey: ["cloud-overview"] });
         toast.success(t("Konfiguration sparad i molnet.", "Configuration saved to cloud."));
       } else {
-        saveLocalConfig(name, config);
+        if (!saveLocalConfig(name, config)) return;
         toast.success(
           t(
             "Konfiguration sparad lokalt i webbläsaren.",
@@ -260,6 +264,14 @@ function GeneratePage() {
                     language={lang}
                   />
                 </details>
+                {readOnly && (
+                  <p className="text-sm text-warning" role="status">
+                    {t(
+                      "Projektet är arkiverat eller miljön är låst. Välj en aktiv miljö för att generera och spara.",
+                      "The project is archived or the environment is locked. Choose an active environment to generate and save.",
+                    )}
+                  </p>
+                )}
                 {invalid && (
                   <p role="alert" className="text-sm text-destructive">
                     {invalid}
@@ -268,7 +280,7 @@ function GeneratePage() {
                 <div className="flex flex-wrap gap-2">
                   <Button
                     className="h-10 flex-1"
-                    disabled={!!invalid}
+                    disabled={!!invalid || readOnly}
                     onClick={() => void handleGenerate()}
                   >
                     <WandSparkles /> {t("Generera dataset", "Generate dataset")}
@@ -277,7 +289,7 @@ function GeneratePage() {
                     className="h-10"
                     variant="outline"
                     aria-label={t("Spara konfiguration", "Save configuration")}
-                    disabled={!!invalid}
+                    disabled={!!invalid || readOnly}
                     onClick={() => setSaveOpen(true)}
                   >
                     <Save />

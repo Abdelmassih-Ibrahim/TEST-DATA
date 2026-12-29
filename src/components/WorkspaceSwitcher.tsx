@@ -62,7 +62,7 @@ export function WorkspaceSwitcher() {
     event.preventDefault();
     const projectName = name.trim();
     if (!projectName) return;
-    createProject(projectName);
+    if (!createProject(projectName)) return;
     setName("");
     setCreateOpen(false);
     toast.success(t("Projekt skapat.", "Project created."));

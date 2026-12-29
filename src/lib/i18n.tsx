@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 
 export type Language = "sv" | "en";
 export type Theme = "light" | "dark";
@@ -45,7 +45,7 @@ export function AppPrefsProvider({ children }: { children: ReactNode }) {
     document.documentElement.classList.toggle("dark", next === "dark");
   };
 
-  const t = (sv: string, en: string) => (lang === "sv" ? sv : en);
+  const t = useCallback((sv: string, en: string) => (lang === "sv" ? sv : en), [lang]);
 
   return (
     <AppPrefsContext.Provider value={{ lang, setLang, theme, setTheme, t }}>

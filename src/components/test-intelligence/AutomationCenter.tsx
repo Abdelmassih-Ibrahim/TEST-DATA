@@ -6,34 +6,58 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import type { GeneratorConfig } from "@/lib/generator/types";
+import { generateDataset } from "@/lib/generator/engine";
 import { useWorkspace } from "@/lib/workspace-store";
 
 export default function AutomationCenter({ language }: { language: "sv" | "en" }) {
   const t = (sv: string, en: string) => (language === "sv" ? sv : en);
-  const { config, runGenerate, addLocalDataset } = useWorkspace();
+  const { config, readOnly, addLocalDataset } = useWorkspace();
   const [batchSize, setBatchSize] = useState("3");
   const [rowsPerDataset, setRowsPerDataset] = useState(String(config.count));
   const [running, setRunning] = useState(false);
   const [completed, setCompleted] = useState(0);
   const runBatch = () => {
-    const total = Math.max(1, Math.min(20, Number(batchSize) || 1));
-    const rows = Math.max(1, Math.min(300000, Number(rowsPerDataset) || config.count));
+    const total = Number(batchSize);
+    const rows = Number(rowsPerDataset);
+    if (
+      !Number.isInteger(total) ||
+      total < 1 ||
+      total > 20 ||
+      !Number.isInteger(rows) ||
+      rows < 1 ||
+      rows > 5000
+    ) {
+      toast.error(
+        t("Välj 1–20 dataset och 1–5 000 rader.", "Choose 1–20 datasets and 1–5,000 rows."),
+      );
+      return;
+    }
     setRunning(true);
     setCompleted(0);
     window.setTimeout(() => {
       for (let index = 0; index < total; index += 1) {
-        const generated = runGenerate({ ...config, count: rows, seed: config.seed + index });
-        const recordCount = generated.tables.reduce((sum, table) => sum + table.rows.length, 0);
-        addLocalDataset({
-          id: `batch_${generated.id}`,
-          name: `Batch ${index + 1} · ${config.tableName}`,
-          category: config.category,
-          record_count: recordCount,
-          format: "preview",
-          config: generated.config,
-          created_at: generated.generatedAt,
+        const generated = generateDataset({
+          ...config,
+          count: rows,
+          randomization: "deterministic",
+          seed: ((config.seed - 1 + index) % 99999999) + 1,
         });
+        const recordCount = generated.tables.reduce((sum, table) => sum + table.rows.length, 0);
+        if (
+          !addLocalDataset({
+            id: `batch_${generated.id}`,
+            name: `Batch ${index + 1} · ${config.tableName}`,
+            category: config.category,
+            record_count: recordCount,
+            format: "preview",
+            config: generated.config,
+            created_at: generated.generatedAt,
+            chaos: generated.chaos,
+          })
+        ) {
+          setRunning(false);
+          return;
+        }
         setCompleted(index + 1);
       }
       setRunning(false);
@@ -83,13 +107,14 @@ export default function AutomationCenter({ language }: { language: "sv" | "en" }
                 id="batch-rows"
                 type="number"
                 min="1"
+                max="5000"
                 value={rowsPerDataset}
                 onChange={(event) => setRowsPerDataset(event.target.value)}
               />
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <Button onClick={runBatch} disabled={running}>
+            <Button onClick={runBatch} disabled={running || readOnly}>
               <Play className="mr-1.5 h-4 w-4" />
               {running
                 ? t(`Genererar ${completed}...`, `Generating ${completed}...`)
